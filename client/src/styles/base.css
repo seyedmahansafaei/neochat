@@ -200,6 +200,9 @@ html {
   -webkit-text-size-adjust: 100%;
   overscroll-behavior: none;
   height: 100%;
+  /* The app never zooms as a page (a pinch or double tap would take it out of its app layout);
+     photos and the crop screen zoom on their own. */
+  touch-action: pan-x pan-y;
 }
 
 body {

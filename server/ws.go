@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -27,7 +28,14 @@ type Client struct {
 	send    chan []byte
 	mu      sync.Mutex
 	closed  bool
+	// The chat this device has on screen (0 = none, or the app is in the background) and when it
+	// last said so. A state that is not refreshed (a frozen page) stops counting after viewFresh.
+	viewChat atomic.Int64
+	viewAt   atomic.Int64
 }
+
+// viewFresh: clients repeat their "view" every 30 s while on screen.
+const viewFresh = 75 * time.Second
 
 type Hub struct {
 	s       *Server
@@ -70,6 +78,19 @@ func (h *Hub) online(uid int64) bool {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
 	return len(h.clients[uid]) > 0
+}
+
+// viewing reports whether the device signed in as session has chatID open on screen right now.
+func (h *Hub) viewing(uid, session, chatID int64) bool {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	fresh := nowMs() - viewFresh.Milliseconds()
+	for c := range h.clients[uid] {
+		if c.session == session && c.viewChat.Load() == chatID && c.viewAt.Load() > fresh {
+			return true
+		}
+	}
+	return false
 }
 
 func (h *Hub) onlineCount() int {
@@ -272,6 +293,15 @@ func (s *Server) dispatchWS(c *Client, env wsEnvelope) {
 	switch env.T {
 	case "ping":
 		c.push(encodeEvent("pong", nowMs()))
+	case "view":
+		var d struct {
+			ChatID int64 `json:"chatId"`
+		}
+		if json.Unmarshal(env.D, &d) != nil {
+			return
+		}
+		c.viewChat.Store(max(d.ChatID, 0))
+		c.viewAt.Store(nowMs())
 	case "typing":
 		var d struct {
 			ChatID int64  `json:"chatId"`

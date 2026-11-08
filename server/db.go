@@ -217,6 +217,31 @@ CREATE TABLE pins (
 	PRIMARY KEY (chat_id, message_id)
 );
 `,
+	// Stories: a photo or video for 24 hours, seen by the people one talks to 1:1 (or everyone on
+	// the server); who saw it and who liked it; and replies to a story, which are direct messages.
+	`
+CREATE TABLE stories (
+	id         INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	media_id   TEXT NOT NULL,
+	caption    TEXT NOT NULL DEFAULT '',
+	audience   TEXT NOT NULL DEFAULT 'contacts' CHECK (audience IN ('contacts','everyone')),
+	created_at INTEGER NOT NULL,
+	expires_at INTEGER NOT NULL
+);
+CREATE INDEX idx_stories_user ON stories(user_id, id);
+CREATE INDEX idx_stories_expires ON stories(expires_at);
+
+CREATE TABLE story_views (
+	story_id  INTEGER NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+	user_id   INTEGER NOT NULL,
+	viewed_at INTEGER NOT NULL,
+	liked     INTEGER NOT NULL DEFAULT 0,
+	PRIMARY KEY (story_id, user_id)
+);
+
+ALTER TABLE messages ADD COLUMN story TEXT NOT NULL DEFAULT '';
+`,
 }
 
 func openDB(dataDir string) (*sql.DB, error) {

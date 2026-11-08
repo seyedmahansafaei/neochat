@@ -9,6 +9,7 @@ import { translate, useT } from "../i18n";
 import { useApp } from "../store";
 import type { Chat, Message } from "../types";
 import { canPlay, releaseMic } from "../voice";
+import { StoryQuote } from "./Stories";
 import {
   ForwardLabel,
   LockedContent,
@@ -254,6 +255,13 @@ export const MessageItem = memo(function MessageItem({
             <div className="sender" style={{ ["--h" as string]: senderHue(m.senderId) }}>
               {m.sender.displayName}
             </div>
+          )}
+          {m.story && (
+            <StoryQuote
+              story={m.story}
+              owner={m.senderId === meId ? chat.peer : useApp.getState().me || undefined}
+              out={out}
+            />
           )}
           {m.reply && (
             <button

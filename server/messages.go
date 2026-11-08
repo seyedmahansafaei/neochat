@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -43,6 +44,8 @@ type Message struct {
 	Once      int             `json:"once,omitempty"`
 	FwdName   string          `json:"fwdName,omitempty"`
 	Reactions []ReactionGroup `json:"reactions,omitempty"`
+	// Story: the story this message answers (a reply sent from the story viewer).
+	Story *StoryRef `json:"story,omitempty"`
 }
 
 // msgOpts are the optional parts of a new message.
@@ -51,11 +54,12 @@ type msgOpts struct {
 	ttl      int
 	once     bool
 	fwdName  string
+	story    string // JSON of a StoryRef
 }
 
 const messageSelect = `
 SELECT m.id, m.chat_id, m.sender_id, m.kind, m.text, m.media_id, m.reply_to, m.edited_at, m.created_at,
-	m.ttl, m.destroy_at, m.once, m.fwd_name,
+	m.ttl, m.destroy_at, m.once, m.fwd_name, m.story,
 	u.username, u.display_name, u.avatar,
 	COALESCE(md.kind,''), COALESCE(md.mime,''), COALESCE(md.name,''), COALESCE(md.size,0),
 	COALESCE(md.width,0), COALESCE(md.height,0), COALESCE(md.has_thumb,0), COALESCE(md.expires_at,0), COALESCE(md.removed,0),
@@ -73,8 +77,9 @@ func scanMessage(sc scanner) (*Message, error) {
 	var md Media
 	var hasThumb, removed int
 	var rp ReplyPreview
+	var story string
 	if err := sc.Scan(&m.ID, &m.ChatID, &m.SenderID, &m.Kind, &m.Text, &mediaID, &m.ReplyTo, &m.EditedAt, &m.CreatedAt,
-		&m.TTL, &m.DestroyAt, &m.Once, &m.FwdName,
+		&m.TTL, &m.DestroyAt, &m.Once, &m.FwdName, &story,
 		&snd.Username, &snd.DisplayName, &snd.Avatar,
 		&md.Kind, &md.Mime, &md.Name, &md.Size, &md.Width, &md.Height, &hasThumb, &md.ExpiresAt, &removed,
 		&rp.ID, &rp.Kind, &rp.Text, &rp.SenderName); err != nil {
@@ -92,6 +97,12 @@ func scanMessage(sc scanner) (*Message, error) {
 	if rp.ID > 0 {
 		rp.Text = trimLen(rp.Text, 120)
 		m.Reply = &rp
+	}
+	if story != "" {
+		var ref StoryRef
+		if json.Unmarshal([]byte(story), &ref) == nil && ref.ID > 0 {
+			m.Story = &ref
+		}
 	}
 	return &m, nil
 }
@@ -163,8 +174,8 @@ func (s *Server) insertMessageOpts(chatID, senderID int64, kind, text, mediaID s
 		return nil, err
 	}
 	defer tx.Rollback()
-	res, err := tx.Exec(`INSERT INTO messages(chat_id, sender_id, kind, text, media_id, reply_to, created_at, client_id, ttl, once, fwd_name) VALUES(?,?,?,?,?,?,?,?,?,?,?)`,
-		chatID, senderID, kind, text, mediaID, replyTo, ts, clientID, o.ttl, boolInt(o.once), o.fwdName)
+	res, err := tx.Exec(`INSERT INTO messages(chat_id, sender_id, kind, text, media_id, reply_to, created_at, client_id, ttl, once, fwd_name, story) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
+		chatID, senderID, kind, text, mediaID, replyTo, ts, clientID, o.ttl, boolInt(o.once), o.fwdName, o.story)
 	if err != nil {
 		return nil, err
 	}

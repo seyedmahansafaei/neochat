@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { mediaUrl, post } from "../api";
 import { useDragDismiss } from "../components/dragDismiss";
 import { Icon } from "../components/Icon";
+import { ZoomImage } from "../components/ZoomImage";
 import { cancelDownload, startDownload, useDownload } from "../downloads";
 import { timeOf } from "../format";
 import { useApp } from "../store";
@@ -39,13 +40,14 @@ export function MediaViewer({
   const dl = useDownload(m.media?.id);
   const bg = useRef<HTMLDivElement>(null);
   const media = useRef<HTMLDivElement>(null);
-  // Drag the photo down to close; the backdrop fades with the finger.
+  const zoomed = useRef(false);
+  // Drag the photo down to close; the backdrop fades with the finger. Not while it is zoomed in.
   const drag = useDragDismiss({
     target: () => media.current,
     backdrop: () => bg.current,
     onClose,
     scale: true,
-    canStart: (e) => !(e.target as HTMLElement).closest("button, .bar, video"),
+    canStart: (e) => !zoomed.current && !(e.target as HTMLElement).closest("button, .bar, video"),
   });
   return createPortal(
     <div className="viewer" onClick={(e) => e.target === e.currentTarget && onClose()} {...drag}>
@@ -93,7 +95,7 @@ export function MediaViewer({
             onEnded={() => !m.localUrl && !m.once && fetch(src).catch(() => {})}
           />
         ) : (
-          <img src={src} alt={m.media?.name || ""} onClick={onClose} />
+          <ZoomImage src={src} alt={m.media?.name || ""} onTap={onClose} zoomed={zoomed} />
         )}
       </div>
       {once && <div className="once-note">{t("once.noScreenshot")}</div>}

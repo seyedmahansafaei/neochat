@@ -1748,13 +1748,51 @@
   font-size: 14px;
   color: var(--m-sub, var(--label-2));
 }
+/* While there is nothing to send, the microphone stands where Send is, like Telegram: at the end
+   of the bar, so a slide toward the text has the whole width to cancel. */
+.phone .field-pill .send.mic-btn {
+  width: 42px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+}
+.field-pill .send > svg {
+  animation: send-swap 200ms var(--ease-out);
+}
+@keyframes send-swap {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
 .composer.holding .mic-btn {
   z-index: 3;
-  color: #fff;
-  background: var(--danger);
   border-radius: 50%;
-  transform: scale(1.3);
-  transition: transform 160ms var(--ease-out);
+  transform: scale(1.5);
+  transition: transform 200ms var(--ease-out);
+  animation: mic-pulse 1.3s ease-in-out infinite;
+}
+.composer.holding .mic-btn .rec-lock {
+  scale: 0.67;
+  transform-origin: bottom center;
+}
+@keyframes mic-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 14px color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+}
+.phone .rec-cancel {
+  margin-inline-end: 66px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .composer.holding .mic-btn,
+  .field-pill .send > svg {
+    animation: none;
+  }
 }
 .rec-lock {
   position: absolute;

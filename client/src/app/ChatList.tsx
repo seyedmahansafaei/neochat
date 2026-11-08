@@ -17,11 +17,12 @@ import { useT } from "../i18n";
 import { sortedChats, useApp, type Filter } from "../store";
 import { searchMessages } from "../localdb";
 import type { Ad, Chat, Message, RoomPreview, User } from "../types";
-import { useConnState, useContacts, useMobile, useTick } from "./hooks";
+import { useConnState, useMobile, useTick } from "./hooks";
 import { askRemoveChat } from "./chatActions";
 import { useNewMenu } from "./NewMenu";
 import { MobileHeader, RoundButton } from "./MobileHeader";
 import { RoomPreviewModal } from "./RoomPreviewModal";
+import { StoriesStrip } from "./Stories";
 
 export function matchesFilter(c: Chat, f: Filter) {
   if (f === "archive") return c.archived;
@@ -163,6 +164,7 @@ export function ChatList() {
             <SearchResults query={query} local={local} />
           ) : (
             <>
+              {filter === "all" && <StoriesStrip />}
               <ListHead onNew={(el) => newMenu.open(el)} />
               {filter === "all" && <AdBanner />}
               {rows}
@@ -224,7 +226,7 @@ export function ChatList() {
           <SearchResults query={query} local={local} />
         ) : (
           <>
-            {filter === "all" && <Stories />}
+            {filter === "all" && <StoriesStrip />}
             {filter === "all" && <AdBanner />}
             {rows}
           </>
@@ -397,29 +399,6 @@ function FolderTabs() {
         );
       })}
       {ink && <b className="ink" style={{ transform: `translateX(${ink.x}px)`, width: ink.w }} />}
-    </div>
-  );
-}
-
-/** Online people as story-style circles; a colored ring means they are online now. */
-function Stories() {
-  const contacts = useContacts();
-  const me = useApp((s) => s.me);
-  const shown = contacts.filter((u) => u.id !== me?.id).slice(0, 20);
-  if (shown.length === 0) return null;
-  return (
-    <div className="stories">
-      {shown.map((u) => (
-        <button
-          key={u.id}
-          className={`story${u.online ? " online" : ""}`}
-          onClick={() => useApp.getState().openDirect(u.id)}
-          title={"@" + u.username}
-        >
-          <Avatar id={u.id} name={u.displayName} media={u.avatar} size={54} online={u.online} />
-          <span className="name">{u.displayName}</span>
-        </button>
-      ))}
     </div>
   );
 }

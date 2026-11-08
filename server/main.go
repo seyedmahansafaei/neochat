@@ -24,7 +24,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-var version = "1.6.3"
+var version = "1.6.4"
 
 // defaultAdFeed is the NeoAurora license worker that serves network ads (override with -ad-feed).
 var defaultAdFeed = "https://license.hossein-m466.workers.dev"
@@ -322,6 +322,14 @@ func (s *Server) routes() http.Handler {
 	h("DELETE /api/me/media/{id}", s.authed(s.handleDeleteMyMedia))
 	mux.HandleFunc("GET /media/{id}", s.handleServeMedia)
 	mux.HandleFunc("GET /media/{id}/{variant}", s.handleServeMedia)
+
+	h("GET /api/stories", s.authed(s.handleListStories))
+	h("POST /api/stories", s.authed(s.handleCreateStory))
+	h("DELETE /api/stories/{id}", s.authed(s.handleDeleteStory))
+	h("POST /api/stories/{id}/view", s.authed(s.handleViewStory))
+	h("PUT /api/stories/{id}/like", s.authed(s.handleLikeStory))
+	h("GET /api/stories/{id}/viewers", s.authed(s.handleStoryViewers))
+	h("POST /api/stories/{id}/reply", s.authed(s.handleReplyStory))
 
 	h("GET /api/push/key", s.authed(s.handlePushKey))
 	h("POST /api/push/subscribe", s.authed(s.handlePushSubscribe))

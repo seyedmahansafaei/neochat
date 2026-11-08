@@ -1,6 +1,7 @@
 import { getToken } from "./api";
-import { notifyMessage } from "./notify";
+import { clearChatNotifications, notifyMessage } from "./notify";
 import { useApp } from "./store";
+import { loadStories, loadStoriesSoon } from "./stories";
 import type { Message, PublicConfig, User } from "./types";
 
 type Listener = (d: any) => void;
@@ -71,8 +72,28 @@ document.addEventListener("visibilitychange", () => {
     window.clearTimeout(timer);
     connect();
   }
+  reportView();
 });
-setInterval(() => wsSend("ping", null), 30_000);
+window.addEventListener("pagehide", () => reportView());
+setInterval(() => {
+  wsSend("ping", null);
+  reportView(true);
+}, 30_000);
+
+// --- the chat this device has on screen ---
+// The server sends no push banner to a device for the chat it is showing (the message is right
+// there), so it is told whenever that changes and every 30 s while it stays the same.
+let lastView = -1;
+function reportView(refresh = false) {
+  const s = useApp.getState();
+  const id = document.visibilityState === "visible" && s.me ? s.activeChatId || 0 : 0;
+  if (!refresh && id === lastView) return;
+  if (id && id !== lastView) clearChatNotifications(id);
+  lastView = wsSend("view", { chatId: id }) ? id : -1;
+}
+useApp.subscribe((s, prev) => {
+  if (s.activeChatId !== prev.activeChatId) reportView();
+});
 
 function handle(t: string, d: any) {
   const s = useApp.getState();
@@ -80,6 +101,7 @@ function handle(t: string, d: any) {
     case "ready": {
       retry = 0;
       useApp.setState({ connected: true });
+      reportView(true);
       s.setMe(d.user as User);
       s.setConfig(d.config as PublicConfig);
       // Back after a disconnect: one request brings what was missed in every chat.
@@ -96,6 +118,7 @@ function handle(t: string, d: any) {
         })
         .catch(() => {});
       s.loadAds();
+      loadStories();
       break;
     }
     case "auth_error":
@@ -150,6 +173,10 @@ function handle(t: string, d: any) {
       break;
     case "ads_changed":
       s.loadAds();
+      break;
+    case "stories":
+    case "story_views":
+      loadStoriesSoon();
       break;
   }
 }

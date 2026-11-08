@@ -2,6 +2,25 @@
 
 All notable changes to NeoChat are documented in this file.
 
+## [1.6.4] - 2026-11-08
+
+### Added
+
+- Stories, like Telegram's: share a photo or video (with a caption) for 24 hours, seen by the people you chat with 1:1 or by everyone on the server. A row above the chats shows yours (with a + to add one) and the people with stories, a colored ring while some are not watched yet. The viewer has progress bars, tap to go back and forth, hold to pause, swipe sideways for the next person and down to close; replies arrive as direct messages that show the story they answer, a heart likes it, and your own stories list who watched and who liked them. Stories and their files are removed after a day
+- Photos in the viewer zoom with two fingers, a double tap or the mouse wheel, and can be dragged while zoomed
+
+### Changed
+
+- The keyboard's Enter key sends the message on phones too (it reads "Send"), and the keyboard stays open after sending; Shift+Enter still starts a new line on a computer
+- The microphone stands where Send is while the message box is empty, like Telegram, so sliding toward the text to cancel has the whole width
+
+### Fixed
+
+- Pinching or double-tapping zoomed the whole installed app out of its layout: the app no longer zooms as a page
+- A notification arrived for the chat that was open on screen (always in the installed iPhone app): the server no longer sends a push to a device for the chat it is showing, and opening a chat clears its notifications
+- Hold-to-record voice: slide-to-cancel could not be reached and a slightly diagonal slide cancelled or locked by accident; the first clear direction now decides, the finger is kept even when it leaves the button, and a short tap on a phone explains the gesture instead of recording
+- Escape in the photo viewer or a story also closed the chat behind it
+
 ## [1.6.3] - 2026-11-04
 
 ### Added

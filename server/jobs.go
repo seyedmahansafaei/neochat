@@ -72,6 +72,9 @@ func (s *Server) housekeeping() {
 		}
 	}
 
+	// Stories last a day; their files go with them below, as no longer referenced.
+	s.expireStories()
+
 	// Files past their expiry lose their bytes; the messages stay and say the file expired.
 	s.expireMedia()
 	if st.QuotaMode == "oldest" {
@@ -84,6 +87,7 @@ func (s *Server) housekeeping() {
 	grace := now.Add(-24 * time.Hour).UnixMilli()
 	rows, err := s.db.Query(`SELECT id FROM media WHERE created_at<? AND id NOT IN (
 		SELECT media_id FROM messages WHERE media_id<>''
+		UNION SELECT media_id FROM stories
 		UNION SELECT avatar FROM users WHERE avatar<>''
 		UNION SELECT avatar FROM chats WHERE avatar<>''
 		UNION SELECT image FROM ads WHERE image<>'') AND id NOT IN (?, ?)`, grace, st.LogoMedia, st.BackgroundMedia)

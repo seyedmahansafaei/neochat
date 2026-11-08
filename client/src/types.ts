@@ -54,6 +54,8 @@ export interface Message {
   /** "Forwarded from …" */
   fwdName?: string;
   reactions?: Reaction[];
+  /** The story this message answers (sent from the story viewer). */
+  story?: StoryRef;
   // client-only state for optimistic sends
   pending?: boolean;
   failed?: boolean;
@@ -167,4 +169,37 @@ export interface Member {
   user: User;
   role: "owner" | "admin" | "member";
   joinedAt: number;
+}
+
+export interface StoryRef {
+  id: number;
+  media: string;
+  kind: string;
+  thumb?: boolean;
+}
+
+export interface Story {
+  id: number;
+  userId: number;
+  media: Media;
+  caption?: string;
+  audience: "contacts" | "everyone";
+  createdAt: number;
+  expiresAt: number;
+  seen?: boolean;
+  liked?: boolean;
+  /** Only on the author's own stories. */
+  views?: number;
+  likes?: number;
+}
+
+export interface StoryGroup {
+  user: User;
+  stories: Story[];
+}
+
+export interface StoryViewer {
+  user: User;
+  viewedAt: number;
+  liked?: boolean;
 }

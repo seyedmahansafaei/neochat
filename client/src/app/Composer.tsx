@@ -16,6 +16,9 @@ const EMOJI =
     " ",
   );
 
+/** How far the finger slides toward the text to throw a recording away. */
+const cancelDistance = () => Math.min(120, window.innerWidth * 0.3);
+
 interface Props {
   chat: Chat;
   replyTo: Message | null;
@@ -51,12 +54,17 @@ export function Composer({ chat, replyTo, editing, onCancel, onSent }: Props) {
     y0: number;
     t0: number;
     released: boolean;
+    /** The system took the touch (a permission question, an alert), not the finger. */
+    cancelled: boolean;
     done: boolean;
   } | null>(null);
   const [slide, setSlide] = useState({ x: 0, y: 0 });
   const ta = useRef<HTMLTextAreaElement>(null);
   const lastTyping = useRef(0);
   const coarse = useMedia("(pointer: coarse)");
+  /** The Enter key of the last keydown was held with Shift (a new line on a computer). */
+  const shiftEnter = useRef(false);
+  const sendRef = useRef<() => void>(() => {});
 
   // Switching chats restores that chat's draft.
   useEffect(() => {
@@ -117,6 +125,24 @@ export function Composer({ chat, replyTo, editing, onCancel, onSent }: Props) {
     onCancel();
     onSent();
   };
+
+  sendRef.current = send;
+
+  // The keyboard's Enter key sends, like Telegram (the key itself reads "Send"). Android keyboards
+  // often report Enter only as a line break while a word is still being typed, so that is caught
+  // here too; Shift+Enter on a hardware keyboard still starts a new line.
+  useEffect(() => {
+    const el = ta.current;
+    if (!el) return;
+    const onBeforeInput = (e: InputEvent) => {
+      if (e.inputType !== "insertLineBreak" && e.inputType !== "insertParagraph") return;
+      if (shiftEnter.current) return;
+      e.preventDefault();
+      sendRef.current();
+    };
+    el.addEventListener("beforeinput", onBeforeInput);
+    return () => el.removeEventListener("beforeinput", onBeforeInput);
+  }, [rec?.locked]);
 
   // Picked, pasted and dropped files open the send preview first.
   const sendFiles = (files: FileList | File[]) => useStaged.getState().add(chat.id, files);
@@ -183,7 +209,15 @@ export function Composer({ chat, replyTo, editing, onCancel, onSent }: Props) {
     recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     // One piece at the end: Safari's sliced MP4 pieces do not always join into a playable file.
     recorder.start();
-    // Let go while the permission question was on screen (or tapped): record hands-free.
+    // Let go before the microphone was ready. A system question took the touch: record
+    // hands-free. On a phone a plain tap only says how it works, like Telegram; on a computer a
+    // click records hands-free.
+    if (h?.released && !h.cancelled && coarse) {
+      hold.current = null;
+      releaseMicSoon();
+      useApp.getState().toast(t("voice.holdHint"));
+      return;
+    }
     const locked = !h || h.released;
     if (locked) hold.current = null;
     setRec({ start: Date.now(), recorder, chunks, locked });
@@ -214,7 +248,8 @@ export function Composer({ chat, replyTo, editing, onCancel, onSent }: Props) {
   };
 
   // Hold to record, let go to send, slide toward the text to cancel, slide up to keep recording
-  // hands-free. A short tap also starts hands-free recording, which is easier on a desktop.
+  // hands-free. The finger's first clear direction decides which of the two it is, so a slightly
+  // diagonal slide neither cancels nor locks by accident.
   const onMicDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0 || recRef.current || editing) return;
     e.preventDefault();
@@ -225,31 +260,44 @@ export function Composer({ chat, replyTo, editing, onCancel, onSent }: Props) {
       y0: e.clientY,
       t0: Date.now(),
       released: false,
+      cancelled: false,
       done: false,
     };
     hold.current = h;
+    // Keep the events even when the finger leaves the button.
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* not capturable: the window listeners still see the moves */
+    }
+    let axis: "x" | "y" | null = null;
+    const cancelAt = cancelDistance();
     const finish = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
     };
+    const lock = () => {
+      hold.current = null;
+      setSlide({ x: 0, y: 0 });
+      setRec((r) => (r ? { ...r, locked: true } : r));
+    };
     const move = (ev: PointerEvent) => {
       if (ev.pointerId !== h.id || h.done || h.released) return;
-      const x = (rtl ? 1 : -1) * (ev.clientX - h.x0); // toward the text field
-      const y = h.y0 - ev.clientY; // upward
-      setSlide({ x: Math.max(0, x), y: Math.max(0, y) });
-      if (x > 110) {
+      const x = Math.max(0, (rtl ? 1 : -1) * (ev.clientX - h.x0)); // toward the text field
+      const y = Math.max(0, h.y0 - ev.clientY); // upward
+      if (!axis && Math.max(x, y) > 14) axis = x > y ? "x" : "y";
+      setSlide({ x: axis === "x" ? x : 0, y: axis === "y" ? y : 0 });
+      if (axis === "x" && x > cancelAt) {
         h.done = true;
         finish();
         navigator.vibrate?.(10);
         stopRec(false);
-      } else if (y > 80 && recRef.current) {
+      } else if (axis === "y" && y > 80 && recRef.current) {
         h.done = true;
         finish();
         navigator.vibrate?.(10);
-        hold.current = null;
-        setSlide({ x: 0, y: 0 });
-        setRec((r) => (r ? { ...r, locked: true } : r));
+        lock();
       }
     };
     const up = (ev: PointerEvent) => {
@@ -257,12 +305,17 @@ export function Composer({ chat, replyTo, editing, onCancel, onSent }: Props) {
       finish();
       if (h.done) return;
       h.released = true;
-      if (!recRef.current) return; // still asking for permission: recording starts hands-free
-      // A system alert or scroll cancels the touch: keep the recording instead of losing it.
-      if (ev.type === "pointercancel" || Date.now() - h.t0 < 350) {
-        hold.current = null;
-        setSlide({ x: 0, y: 0 });
-        setRec((r) => (r ? { ...r, locked: true } : r));
+      h.cancelled = ev.type === "pointercancel";
+      if (!recRef.current) return; // the microphone is not ready yet: startRec decides
+      if (h.cancelled) {
+        // A system alert took the touch: keep the recording instead of losing it.
+        lock();
+      } else if (Date.now() - h.t0 < 300) {
+        // A tap, not a hold: a computer records hands-free, a phone explains the gesture.
+        if (coarse) {
+          stopRec(false);
+          useApp.getState().toast(t("voice.holdHint"));
+        } else lock();
       } else stopRec(true);
     };
     window.addEventListener("pointermove", move);
@@ -370,8 +423,8 @@ export function Composer({ chat, replyTo, editing, onCancel, onSent }: Props) {
                 <span
                   className="rec-cancel"
                   style={{
-                    transform: `translateX(${(document.documentElement.dir === "rtl" ? 1 : -1) * Math.min(slide.x, 110) * 0.5}px)`,
-                    opacity: Math.max(0.15, 1 - slide.x / 130),
+                    transform: `translateX(${(document.documentElement.dir === "rtl" ? 1 : -1) * Math.min(slide.x, cancelDistance()) * 0.6}px)`,
+                    opacity: Math.max(0.15, 1 - slide.x / (cancelDistance() * 1.15)),
                   }}
                 >
                   <Icon name="back" size={15} className="flip-rtl" />
@@ -385,14 +438,15 @@ export function Composer({ chat, replyTo, editing, onCancel, onSent }: Props) {
               value={text}
               placeholder={t("chat.placeholder")}
               maxLength={config?.maxMessageLen}
-              enterKeyHint={coarse ? "enter" : "send"}
+              enterKeyHint="send"
               onChange={(e) => {
                 setText(e.target.value);
                 if (e.target.value) typing();
               }}
               onPaste={onPaste}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey && !coarse && !e.nativeEvent.isComposing) {
+                shiftEnter.current = e.key === "Enter" && e.shiftKey;
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   send();
                 }
@@ -416,42 +470,47 @@ export function Composer({ chat, replyTo, editing, onCancel, onSent }: Props) {
               >
                 <Icon name="attach" size={20} />
               </button>
-              {!text.trim() && !editing && (
-                <button
-                  className="icon-btn mic-btn"
-                  onPointerDown={onMicDown}
-                  onContextMenu={(e) => e.preventDefault()}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      startRec(null);
-                    }
-                  }}
-                  aria-label={t("voice.hold")}
-                  title={t("voice.hold")}
-                >
-                  <Icon name="mic" size={20} />
-                  {rec && !rec.locked && (
-                    <span
-                      className="rec-lock"
-                      style={{ transform: `translateY(${-Math.min(slide.y, 80) * 0.45}px)` }}
-                      title={t("voice.slideLock")}
-                    >
-                      <Icon name="lock" size={13} />
-                      <Icon name="down" size={11} stroke={2.4} className="up" />
-                    </span>
-                  )}
-                </button>
-              )}
             </div>
-            <button
-              className="send"
-              onClick={() => (text.trim() ? send() : ta.current?.focus())}
-              aria-label={t("chat.send")}
-            >
-              <Icon name={editing ? "check" : "plane"} size={19} filled={!editing} stroke={2.4} />
-              <span className="send-label">{t(editing ? "common.save" : "chat.send")}</span>
-            </button>
+            {text.trim() || editing ? (
+              <button
+                key="send"
+                className="send"
+                // The keyboard stays open after sending, like Telegram.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => (text.trim() ? send() : ta.current?.focus())}
+                aria-label={t("chat.send")}
+              >
+                <Icon name={editing ? "check" : "plane"} size={19} filled={!editing} stroke={2.4} />
+                <span className="send-label">{t(editing ? "common.save" : "chat.send")}</span>
+              </button>
+            ) : (
+              <button
+                key="mic"
+                className="send mic-btn"
+                onPointerDown={onMicDown}
+                onContextMenu={(e) => e.preventDefault()}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    startRec(null);
+                  }
+                }}
+                aria-label={t("voice.hold")}
+                title={t("voice.hold")}
+              >
+                <Icon name="mic" size={21} stroke={2.1} />
+                {rec && !rec.locked && (
+                  <span
+                    className="rec-lock"
+                    style={{ transform: `translateY(${-Math.min(slide.y, 80) * 0.45}px)` }}
+                    title={t("voice.slideLock")}
+                  >
+                    <Icon name="lock" size={13} />
+                    <Icon name="down" size={11} stroke={2.4} className="up" />
+                  </span>
+                )}
+              </button>
+            )}
           </div>
         )}
       </div>

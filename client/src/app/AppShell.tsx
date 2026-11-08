@@ -22,6 +22,7 @@ import { CallsPane, ExplorePane } from "./Panes";
 import { RoomPreviewModal } from "./RoomPreviewModal";
 import { SettingsPane } from "./SettingsPane";
 import { SharedPanel, SidebarAd } from "./SharedPanel";
+import { StoryLayer } from "./Stories";
 
 function useUnreadTotal() {
   return useApp((s) =>
@@ -444,7 +445,8 @@ export function AppShell() {
   // Escape closes the top layer.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !document.querySelector(".overlay")) {
+      // A sheet, the photo viewer or a story closes itself first; the chat stays.
+      if (e.key === "Escape" && !document.querySelector(".overlay, .viewer, .story-viewer")) {
         const s = useApp.getState();
         if (s.infoOpen) useApp.setState({ infoOpen: false });
         else if (s.activeChatId) s.openChat(null);
@@ -499,6 +501,7 @@ export function AppShell() {
         <UpdateBanner />
         <DeepLinks />
         <InstallGuide />
+        <StoryLayer />
         {callPhase !== "idle" && <CallView />}
         <CallPipWindow />
       </div>
@@ -573,6 +576,7 @@ export function AppShell() {
       <UpdateBanner />
       <DeepLinks />
       <InstallGuide />
+      <StoryLayer />
     </div>
   );
 }

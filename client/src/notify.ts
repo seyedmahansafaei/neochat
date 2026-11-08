@@ -82,6 +82,16 @@ export function notifyMessage(m: Message) {
   }
 }
 
+/** Opening a chat clears its banners from the notification center, like Telegram. */
+export function clearChatNotifications(chatId: number) {
+  if (!("serviceWorker" in navigator)) return;
+  navigator.serviceWorker
+    .getRegistration()
+    .then((reg) => reg?.getNotifications({ tag: `chat-${chatId}` }))
+    .then((list) => list?.forEach((n) => n.close()))
+    .catch(() => {});
+}
+
 // --- Web Push: notifications that arrive while the app is closed ---
 
 let pushActive = false;

@@ -96,6 +96,8 @@ const paths: Record<string, string> = {
   folder:
     "M3.5 7a1.5 1.5 0 0 1 1.5-1.5h4.2l2 2.2H19A1.5 1.5 0 0 1 20.5 9.2v8.3A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5V7Z",
   sliders: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4",
+  heart:
+    "M12 20s-7.6-4.6-9.3-9.5C1.5 6.9 3.8 4 7.1 4c2 0 3.7 1.1 4.9 2.9C13.2 5.1 14.9 4 16.9 4c3.3 0 5.6 2.9 4.4 6.5C19.6 15.4 12 20 12 20Z",
 };
 
 // Solid variants (like SF Symbols ".fill") used for selected tabs; holes are cut with even-odd.

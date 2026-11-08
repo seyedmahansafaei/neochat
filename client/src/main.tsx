@@ -9,6 +9,7 @@ import "./styles/mobile.css";
 import "./styles/calls.css";
 import "./styles/motion.css";
 import "./styles/appearance.css";
+import "./styles/stories.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -18,6 +19,20 @@ createRoot(document.getElementById("root")!).render(
 
 // The service worker caches the app shell and media so the messenger opens without a connection.
 registerServiceWorker();
+
+// No page zoom. iOS ignores user-scalable=no, so its pinch gestures and two-finger moves are
+// stopped here; the photo viewer and the crop screen handle pinches themselves (pointer events
+// still arrive). Double taps are covered by touch-action in base.css.
+const noZoom = (e: Event) => e.preventDefault();
+document.addEventListener("gesturestart", noZoom, { passive: false });
+document.addEventListener("gesturechange", noZoom, { passive: false });
+document.addEventListener(
+  "touchmove",
+  (e) => {
+    if (e.touches.length > 1) e.preventDefault();
+  },
+  { passive: false },
+);
 
 // iOS scrolls the whole page up to make room for the keyboard and sometimes leaves it there after
 // the keyboard closes, which shows a band under the app. The app never scrolls as a page.

@@ -315,9 +315,10 @@ func pushText(m *Message, chatType, chatTitle, lang string) (p pushPayload, ok b
 type pushSub struct {
 	id                           int64
 	endpoint, p256dh, auth, lang string
+	userID, session              int64
 }
 
-// subscriptions of active users; the query selects id, endpoint, p256dh, auth, lang.
+// subscriptions of active users; the query selects id, endpoint, p256dh, auth, lang, user_id, session_id.
 func (s *Server) pushSubs(query string, args ...any) []pushSub {
 	rows, err := s.db.Query(query, args...)
 	if err != nil {
@@ -328,7 +329,7 @@ func (s *Server) pushSubs(query string, args ...any) []pushSub {
 	var subs []pushSub
 	for rows.Next() {
 		var x pushSub
-		if rows.Scan(&x.id, &x.endpoint, &x.p256dh, &x.auth, &x.lang) == nil {
+		if rows.Scan(&x.id, &x.endpoint, &x.p256dh, &x.auth, &x.lang, &x.userID, &x.session) == nil {
 			subs = append(subs, x)
 		}
 	}
@@ -381,16 +382,25 @@ func (s *Server) pushMessage(m *Message) {
 		return
 	}
 	subs := s.pushSubs(`
-SELECT p.id, p.endpoint, p.p256dh, p.auth, p.lang FROM push_subscriptions p
+SELECT p.id, p.endpoint, p.p256dh, p.auth, p.lang, p.user_id, p.session_id FROM push_subscriptions p
 JOIN chat_members cm ON cm.user_id=p.user_id AND cm.chat_id=?
 JOIN users u ON u.id=p.user_id
 WHERE cm.muted=0 AND p.user_id<>? AND u.banned=0 AND u.deleted=0`, m.ChatID, m.SenderID)
-	s.deliver(subs, func(lang string) (pushPayload, bool) { return pushText(m, chatType, chatTitle, lang) })
+	// A device that has this chat on screen sees the message arrive; it gets no banner for it.
+	// (Skipping here rather than in the service worker: Safari drops subscriptions whose pushes
+	// show nothing.)
+	shown := subs[:0]
+	for _, x := range subs {
+		if !s.hub.viewing(x.userID, x.session, m.ChatID) {
+			shown = append(shown, x)
+		}
+	}
+	s.deliver(shown, func(lang string) (pushPayload, bool) { return pushText(m, chatType, chatTitle, lang) })
 }
 
 // pushCall rings the callee's devices; calls ring even in a muted chat, like a phone.
 func (s *Server) pushCall(call *Call, from *User) {
-	subs := s.pushSubs(`SELECT id, endpoint, p256dh, auth, lang FROM push_subscriptions WHERE user_id=?`, call.CalleeID)
+	subs := s.pushSubs(`SELECT id, endpoint, p256dh, auth, lang, user_id, session_id FROM push_subscriptions WHERE user_id=?`, call.CalleeID)
 	label := fmt.Sprintf("incoming:%v", call.Video)
 	s.deliver(subs, func(lang string) (pushPayload, bool) {
 		return pushPayload{Title: from.DisplayName, Body: pick(callLabels[label], lang), ChatID: call.ChatID, Tag: callTag(call.ChatID), Ring: true}, true
