@@ -178,5 +178,18 @@ function handle(t: string, d: any) {
     case "story_views":
       loadStoriesSoon();
       break;
+    case "post_comments":
+      s.patchMessage(d.chatId, d.messageId, { comments: d.count });
+      break;
+    case "join_requests": {
+      const c = s.chats[d.chatId];
+      if (c) s.upsertChat({ ...c, requests: d.count });
+      break;
+    }
+    case "draft":
+      // A draft typed on another device; the open chat keeps what is being typed here.
+      if (s.activeChatId !== d.chatId)
+        useApp.setState((st) => ({ drafts: { ...st.drafts, [d.chatId]: d.text || "" } }));
+      break;
   }
 }

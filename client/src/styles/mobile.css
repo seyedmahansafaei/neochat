@@ -2039,3 +2039,354 @@ html:has(.phone) body {
 .ear-hint.on {
   opacity: 1;
 }
+
+/* ---------- tab bar closer to the bottom edge ---------- */
+/* Like the system's own floating tab bar on iPhone: it overlaps the home-bar space instead of
+   sitting on top of it, a small gap above the home indicator (22px from the edge on a Face ID
+   iPhone). Phones without a home bar keep a 10px margin. The list's last row and the fade behind
+   the bar follow it down. */
+.phone {
+  --tabbar-bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 12px));
+}
+.phone .capsule {
+  bottom: var(--tabbar-bottom);
+}
+.phone .tab-screen .screen-scroll {
+  padding-bottom: calc(var(--tabbar-bottom) + 82px);
+}
+.phone .tab-screen::after {
+  height: calc(var(--tabbar-bottom) + 108px);
+}
+
+/* ======================= 1.7: the feel of Telegram ======================= */
+
+/* ---------- chat rows: swipe both ways ---------- */
+.cell-wrap.swiping .swipe-actions {
+  visibility: hidden;
+}
+.cell-wrap.swiping.trail .swipe-actions:not(.lead),
+.cell-wrap.swiping.lead .swipe-actions.lead {
+  visibility: visible;
+}
+/* doubled class: beats the gray of .sa:nth-child(2) whichever action is the long-swipe one */
+.swipe-actions .sa.sa.full {
+  background: var(--accent);
+}
+.swipe-actions .sa.sa.del {
+  background: var(--danger);
+}
+/* the leading side fills whatever the finger uncovers, its icon near the edge */
+.swipe-actions.lead {
+  inset-inline-end: auto;
+  inset-inline-start: 0;
+  width: 100%;
+}
+.swipe-actions.lead .sa {
+  justify-items: start;
+  padding-inline-start: 30px;
+}
+.swipe-actions.lead.armed .sa svg {
+  transform: scale(1.3);
+}
+
+/* ---------- chat rows: @, new reactions, marked unread ---------- */
+.badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.badge.mention {
+  background: var(--accent);
+  font-weight: 700;
+}
+.badge.react {
+  background: var(--danger);
+}
+.badge.mark {
+  min-width: 12px;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border-radius: 50%;
+}
+.phone .trail .badge.mention,
+.phone .trail .badge.react {
+  min-width: 22px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.phone .trail .badge.react {
+  background: var(--m-badge);
+}
+.phone .trail .badge.mark {
+  min-width: 12px;
+  height: 12px;
+  margin-top: 5px;
+  border-radius: 50%;
+}
+
+/* ---------- long-press preview of a chat ---------- */
+.peek-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 16px
+    calc(20px + env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--m-bg, #000) 50%, transparent);
+  backdrop-filter: blur(20px) saturate(1.3);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  animation: fade-in 180ms ease;
+}
+.peek-card {
+  width: min(100%, 420px);
+  height: min(54vh, 460px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--m-chat);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+  animation: peek-in 300ms var(--ease-out);
+}
+@keyframes peek-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+.peek-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--m-card);
+  border-bottom: 1px solid var(--m-line);
+}
+.peek-head .grow {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.peek-head b {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--m-ink);
+}
+.peek-head span {
+  font-size: 12.5px;
+  color: var(--m-sub);
+}
+.peek-msgs {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 5px;
+  padding: 10px 12px;
+}
+.peek-msgs > .spinner,
+.peek-empty {
+  margin: auto;
+  color: var(--m-sub);
+}
+.peek-msg {
+  align-self: flex-start;
+  max-width: 80%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 11px;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.4;
+  background: var(--bubble-in);
+  color: var(--bubble-in-ink);
+}
+.peek-msg.out {
+  align-self: flex-end;
+  background: var(--bubble-out);
+  color: var(--bubble-out-ink);
+}
+.peek-msg img {
+  width: 180px;
+  max-width: 100%;
+  border-radius: 10px;
+}
+.peek-msg .t {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+}
+.peek-msg .t b {
+  display: block;
+  font-size: 12.5px;
+}
+.peek-msg .s {
+  align-self: flex-end;
+  font-size: 11px;
+  opacity: 0.55;
+}
+.peek-menu {
+  width: min(100%, 300px);
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--m-card);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.2);
+  animation: peek-in 340ms var(--ease-out);
+}
+.peek-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px 16px;
+  border-top: 1px solid var(--m-line);
+  font-size: 16px;
+  color: var(--m-ink);
+}
+.peek-menu button:first-child {
+  border-top: 0;
+}
+.peek-menu button:active {
+  background: var(--m-press);
+}
+.peek-menu .danger {
+  color: var(--danger);
+}
+
+/* ---------- bubbles: the tail on a run's last bubble only, tighter corners inside a run ---------- */
+.phone .scroll-down {
+  bottom: calc(84px + var(--stack, 0) * 52px);
+}
+.phone .run {
+  gap: 8px;
+}
+.phone .msg.out:not(.last) .bubble:not(.media-only)::after {
+  content: none;
+}
+.phone .msg.out:not(.last) .bubble {
+  border-end-end-radius: 6px;
+}
+.phone .msg.out:not(.first) .bubble {
+  border-start-end-radius: 6px;
+}
+.phone .msg.in:not(.last) .bubble {
+  border-end-start-radius: 6px;
+}
+.phone .msg.in:not(.first) .bubble {
+  border-start-start-radius: 6px;
+}
+
+/* ---------- glass bars: the chat scrolls under the header and the message box ---------- */
+.phone .conv-top,
+.phone .conv-bottom {
+  display: block;
+  position: absolute;
+  inset-inline: 0;
+  z-index: 5;
+  background: color-mix(in srgb, var(--m-chat) 74%, transparent);
+  backdrop-filter: blur(24px) saturate(1.8);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+}
+.phone .conv-top {
+  top: 0;
+  box-shadow: 0 0.5px 0 var(--m-line);
+}
+.phone .conv-bottom {
+  bottom: 0;
+}
+.phone .conv-top .conv-head,
+.phone .conv-top .pinned-bar,
+.phone .conv-top .select-bar {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+.phone .conv .messages {
+  padding-top: calc(var(--top-h, 0px) + 8px);
+  padding-bottom: calc(var(--bot-h, 0px) + 8px);
+}
+.phone .scroll-down {
+  bottom: calc(var(--bot-h, 72px) + 12px + var(--stack, 0) * 52px);
+}
+
+/* the floating tab bar: dark frosted glass instead of a solid fill */
+.phone .capsule,
+:root[data-theme="dark"] .phone .capsule {
+  background: color-mix(in srgb, var(--m-bar) 82%, transparent);
+  backdrop-filter: blur(20px) saturate(1.6);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+}
+
+/* ---------- iPhone keyboard: the phone screen is the visible part above it ---------- */
+html.kb-open .phone {
+  bottom: auto;
+  height: var(--vvh);
+  transform: translateY(var(--vvtop));
+}
+html.kb-open .phone .composer-wrap {
+  padding-bottom: 8px;
+}
+
+/* ---------- profile tabs: as many as apply, scrolling when they don't fit ---------- */
+.pf-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pf-tabs::-webkit-scrollbar {
+  display: none;
+}
+.pf-tabs button {
+  flex: 1 0 auto;
+  padding: 0 14px;
+}
+.pf-stories button {
+  aspect-ratio: 9 / 16;
+}
+.dash .pf-tabs {
+  background: var(--fill);
+}
+.dash .pf-tabs button {
+  height: 34px;
+  font-size: 13px;
+  color: var(--label-2);
+}
+.dash .pf-tabs button[aria-selected="true"] {
+  color: var(--label);
+  background: var(--surface);
+}
+.dash .pf-row {
+  color: var(--label);
+  border-bottom-color: var(--sep);
+}
+.dash .pf-row-ic,
+.dash .pf-grid button {
+  background: var(--fill);
+}
+.dash .pf-row span span,
+.dash .pf-empty {
+  color: var(--label-2);
+}
+
+/* big emoji have no bubble at all, and a link card is not an underlined link */
+.bubble.bubble.jumbo {
+  background: transparent;
+  box-shadow: none;
+}
+.bubble a.link-card,
+.bubble a.link-card * {
+  text-decoration: none;
+}

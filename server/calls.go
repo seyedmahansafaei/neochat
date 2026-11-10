@@ -101,6 +101,14 @@ func (m *CallManager) invite(c *Client, to int64, video bool, ref string) {
 		fail("rate_limited")
 		return
 	}
+	if s.blocked(to, c.userID) {
+		fail("blocked")
+		return
+	}
+	if !s.allows(to, c.userID, "calls") || peer.Username == "system" {
+		fail("privacy")
+		return
+	}
 	chatID, created, err := s.ensureDirect(c.userID, to)
 	if err != nil {
 		fail("invalid")

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { adHref, adsFor, adTarget, trackImpression } from "../ads";
-import { get, mediaUrl } from "../api";
+import { get, mediaUrl, post } from "../api";
 import { Icon } from "../components/Icon";
 import {
   Avatar,
@@ -23,6 +23,9 @@ import { useNewMenu } from "./NewMenu";
 import { MobileHeader, RoundButton } from "./MobileHeader";
 import { RoomPreviewModal } from "./RoomPreviewModal";
 import { StoriesStrip } from "./Stories";
+import { SecretEntry } from "./SecretChats";
+import { ChatPeek } from "./ChatPeek";
+import { haptic } from "../haptics";
 
 export function matchesFilter(c: Chat, f: Filter) {
   if (f === "archive") return c.archived;
@@ -35,7 +38,7 @@ export function matchesFilter(c: Chat, f: Filter) {
     case "channels":
       return c.type === "channel";
     case "unread":
-      return c.unread > 0;
+      return c.unread > 0 || !!c.unreadMark;
   }
   return true;
 }
@@ -165,6 +168,7 @@ export function ChatList() {
           ) : (
             <>
               {filter === "all" && <StoriesStrip />}
+              {filter === "all" && <SecretEntry />}
               <ListHead onNew={(el) => newMenu.open(el)} />
               {filter === "all" && <AdBanner />}
               {rows}
@@ -227,6 +231,7 @@ export function ChatList() {
         ) : (
           <>
             {filter === "all" && <StoriesStrip />}
+            {filter === "all" && <SecretEntry />}
             {filter === "all" && <AdBanner />}
             {rows}
           </>
@@ -449,22 +454,45 @@ function AdBanner() {
 // Only one row is swiped open at a time, like UITableView.
 let closeOpenRow: (() => void) | null = null;
 
+/** What a long swipe toward the inline start does (Settings → Chat appearance). */
+export type SwipeFull = "archive" | "mute" | "pin" | "delete";
+const SWIPE_KEY = "neochat.swipeFull";
+export function swipeFullPref(): SwipeFull {
+  try {
+    const v = localStorage.getItem(SWIPE_KEY);
+    return v === "mute" || v === "pin" || v === "delete" ? v : "archive";
+  } catch {
+    return "archive";
+  }
+}
+export function setSwipeFullPref(v: SwipeFull) {
+  try {
+    localStorage.setItem(SWIPE_KEY, v);
+  } catch {
+    /* only a preference */
+  }
+}
+
+type Side = "trail" | "lead";
+
 /**
- * Horizontal swipe (touch) reveals icon actions at the inline end; a long swipe past the actions runs the
- * primary one. The row follows the finger through direct style writes (no re-render per frame) and settles
- * with the velocity it was released at. Vertical movement keeps scrolling the list.
+ * Horizontal swipe (touch), both ways like Telegram: toward the inline start it reveals the row's
+ * actions at the inline end, toward the inline end the read/unread action at the inline start. A
+ * long swipe past the actions runs that side's main action. The row follows the finger through
+ * direct style writes (no re-render per frame) and settles with the velocity it was released at.
+ * Vertical movement keeps scrolling the list.
  */
-function useSwipe(width: number, onFull: () => void) {
+function useSwipe(trailW: number, leadW: number, onFull: (side: Side) => void) {
   const ref = useRef<HTMLElement | null>(null);
   const x = useRef(0);
-  const [open, setOpen] = useState(false);
-  const [armed, setArmed] = useState(false);
-  const armedRef = useRef(false);
+  const [open, setOpen] = useState<Side | null>(null);
+  const [armed, setArmed] = useState<Side | null>(null);
+  const armedRef = useRef<Side | null>(null);
   const st = useRef<{ x0: number; y0: number; base: number; t: number; locked?: "x" | "y" } | null>(
     null,
   );
   const rtl = typeof document !== "undefined" && document.documentElement.dir === "rtl";
-  const sign = rtl ? 1 : -1; // actions sit at the inline end; content moves toward the inline start
+  const sign = rtl ? 1 : -1; // trailing actions sit at the inline end; content moves toward the start
 
   const apply = (v: number, animate: boolean) => {
     x.current = v;
@@ -473,11 +501,12 @@ function useSwipe(width: number, onFull: () => void) {
       el.style.transition = animate ? "" : "none";
       el.style.transform = v ? `translateX(${v}px)` : "";
     }
-    setOpen(v !== 0);
+    const travel = sign * v;
+    setOpen(travel > 0 ? "trail" : travel < 0 ? "lead" : null);
   };
   const close = () => {
-    armedRef.current = false;
-    setArmed(false);
+    armedRef.current = null;
+    setArmed(null);
     apply(0, true);
   };
 
@@ -500,38 +529,50 @@ function useSwipe(width: number, onFull: () => void) {
         }
       }
       if (s.locked !== "x") return;
-      let next = s.base + dx;
-      const travel = sign * next; // positive = revealing the actions
-      if (travel < 0) next = next * 0.25; // dragging the wrong way resists
-      apply(next, false);
+      const next = s.base + dx;
+      const travel = sign * next; // positive = trailing actions, negative = the leading one
+      apply(travel < 0 && !leadW ? next * 0.25 : next, false);
+      const rowW = ref.current?.offsetWidth ?? 360;
       // reachable on any screen: a little past the actions, or most of the row, whichever is larger
-      const fullAt = Math.max(width + 48, (ref.current?.offsetWidth ?? 360) * 0.78);
-      const isArmed = travel > fullAt;
-      if (isArmed !== armedRef.current) {
-        armedRef.current = isArmed;
-        setArmed(isArmed);
-        navigator.vibrate?.(8);
+      const side: Side | null =
+        travel > Math.max(trailW + 48, rowW * 0.78)
+          ? "trail"
+          : leadW && -travel > Math.max(leadW + 64, rowW * 0.45)
+            ? "lead"
+            : null;
+      if (side !== armedRef.current) {
+        armedRef.current = side;
+        setArmed(side);
+        haptic("tick");
       }
     },
     onPointerUp: (e: React.PointerEvent) => {
       const s = st.current;
       st.current = null;
       if (!s || s.locked !== "x") return;
-      if (armedRef.current) {
-        // fly the row out, then run the primary action
-        apply(sign * window.innerWidth, true);
-        setTimeout(() => {
-          onFull();
-          close();
-        }, 220);
+      const side = armedRef.current;
+      if (side) {
+        // fly the row out (or snap back for the leading one), then run that side's action
+        apply(side === "trail" ? sign * window.innerWidth : 0, true);
+        setTimeout(
+          () => {
+            onFull(side);
+            close();
+          },
+          side === "trail" ? 220 : 0,
+        );
         return;
       }
       const v = (e.clientX - s.x0) / Math.max(1, e.timeStamp - s.t); // px per ms
       const travel = sign * x.current;
       const projected = travel + sign * v * 220; // where the flick would come to rest
-      const shouldOpen = projected > width * 0.5;
-      apply(shouldOpen ? sign * width : 0, true);
-      if (shouldOpen) closeOpenRow = close;
+      if (projected > trailW * 0.5) {
+        apply(sign * trailW, true);
+        closeOpenRow = close;
+      } else if (leadW && -projected > leadW * 0.5) {
+        apply(-sign * leadW, true);
+        closeOpenRow = close;
+      } else apply(0, true);
     },
   };
   return { ref, open, armed, close, handlers };
@@ -546,8 +587,38 @@ export function ChatRow({ chat: c, compact }: { chat: Chat; compact?: boolean })
   const draft = useApp((s) => s.drafts[c.id]);
   const isMobile = useMobile();
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-  const press = usePress((x, y) => setMenu({ x, y }));
-  const swipe = useSwipe(256, () => useApp.getState().setPrefs(c.id, { archived: !c.archived }));
+  const [peek, setPeek] = useState(false);
+  // A long press opens the chat's preview on a phone (Telegram's peek) and the menu elsewhere.
+  const press = usePress((x, y) => {
+    if (isMobile && !compact) {
+      haptic("tap");
+      setPeek(true);
+    } else setMenu({ x, y });
+  });
+  const unreadNow = c.unread > 0 || !!c.unreadMark;
+  // From the list, without opening: up to the last message (the server also clears the mark).
+  const toggleRead = () => {
+    if (!unreadNow) return useApp.getState().setPrefs(c.id, { unreadMark: true });
+    const last = c.lastMessage && c.lastMessage.id > 0 ? c.lastMessage.id : 0;
+    useApp.getState().upsertChat({
+      ...c,
+      unread: 0,
+      unreadMark: false,
+      mentions: 0,
+      lastReadId: Math.max(c.lastReadId, last),
+    });
+    if (last) post(`/api/chats/${c.id}/read`, { messageId: last }).catch(() => {});
+    else useApp.getState().setPrefs(c.id, { unreadMark: false });
+  };
+  const fullAction = swipeFullPref();
+  const swipe = useSwipe(256, 88, (side) => {
+    if (side === "lead") return toggleRead();
+    const prefs = useApp.getState().setPrefs;
+    if (fullAction === "mute") prefs(c.id, { muted: !c.muted });
+    else if (fullAction === "pin") prefs(c.id, { pinned: !c.pinned });
+    else if (fullAction === "delete") askRemoveChat(c);
+    else prefs(c.id, { archived: !c.archived });
+  });
   const title = chatTitle(c, lang);
   const lm = c.lastMessage;
   const typers = Object.entries(typing || {}).filter(([, v]) => v.until > Date.now());
@@ -596,6 +667,11 @@ export function ChatRow({ chat: c, compact }: { chat: Chat; compact?: boolean })
   const prefs = useApp.getState().setPrefs;
   const items: MenuItem[] = [
     {
+      icon: unreadNow ? "checks" : "chat",
+      label: unreadNow ? t("list.markRead") : t("list.markUnread"),
+      onClick: toggleRead,
+    },
+    {
       icon: "pin",
       label: c.pinned ? t("list.unpin") : t("list.pin"),
       onClick: () => prefs(c.id, { pinned: !c.pinned }),
@@ -629,8 +705,24 @@ export function ChatRow({ chat: c, compact }: { chat: Chat; compact?: boolean })
 
   const read = !!(mine && lm && c.othersReadId >= lm.id);
   const badge =
-    c.unread > 0 ? (
-      <span className={`badge${c.muted ? " muted" : ""}`}>{num(c.unread, lang)}</span>
+    c.unread > 0 || c.unreadMark || c.mentions || c.reactionsUnread ? (
+      <span className="badges">
+        {!!c.reactionsUnread && (
+          <span className="badge react" title={t("list.newReactions")}>
+            <Icon name="heart" size={11} filled stroke={2} />
+          </span>
+        )}
+        {!!c.mentions && (
+          <span className="badge mention" title={t("list.mentioned")}>
+            @
+          </span>
+        )}
+        {c.unread > 0 ? (
+          <span className={`badge${c.muted ? " muted" : ""}`}>{num(c.unread, lang)}</span>
+        ) : (
+          c.unreadMark && <span className={`badge mark${c.muted ? " muted" : ""}`} />
+        )}
+      </span>
     ) : null;
   const tick = badge ? null : read && c.peer && !c.saved ? (
     <Icon name="checks" size={15} className="tick read" />
@@ -645,27 +737,56 @@ export function ChatRow({ chat: c, compact }: { chat: Chat; compact?: boolean })
   );
   return (
     <div
-      className={`cell-wrap${compact ? " compact" : ""}${swipe.open ? " swiping" : ""}`}
+      className={`cell-wrap${compact ? " compact" : ""}${swipe.open ? ` swiping ${swipe.open}` : ""}`}
       data-id={c.id}
     >
       {isMobile && !compact && (
-        <div className={`swipe-actions${swipe.armed ? " armed" : ""}`} aria-hidden={!swipe.open}>
-          <button className="sa" onClick={act(items[0].onClick)} aria-label={items[0].label}>
+        <div
+          className={`swipe-actions${swipe.armed === "trail" ? " armed" : ""}`}
+          aria-hidden={swipe.open !== "trail"}
+        >
+          <button
+            className={`sa${fullAction === "pin" ? " full" : ""}`}
+            onClick={act(items[1].onClick)}
+            aria-label={items[1].label}
+          >
             <Icon name="pin" size={22} filled={c.pinned} />
           </button>
-          <button className="sa" onClick={act(items[1].onClick)} aria-label={items[1].label}>
-            <Icon name={items[1].icon} size={22} />
+          <button
+            className={`sa${fullAction === "mute" ? " full" : ""}`}
+            onClick={act(items[2].onClick)}
+            aria-label={items[2].label}
+          >
+            <Icon name={items[2].icon} size={22} />
           </button>
-          <button className="sa full" onClick={act(items[2].onClick)} aria-label={items[2].label}>
+          <button
+            className={`sa arch${fullAction === "archive" ? " full" : ""}`}
+            onClick={act(items[3].onClick)}
+            aria-label={items[3].label}
+          >
             <Icon name="archive" size={22} />
           </button>
-          <button className="sa del" onClick={act(items[3].onClick)} aria-label={items[3].label}>
+          <button
+            className={`sa del${fullAction === "delete" ? " full" : ""}`}
+            onClick={act(items[4].onClick)}
+            aria-label={items[4].label}
+          >
             <Icon name="trash" size={22} />
           </button>
         </div>
       )}
+      {isMobile && !compact && (
+        <div
+          className={`swipe-actions lead${swipe.armed === "lead" ? " armed" : ""}`}
+          aria-hidden={swipe.open !== "lead"}
+        >
+          <button className="sa full read" onClick={act(toggleRead)} aria-label={items[0].label}>
+            <Icon name={unreadNow ? "checks" : "chat"} size={22} />
+          </button>
+        </div>
+      )}
       <button
-        className={`chat-cell${c.unread > 0 && !c.muted ? " unread" : ""}${c.pinned ? " pinned" : ""}`}
+        className={`chat-cell${unreadNow && !c.muted ? " unread" : ""}${c.pinned ? " pinned" : ""}`}
         aria-current={active}
         ref={swipe.ref as React.Ref<HTMLButtonElement>}
         onClick={() => (swipe.open ? swipe.close() : useApp.getState().openChat(c.id))}
@@ -698,6 +819,7 @@ export function ChatRow({ chat: c, compact }: { chat: Chat; compact?: boolean })
         </span>
       </button>
       {menu && <Menu x={menu.x} y={menu.y} items={items} onClose={() => setMenu(null)} />}
+      {peek && <ChatPeek chat={c} items={items} onClose={() => setPeek(false)} />}
     </div>
   );
 }

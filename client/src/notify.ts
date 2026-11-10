@@ -55,10 +55,19 @@ export function chime() {
 export function notifyMessage(m: Message) {
   const s = useApp.getState();
   const chat = s.chats[m.chatId];
-  if (!chat || chat.muted || m.kind === "system") return;
+  if (!chat || m.kind === "system") return;
+  // A muted group still tells me when someone names me or answers me.
+  const me = s.me;
+  const forMe =
+    !!me &&
+    chat.type === "group" &&
+    (new RegExp(`@${me.username}(?![a-z0-9_])`, "i").test(m.text) ||
+      (!!m.replyTo &&
+        !!s.messages[m.chatId]?.some((x) => x.id === m.replyTo && x.senderId === me.id)));
+  if (chat.muted && !forMe) return;
   const viewing = s.activeChatId === m.chatId && document.visibilityState === "visible";
   if (viewing) return;
-  if (getPref("sound")) chime();
+  if (getPref("sound") && !m.silent) chime();
   if (document.visibilityState === "visible" || !getPref("notify")) return;
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   if (pushActive) return; // the service worker shows it from the push, once
@@ -71,6 +80,7 @@ export function notifyMessage(m: Message) {
       body: preview(m, s.lang, s.me?.id),
       tag: `chat-${m.chatId}`,
       icon: "/app-icon/192.png",
+      silent: !!m.silent,
     });
     n.onclick = () => {
       window.focus();

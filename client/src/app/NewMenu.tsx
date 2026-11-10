@@ -4,6 +4,8 @@ import { useT } from "../i18n";
 import { useApp } from "../store";
 import { NewRoomModal } from "./NewRoomModal";
 import { QrModal } from "./QrModal";
+import { NewCommunityModal } from "./GroupAdmin";
+import { useSecret } from "../secret";
 
 /** "New message / group / channel" menu, shared by the desktop list header and the mobile FAB. */
 export function useNewMenu() {
@@ -13,11 +15,12 @@ export function useNewMenu() {
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [create, setCreate] = useState<"group" | "channel" | null>(null);
   const [qr, setQr] = useState(false);
+  const [community, setCommunity] = useState(false);
   const canRooms = !!config?.allowUserRooms || !!me?.isAdmin;
   const open = (anchor: HTMLElement, above = false) => {
     const r = anchor.getBoundingClientRect();
     const x = Math.min(Math.max(8, r.left + r.width / 2 - 105), window.innerWidth - 218);
-    setPos({ x, y: above ? r.top - 236 : r.bottom + 6 });
+    setPos({ x, y: above ? r.top - 280 : r.bottom + 6 });
   };
   const element = (
     <>
@@ -45,6 +48,18 @@ export function useNewMenu() {
               hidden: !canRooms,
             },
             {
+              icon: "lock",
+              label: t("sc.new"),
+              onClick: () => useSecret.setState({ listOpen: true }),
+              hidden: !window.crypto?.subtle,
+            },
+            {
+              icon: "users",
+              label: t("ga.newCommunity"),
+              onClick: () => setCommunity(true),
+              hidden: !canRooms,
+            },
+            {
               icon: "bookmark",
               label: t("list.saved"),
               onClick: () => me && useApp.getState().openDirect(me.id),
@@ -55,6 +70,7 @@ export function useNewMenu() {
       )}
       {create && <NewRoomModal type={create} onClose={() => setCreate(null)} />}
       {qr && <QrModal onClose={() => setQr(false)} />}
+      {community && <NewCommunityModal onClose={() => setCommunity(false)} />}
     </>
   );
   return { open, element };

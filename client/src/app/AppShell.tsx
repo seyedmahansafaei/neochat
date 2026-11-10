@@ -4,15 +4,15 @@ import { useCall } from "../call";
 import { Icon } from "../components/Icon";
 import { Avatar, BrandLogo } from "../components/ui";
 import { num } from "../format";
-import { useT } from "../i18n";
+import { translate, useT } from "../i18n";
 import { syncPush } from "../notify";
 import { applyUpdate, persistStorage, useUpdate } from "../update";
 import { isIOS, isStandalone } from "../pwa";
-import { useApp, type Section } from "../store";
+import { sortedChats, useApp, type Section } from "../store";
 import type { Chat, RoomPreview } from "../types";
 import { CallPipWindow } from "./CallPipWindow";
 import { CallView } from "./CallView";
-import { ChatList } from "./ChatList";
+import { ChatList, matchesFilter } from "./ChatList";
 import { Conversation } from "./Conversation";
 import { useMedia, useMobile } from "./hooks";
 import { InfoPanel } from "./InfoPanel";
@@ -23,6 +23,7 @@ import { RoomPreviewModal } from "./RoomPreviewModal";
 import { SettingsPane } from "./SettingsPane";
 import { SharedPanel, SidebarAd } from "./SharedPanel";
 import { StoryLayer } from "./Stories";
+import { SecretLayer } from "./SecretChats";
 
 function useUnreadTotal() {
   return useApp((s) =>
@@ -199,12 +200,27 @@ function OfflineBanner() {
 }
 
 /** Handles /join/<code> and /@handle deep links. */
+/** /c/<chat>/<message>: the chat opens at that message (if I am in that chat). */
+function openMessageLink(chatId: number, messageId: number) {
+  const s = useApp.getState();
+  const open = () => {
+    useApp.getState().openChat(chatId);
+    useApp.setState({ jumpTo: { chatId, messageId } });
+  };
+  if (s.chats[chatId]) return open();
+  s.refreshChat(chatId).then((c) =>
+    c ? open() : useApp.getState().toast(translate(s.lang, "story.gone"), "error"),
+  );
+}
+
 function DeepLinks() {
   const [room, setRoom] = useState<{ room: RoomPreview; invite?: string } | null>(null);
   useEffect(() => {
     const path = decodeURIComponent(location.pathname);
     const join = path.match(/^\/join\/([\w-]+)/);
     const handle = path.match(/^\/@(\w+)/);
+    const msgLink = path.match(/^\/c\/(\d+)\/(\d+)/);
+    if (msgLink) openMessageLink(Number(msgLink[1]), Number(msgLink[2]));
     if (join) {
       get<RoomPreview>(`/api/invite/${join[1]}`)
         .then((r) => setRoom({ room: r, invite: join[1] }))
@@ -227,7 +243,27 @@ function DeepLinks() {
         .refreshChat(fromPush)
         .then((c) => c && useApp.getState().openChat(c.id));
     }
-    if (join || handle || fromPush) history.replaceState(history.state, "", "/");
+    if (join || handle || fromPush || msgLink) history.replaceState(history.state, "", "/");
+  }, []);
+
+  // A link to a message of this server, clicked inside the app, opens it here instead of a tab.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement).closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey) return;
+      let url: URL;
+      try {
+        url = new URL(a.href);
+      } catch {
+        return;
+      }
+      const m = url.origin === location.origin && url.pathname.match(/^\/c\/(\d+)\/(\d+)/);
+      if (!m) return;
+      e.preventDefault();
+      openMessageLink(Number(m[1]), Number(m[2]));
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
   }, []);
 
   // Tapping a notification while the app is open in the background.
@@ -442,6 +478,42 @@ export function AppShell() {
     persistStorage();
   }, []);
 
+  // Computer shortcuts, like Telegram Desktop: Ctrl/⌘+K or Ctrl/⌘+F searches the chat list,
+  // Alt+↑/↓ moves to the previous/next chat of the current folder.
+  useEffect(() => {
+    if (isMobile) return;
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey;
+      const chatOpen = useApp.getState().activeChatId;
+      if (mod && !e.altKey && !e.shiftKey && (e.key === "f" || e.key === "F") && chatOpen) {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent("neochat:search-chat", { detail: chatOpen }));
+        return;
+      }
+      if (mod && !e.altKey && (e.key === "k" || e.key === "K" || e.key === "f" || e.key === "F")) {
+        const input = document.querySelector<HTMLInputElement>(".col-list .search-row input");
+        if (!input) return;
+        e.preventDefault();
+        if (useApp.getState().section !== "chats") useApp.setState({ section: "chats" });
+        input.focus();
+        input.select();
+        return;
+      }
+      if (e.altKey && !mod && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+        const s = useApp.getState();
+        const list = sortedChats(s.chats).filter((c) => matchesFilter(c, s.filter));
+        if (!list.length) return;
+        e.preventDefault();
+        const i = list.findIndex((c) => c.id === s.activeChatId);
+        const next =
+          i < 0 ? 0 : Math.min(list.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)));
+        s.openChat(list[next].id);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isMobile]);
+
   // Escape closes the top layer.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -502,6 +574,7 @@ export function AppShell() {
         <DeepLinks />
         <InstallGuide />
         <StoryLayer />
+        <SecretLayer />
         {callPhase !== "idle" && <CallView />}
         <CallPipWindow />
       </div>
@@ -577,6 +650,7 @@ export function AppShell() {
       <DeepLinks />
       <InstallGuide />
       <StoryLayer />
+      <SecretLayer />
     </div>
   );
 }

@@ -31,6 +31,38 @@ type ChatView struct {
 	Peer        *User    `json:"peer,omitempty"`
 	LastMessage *Message `json:"lastMessage,omitempty"`
 	Saved       bool     `json:"saved,omitempty"`
+	// UnreadMark: marked unread by hand (cleared by reading). Mentions: unread messages in a group
+	// that @mention me or reply to me. Reactions: my messages with reactions I have not seen.
+	UnreadMark bool `json:"unreadMark,omitempty"`
+	Mentions   int  `json:"mentions,omitempty"`
+	Reactions  int  `json:"reactionsUnread,omitempty"`
+	// Wallpaper of this chat for me, JSON {kind, color, media, blur, dim} ("" = the app's default).
+	Wallpaper string `json:"wallpaper,omitempty"`
+	// Draft: my unsent text in this chat, the same on every device.
+	Draft   string `json:"draft,omitempty"`
+	DraftAt int64  `json:"draftAt,omitempty"`
+	// 1.9: my admin rights and tag, a restriction on me, the group's options.
+	MyRights        Rights `json:"myRights,omitempty"`
+	MyTitle         string `json:"myTitle,omitempty"`
+	RestrictedUntil int64  `json:"restrictedUntil,omitempty"`
+	RulesOK         bool   `json:"rulesOk,omitempty"`
+	Perms           Perms  `json:"perms,omitempty"`
+	SlowMode        int    `json:"slowMode,omitempty"`
+	Welcome         string `json:"welcome,omitempty"`
+	Rules           string `json:"rules,omitempty"`
+	Forum           bool   `json:"forum,omitempty"`
+	LinkedChat      int64  `json:"linkedChat,omitempty"`
+	Signatures      bool   `json:"signatures,omitempty"`
+	DmEnabled       bool   `json:"dmEnabled,omitempty"`
+	DmOf            int64  `json:"dmOf,omitempty"`
+	DmUser          int64  `json:"dmUser,omitempty"`
+	Community       int64  `json:"community,omitempty"`
+	Requests        int    `json:"requests,omitempty"`
+	// 2.1: no forwarding, copying or saving; the group's anti-spam rules (for its admins); and
+	// whether I still have to answer the newcomer check.
+	Protected   bool      `json:"protected,omitempty"`
+	AntiSpam    *AntiSpam `json:"antiSpam,omitempty"`
+	NeedCaptcha bool      `json:"needCaptcha,omitempty"`
 }
 
 const chatViewQuery = `
@@ -39,9 +71,22 @@ SELECT c.id, c.type, c.title, COALESCE(c.handle,''), c.description, c.avatar, CO
 	(SELECT COUNT(*) FROM messages m WHERE m.chat_id=c.id AND m.id>cm.last_read_id AND m.sender_id<>cm.user_id),
 	(SELECT COUNT(*) FROM chat_members x WHERE x.chat_id=c.id),
 	(SELECT COALESCE(MAX(x.last_read_id),0) FROM chat_members x WHERE x.chat_id=c.id AND x.user_id<>cm.user_id),
-	c.ttl_seconds
-FROM chat_members cm JOIN chats c ON c.id=cm.chat_id
+	c.ttl_seconds, cm.unread_mark, cm.wallpaper, cm.draft, cm.draft_at,
+	cm.rights, cm.title, cm.restricted_until, cm.rules_ok, c.perms, c.slow_mode, c.welcome, c.rules, c.forum,
+	c.linked_chat, c.signatures, c.dm_enabled, c.dm_of, c.dm_user, c.community,
+	CASE WHEN cm.role IN ('owner','admin') THEN (SELECT COUNT(*) FROM join_requests j WHERE j.chat_id=c.id) ELSE 0 END,
+	CASE WHEN c.type='group' THEN (SELECT COUNT(*) FROM messages m WHERE m.chat_id=c.id AND m.id>cm.last_read_id
+		AND m.sender_id<>cm.user_id AND m.kind<>'system' AND (` + mentionsMe + `)) ELSE 0 END,
+	(SELECT COUNT(DISTINCT re.message_id) FROM reactions re JOIN messages rm ON rm.id=re.message_id
+		WHERE re.seen=0 AND rm.chat_id=c.id AND rm.sender_id=cm.user_id AND re.user_id<>cm.user_id),
+	c.protected, c.antispam, cm.verified
+FROM chat_members cm JOIN chats c ON c.id=cm.chat_id JOIN users me ON me.id=cm.user_id
 WHERE cm.user_id=?`
+
+// mentionsMe matches a message m that names the member (users "me") with @username, or replies to
+// one of their messages. Usernames are letters, digits and _ only, so they are safe in a GLOB.
+const mentionsMe = `lower(m.text)||' ' GLOB '*@'||lower(me.username)||'[^a-z0-9_]*'
+	OR EXISTS(SELECT 1 FROM messages r WHERE r.id=m.reply_to AND r.sender_id=cm.user_id)`
 
 func (s *Server) scanChatViews(rows *sql.Rows, uid int64) ([]*ChatView, error) {
 	defer rows.Close()
@@ -50,13 +95,41 @@ func (s *Server) scanChatViews(rows *sql.Rows, uid int64) ([]*ChatView, error) {
 	for rows.Next() {
 		var c ChatView
 		var lastID int64
-		var muted, archived, pinned int
+		var muted, archived, pinned, mark int
+		var rights, perms string
+		var rulesOK, forum, signatures, dm int
+		var protected, verified int
+		var antispam string
 		if err := rows.Scan(&c.ID, &c.Type, &c.Title, &c.Handle, &c.Description, &c.Avatar, &c.InviteCode, &c.OwnerID,
 			&c.CreatedAt, &lastID, &c.LastMsgAt, &c.Role, &muted, &archived, &pinned, &c.LastReadID,
-			&c.Unread, &c.Members, &c.OthersRead, &c.TTL); err != nil {
+			&c.Unread, &c.Members, &c.OthersRead, &c.TTL, &mark, &c.Wallpaper, &c.Draft, &c.DraftAt,
+			&rights, &c.MyTitle, &c.RestrictedUntil, &rulesOK, &perms, &c.SlowMode, &c.Welcome, &c.Rules, &forum,
+			&c.LinkedChat, &signatures, &dm, &c.DmOf, &c.DmUser, &c.Community, &c.Requests,
+			&c.Mentions, &c.Reactions, &protected, &antispam, &verified); err != nil {
 			return nil, err
 		}
-		c.Muted, c.Archived, c.Pinned = muted == 1, archived == 1, pinned == 1
+		c.RulesOK, c.Forum, c.Signatures, c.DmEnabled = rulesOK == 1, forum == 1, signatures == 1, dm == 1
+		c.Protected = protected == 1
+		if c.Type == "group" {
+			a := parseAntiSpam(antispam)
+			c.NeedCaptcha = a.Captcha && verified == 0 && c.Role == "member"
+			if c.Role == "owner" || c.Role == "admin" {
+				c.AntiSpam = &a
+			}
+		}
+		switch c.Role {
+		case "owner":
+			c.MyRights = Rights{}
+			for _, n := range rightNames {
+				c.MyRights[n] = true
+			}
+		case "admin":
+			c.MyRights = parseRights(rights)
+		}
+		if c.Type == "group" {
+			c.Perms = parsePerms(perms)
+		}
+		c.Muted, c.Archived, c.Pinned, c.UnreadMark = muted == 1, archived == 1, pinned == 1, mark == 1
 		if c.Role == "member" {
 			c.InviteCode = "" // only admins can see / share the private link
 		}
@@ -78,6 +151,13 @@ func (s *Server) scanChatViews(rows *sql.Rows, uid int64) ([]*ChatView, error) {
 		if lastIDs[i] > 0 {
 			if m, err := s.messageByID(lastIDs[i]); err == nil {
 				c.LastMessage = m
+			}
+		}
+		// A reader's private conversation with a channel: the admins see the reader.
+		if c.DmOf > 0 && c.DmUser != uid {
+			if reader, err := s.userByID(c.DmUser); err == nil {
+				c.Title = reader.DisplayName + " · " + c.Title
+				c.Avatar = reader.Avatar
 			}
 		}
 	}
@@ -321,7 +401,13 @@ func (s *Server) handleCreateRoom(w http.ResponseWriter, r *http.Request, u *Use
 		avatar = *req.Avatar
 		s.keepMedia(avatar)
 	}
-	members := uniqueIDs(req.Members...)
+	// People who do not let others add them to groups are left out (they can join by link).
+	var members []int64
+	for _, m := range uniqueIDs(req.Members...) {
+		if m == u.ID || s.allows(m, u.ID, "groups") {
+			members = append(members, m)
+		}
+	}
 	if len(members)+1 > s.cfg().MaxGroupMembers {
 		return errf(400, "too_many_members", "too many members")
 	}
@@ -383,8 +469,15 @@ func (s *Server) handleUpdateRoom(w http.ResponseWriter, r *http.Request, u *Use
 		roomReq
 		ResetInvite bool `json:"resetInvite"`
 	}
+	defer s.logAdmin(id, u.ID, "info", 0, nil)
 	if err := readJSON(r, &req); err != nil {
 		return err
+	}
+	if (req.Title != nil || req.Description != nil || req.Avatar != nil || req.Handle != nil) && !s.can(id, u.ID, "info") {
+		return errForbidden
+	}
+	if req.ResetInvite && !s.can(id, u.ID, "invite") {
+		return errForbidden
 	}
 	if req.Title != nil {
 		t := trimLen(*req.Title, 80)
@@ -475,9 +568,12 @@ func (s *Server) handleDeleteRoom(w http.ResponseWriter, r *http.Request, u *Use
 }
 
 type MemberView struct {
-	User     *User  `json:"user"`
-	Role     string `json:"role"`
-	JoinedAt int64  `json:"joinedAt"`
+	User            *User  `json:"user"`
+	Role            string `json:"role"`
+	JoinedAt        int64  `json:"joinedAt"`
+	Title           string `json:"title,omitempty"`
+	Rights          Rights `json:"rights,omitempty"`
+	RestrictedUntil int64  `json:"restrictedUntil,omitempty"`
 }
 
 func (s *Server) handleMembers(w http.ResponseWriter, r *http.Request, u *User) error {
@@ -492,7 +588,7 @@ func (s *Server) handleMembers(w http.ResponseWriter, r *http.Request, u *User) 
 	if typ == "channel" && !isAdminRole(role) {
 		return errForbidden
 	}
-	rows, err := s.db.Query(`SELECT `+userCols+`, cm.role, cm.joined_at FROM chat_members cm JOIN users u ON u.id=cm.user_id
+	rows, err := s.db.Query(`SELECT `+userCols+`, cm.role, cm.joined_at, cm.title, cm.rights, cm.restricted_until FROM chat_members cm JOIN users u ON u.id=cm.user_id
 		WHERE cm.chat_id=? ORDER BY CASE cm.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, cm.joined_at LIMIT 5000`, id)
 	if err != nil {
 		return err
@@ -503,8 +599,12 @@ func (s *Server) handleMembers(w http.ResponseWriter, r *http.Request, u *User) 
 		var m MemberView
 		var uu User
 		var admin, banned, deleted, hide int
-		if err := rows.Scan(&uu.ID, &uu.Username, &uu.DisplayName, &uu.Bio, &uu.Avatar, &admin, &banned, &deleted, &hide, &uu.LastSeen, &uu.CreatedAt, &m.Role, &m.JoinedAt); err != nil {
+		var rights string
+		if err := rows.Scan(&uu.ID, &uu.Username, &uu.DisplayName, &uu.Bio, &uu.Avatar, &admin, &banned, &deleted, &hide, &uu.LastSeen, &uu.CreatedAt, &m.Role, &m.JoinedAt, &m.Title, &rights, &m.RestrictedUntil); err != nil {
 			return err
+		}
+		if m.Role == "admin" {
+			m.Rights = parseRights(rights)
 		}
 		uu.HideLastSeen, uu.Deleted = hide == 1, deleted == 1
 		m.User = s.public(&uu, u.ID)
@@ -531,14 +631,23 @@ func (s *Server) addMember(chatID, actorID, uid int64) error {
 	if n, _ := res.RowsAffected(); n == 0 {
 		return errf(409, "already_member", "already a member")
 	}
-	var typ string
-	s.db.QueryRow(`SELECT type FROM chats WHERE id=?`, chatID).Scan(&typ)
+	var typ, antispam string
+	s.db.QueryRow(`SELECT type, antispam FROM chats WHERE id=?`, chatID).Scan(&typ, &antispam)
+	// Someone joining by themselves answers the group's check first; people an admin or member
+	// added are trusted.
+	if typ == "group" && actorID == uid && parseAntiSpam(antispam).Captcha {
+		s.db.Exec(`UPDATE chat_members SET verified=0 WHERE chat_id=? AND user_id=?`, chatID, uid)
+	}
 	if typ == "channel" {
 		// Channels don't announce subscribers, like Telegram.
 	} else if actorID == uid {
 		s.systemMessage(chatID, uid, "joined")
 	} else {
 		s.systemMessage(chatID, actorID, fmt.Sprintf("added:%d", uid))
+	}
+	var welcome string
+	if typ == "group" && s.db.QueryRow(`SELECT welcome FROM chats WHERE id=?`, chatID).Scan(&welcome) == nil && welcome != "" {
+		s.systemMessage(chatID, uid, "welcome")
 	}
 	s.hub.sendTo(uid, "chat_update", map[string]int64{"chatId": chatID})
 	return nil
@@ -553,7 +662,7 @@ func (s *Server) handleAddMember(w http.ResponseWriter, r *http.Request, u *User
 	if err != nil {
 		return err
 	}
-	if typ == "direct" || (typ == "channel" && !isAdminRole(role)) {
+	if typ == "direct" || (typ == "channel" && !isAdminRole(role)) || !s.memberMay(id, u.ID, "invite") {
 		return errForbidden
 	}
 	var req struct {
@@ -575,49 +684,12 @@ func (s *Server) handleAddMember(w http.ResponseWriter, r *http.Request, u *User
 	if target.Deleted || target.Banned {
 		return errf(404, "not_found", "user not found")
 	}
+	if target.ID != u.ID && !s.allows(target.ID, u.ID, "groups") {
+		return errf(403, "privacy_groups", "this person can only be invited with a link")
+	}
 	if err := s.addMember(id, u.ID, target.ID); err != nil {
 		return err
 	}
-	writeJSON(w, 200, map[string]bool{"ok": true})
-	return nil
-}
-
-func (s *Server) handleUpdateMember(w http.ResponseWriter, r *http.Request, u *User) error {
-	id, err := pathID(r, "id")
-	if err != nil {
-		return err
-	}
-	uid, err := pathID(r, "uid")
-	if err != nil {
-		return err
-	}
-	_, role, err := s.member(id, u.ID)
-	if err != nil {
-		return err
-	}
-	if role != "owner" {
-		return errForbidden
-	}
-	var req struct {
-		Role string `json:"role"`
-	}
-	if err := readJSON(r, &req); err != nil {
-		return err
-	}
-	if req.Role != "admin" && req.Role != "member" {
-		return errf(400, "bad_request", "role must be admin or member")
-	}
-	if uid == u.ID {
-		return errf(400, "bad_request", "the owner's role cannot be changed")
-	}
-	res, err := s.db.Exec(`UPDATE chat_members SET role=? WHERE chat_id=? AND user_id=? AND role<>'owner'`, req.Role, id, uid)
-	if err != nil {
-		return err
-	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		return errNotFound
-	}
-	s.hub.sendTo(uid, "chat_update", map[string]int64{"chatId": id})
 	writeJSON(w, 200, map[string]bool{"ok": true})
 	return nil
 }
@@ -642,12 +714,13 @@ func (s *Server) handleRemoveMember(w http.ResponseWriter, r *http.Request, u *U
 	if err != nil {
 		return err
 	}
-	if !isAdminRole(role) || targetRole == "owner" || (targetRole == "admin" && role != "owner") {
+	if !s.can(id, u.ID, "ban") || targetRole == "owner" || (targetRole == "admin" && role != "owner") {
 		return errForbidden
 	}
 	if _, err := s.db.Exec(`DELETE FROM chat_members WHERE chat_id=? AND user_id=?`, id, uid); err != nil {
 		return err
 	}
+	s.logAdmin(id, u.ID, "remove", uid, nil)
 	s.systemMessage(id, u.ID, fmt.Sprintf("removed:%d", uid))
 	s.hub.sendTo(uid, "chat_removed", map[string]int64{"chatId": id})
 	writeJSON(w, 200, map[string]bool{"ok": true})
@@ -733,12 +806,24 @@ type roomPreview struct {
 	Avatar      string `json:"avatar"`
 	Members     int    `json:"memberCount"`
 	IsMember    bool   `json:"isMember"`
+	// Approval: joining asks the admins first.
+	Approval bool `json:"approval,omitempty"`
 }
 
 func (s *Server) previewByInvite(code string, uid int64) (*roomPreview, error) {
 	var p roomPreview
-	err := s.db.QueryRow(`SELECT id, type, title, COALESCE(handle,''), description, avatar FROM chats WHERE invite_code=? AND type<>'direct'`, code).
-		Scan(&p.ID, &p.Type, &p.Title, &p.Handle, &p.Description, &p.Avatar)
+	link, err := s.extraLink(code)
+	if err != nil {
+		return nil, err
+	}
+	if link != nil {
+		err = s.db.QueryRow(`SELECT id, type, title, COALESCE(handle,''), description, avatar FROM chats WHERE id=? AND type<>'direct'`, link.ChatID).
+			Scan(&p.ID, &p.Type, &p.Title, &p.Handle, &p.Description, &p.Avatar)
+		p.Approval = link.Approval
+	} else {
+		err = s.db.QueryRow(`SELECT id, type, title, COALESCE(handle,''), description, avatar FROM chats WHERE invite_code=? AND type<>'direct'`, code).
+			Scan(&p.ID, &p.Type, &p.Title, &p.Handle, &p.Description, &p.Avatar)
+	}
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, errf(404, "not_found", "this invite link is invalid or has been reset")
 	}
@@ -761,14 +846,22 @@ func (s *Server) handleInvitePreview(w http.ResponseWriter, r *http.Request, u *
 }
 
 func (s *Server) handleInviteJoin(w http.ResponseWriter, r *http.Request, u *User) error {
-	p, err := s.previewByInvite(r.PathValue("code"), u.ID)
+	code := r.PathValue("code")
+	p, err := s.previewByInvite(code, u.ID)
 	if err != nil {
 		return err
+	}
+	if !p.IsMember && p.Approval {
+		s.db.Exec(`INSERT OR IGNORE INTO join_requests(chat_id, user_id, link, at) VALUES(?,?,?,?)`, p.ID, u.ID, code, nowMs())
+		s.notifyRequests(p.ID)
+		writeJSON(w, 202, map[string]bool{"requested": true})
+		return nil
 	}
 	if !p.IsMember {
 		if err := s.addMember(p.ID, u.ID, u.ID); err != nil {
 			return err
 		}
+		s.db.Exec(`UPDATE invite_links SET uses=uses+1 WHERE code=?`, code)
 	}
 	c, err := s.chatView(p.ID, u.ID)
 	if err != nil {
@@ -793,6 +886,12 @@ func (s *Server) handleRead(w http.ResponseWriter, r *http.Request, u *User) err
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
+	// Reading clears a hand-made "unread" mark (on my other devices too).
+	if res, _ := s.db.Exec(`UPDATE chat_members SET unread_mark=0 WHERE chat_id=? AND user_id=? AND unread_mark=1`, id, u.ID); res != nil {
+		if n, _ := res.RowsAffected(); n > 0 {
+			s.hub.sendTo(u.ID, "chat_update", map[string]int64{"chatId": id})
+		}
+	}
 	res, err := s.db.Exec(`UPDATE chat_members SET last_read_id=? WHERE chat_id=? AND user_id=? AND last_read_id<?
 		AND ? <= (SELECT COALESCE(MAX(id),0) FROM messages WHERE chat_id=?)`, req.MessageID, id, u.ID, req.MessageID, req.MessageID, id)
 	if err != nil {
@@ -801,6 +900,7 @@ func (s *Server) handleRead(w http.ResponseWriter, r *http.Request, u *User) err
 	// Seeing a message starts its self-destruct countdown (if the chat has a timer).
 	s.startCountdown(id, u.ID, req.MessageID)
 	if n, _ := res.RowsAffected(); n > 0 {
+		s.logRead(id, u.ID, req.MessageID)
 		s.logEvent(id, "read", req.MessageID, u.ID, "")
 		ev := map[string]int64{"chatId": id, "userId": u.ID, "messageId": req.MessageID}
 		if typ == "channel" {
@@ -823,9 +923,10 @@ func (s *Server) handlePrefs(w http.ResponseWriter, r *http.Request, u *User) er
 		return err
 	}
 	var req struct {
-		Muted    *bool `json:"muted"`
-		Archived *bool `json:"archived"`
-		Pinned   *bool `json:"pinned"`
+		Muted      *bool `json:"muted"`
+		Archived   *bool `json:"archived"`
+		Pinned     *bool `json:"pinned"`
+		UnreadMark *bool `json:"unreadMark"`
 	}
 	if err := readJSON(r, &req); err != nil {
 		return err
@@ -844,6 +945,9 @@ func (s *Server) handlePrefs(w http.ResponseWriter, r *http.Request, u *User) er
 		return err
 	}
 	if err := set("pinned", req.Pinned); err != nil {
+		return err
+	}
+	if err := set("unread_mark", req.UnreadMark); err != nil {
 		return err
 	}
 	s.hub.sendTo(u.ID, "chat_update", map[string]int64{"chatId": id})

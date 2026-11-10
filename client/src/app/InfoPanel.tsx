@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { del, get, mediaUrl, patch, post, upload } from "../api";
+import { del, get, patch, post, upload } from "../api";
 import { useCall } from "../call";
 import { Icon } from "../components/Icon";
-import { Avatar, ColHead, Menu, Modal, type MenuItem } from "../components/ui";
+import { Avatar, ColHead, Menu, Modal, Toggle, type MenuItem } from "../components/ui";
 import { pickAvatar } from "./AvatarCropper";
 import { chatTitle, num, presenceText, ttlLabel } from "../format";
 import { errorText, useT } from "../i18n";
@@ -10,27 +10,41 @@ import { useApp } from "../store";
 import type { Chat, Member, Message, User } from "../types";
 import { useMobile } from "./hooks";
 import { askRemoveChat } from "./chatActions";
+import { confirmAction } from "../components/sheet";
 import { MediaViewer } from "./MediaViewer";
 import { MemberPicker } from "./NewRoomModal";
 import { ProfileHero, ProfileMedia } from "./ProfileView";
+import { WallpaperSheet } from "./Wallpaper";
+import { ReportSheet } from "./Security";
+import { startSecret } from "../secret";
+import {
+  CommunityModal,
+  GroupSettings,
+  LinksModal,
+  LogModal,
+  MemberSheet,
+  RulesSheet,
+  StatsModal,
+} from "./GroupAdmin";
 
 export function InfoPanel({ chat }: { chat: Chat }) {
   const t = useT();
   const lang = useApp((s) => s.lang);
   const config = useApp((s) => s.config);
-  const messages = useApp((s) => s.messages[chat.id]);
   const isMobile = useMobile();
   const [editing, setEditing] = useState(false);
+  const [wallpaper, setWallpaper] = useState(false);
   const [viewer, setViewer] = useState<Message | null>(null);
+  const [reporting, setReporting] = useState(false);
+  const [tool, setTool] = useState<
+    "" | "settings" | "links" | "log" | "stats" | "rules" | "community"
+  >("");
   const admin = chat.role === "owner" || chat.role === "admin";
+  const rights = chat.myRights || {};
   const isRoom = chat.type !== "direct";
   const title = chatTitle(chat, lang);
   const close = () => useApp.setState({ infoOpen: false });
 
-  const media = (messages || [])
-    .filter((m) => m.kind === "image" && m.media?.id)
-    .slice(-30)
-    .reverse();
   const inviteLink = chat.inviteCode ? `${location.origin}/join/${chat.inviteCode}` : "";
   const publicLink = chat.handle ? `${location.origin}/@${chat.handle}` : "";
 
@@ -48,6 +62,31 @@ export function InfoPanel({ chat }: { chat: Chat }) {
   };
 
   const leave = () => askRemoveChat(chat, close);
+  const peer = chat.type === "direct" && !chat.saved ? chat.peer : undefined;
+  const toggleBlock = () => {
+    if (!peer) return;
+    const run = () =>
+      (peer.blocked ? del(`/api/users/${peer.id}/block`) : post(`/api/users/${peer.id}/block`))
+        .then(() => {
+          useApp.getState().applyUser({ ...peer, blocked: !peer.blocked });
+          useApp.getState().toast(t(peer.blocked ? "block.undone" : "block.done"));
+        })
+        .catch((e) => useApp.getState().toast(errorText(lang, e), "error"));
+    if (peer.blocked) run();
+    else
+      confirmAction({
+        title: t("block.ask", { name: peer.displayName }),
+        label: t("block.block"),
+        run,
+      });
+  };
+  const searchHere = () => {
+    close();
+    window.setTimeout(
+      () => window.dispatchEvent(new CustomEvent("neochat:search-chat", { detail: chat.id })),
+      300,
+    );
+  };
   const remove = () => askRemoveChat(chat, close);
 
   return (
@@ -88,6 +127,7 @@ export function InfoPanel({ chat }: { chat: Chat }) {
           onBack={close}
           onEdit={isRoom && admin ? () => setEditing(true) : undefined}
           more={[
+            { icon: "search", label: t("search.inChat"), onClick: searchHere },
             {
               icon: chat.pinned ? "pin" : "pin",
               label: chat.pinned ? t("list.unpin") : t("list.pin"),
@@ -209,6 +249,50 @@ export function InfoPanel({ chat }: { chat: Chat }) {
             </div>
           </div>
         )}
+        {!chat.saved && !chat.peer?.official && (chat.type === "direct" || chat.myRights?.info) && (
+          <div className="card-group">
+            <div className="item">
+              <span className="item-icon" style={{ background: "#ff3b30" }}>
+                <Icon name="shield" size={17} />
+              </span>
+              <div className="grow">
+                {t("sec.protect")}
+                <div className="muted">{t("sec.protectHint")}</div>
+              </div>
+              <Toggle
+                checked={!!chat.protected}
+                label={t("sec.protect")}
+                onChange={(on) =>
+                  act(() =>
+                    patch(`/api/chats/${chat.id}/protect`, { on }).then(() =>
+                      useApp.getState().upsertChat({ ...chat, protected: on }),
+                    ),
+                  )
+                }
+              />
+            </div>
+            {peer && window.crypto?.subtle && (
+              <button className="item" onClick={() => startSecret(peer)}>
+                <span className="item-icon" style={{ background: "#34c759" }}>
+                  <Icon name="lock" size={17} />
+                </span>
+                <div className="grow">
+                  {t("sc.start")}
+                  <div className="muted">{t("sc.startHint")}</div>
+                </div>
+              </button>
+            )}
+          </div>
+        )}
+        <div className="card-group">
+          <button className="item" onClick={() => setWallpaper(true)}>
+            <span className="item-icon">
+              <Icon name="palette" size={17} />
+            </span>
+            <div className="grow">{t("wp.title")}</div>
+            <span className="item-value">{chat.wallpaper ? t("wp.custom") : t("wp.default")}</span>
+          </button>
+        </div>
         {(chat.peer?.bio || chat.description || chat.peer?.username || publicLink || inviteLink) &&
           !chat.saved && (
             <div className="card-group">
@@ -289,27 +373,85 @@ export function InfoPanel({ chat }: { chat: Chat }) {
             </div>
           )}
 
-        {isMobile && !chat.saved && <ProfileMedia chat={chat} />}
-        {!isMobile && media.length > 0 && (
-          <>
-            <div className="section-label">{t("room.mediaShared")}</div>
-            <div className="media-grid" style={{ marginBottom: 18 }}>
-              {media.map((m) => (
-                <button key={m.id} onClick={() => setViewer(m)}>
-                  <img src={mediaUrl(m.media!.id, !!m.media!.hasThumb)} alt="" loading="lazy" />
-                </button>
-              ))}
-            </div>
-          </>
+        {isRoom && !chat.dmOf && (chat.rules || chat.community || admin) && (
+          <div className="card-group">
+            {chat.rules && (
+              <button className="item" onClick={() => setTool("rules")}>
+                <span className="item-icon" style={{ background: "#ff9f0a" }}>
+                  <Icon name="doc" size={17} />
+                </span>
+                <div className="grow">{t("ga.rules")}</div>
+              </button>
+            )}
+            {!!chat.community && (
+              <button className="item" onClick={() => setTool("community")}>
+                <span className="item-icon" style={{ background: "#30b0c7" }}>
+                  <Icon name="users" size={17} />
+                </span>
+                <div className="grow">{t("ga.community")}</div>
+              </button>
+            )}
+            {admin && (rights.info || chat.role === "owner") && (
+              <button className="item" onClick={() => setTool("settings")}>
+                <span className="item-icon" style={{ background: "#8e8e93" }}>
+                  <Icon name="sliders" size={17} />
+                </span>
+                <div className="grow">{t("ga.settings")}</div>
+              </button>
+            )}
+            {admin && rights.invite && (
+              <button className="item" onClick={() => setTool("links")}>
+                <span className="item-icon" style={{ background: "#0a84ff" }}>
+                  <Icon name="link" size={17} />
+                </span>
+                <div className="grow">{t("ga.links")}</div>
+                {!!chat.requests && <span className="badge">{num(chat.requests, lang)}</span>}
+              </button>
+            )}
+            {admin && (
+              <button className="item" onClick={() => setTool("log")}>
+                <span className="item-icon" style={{ background: "#5e5ce6" }}>
+                  <Icon name="clock" size={17} />
+                </span>
+                <div className="grow">{t("ga.log")}</div>
+              </button>
+            )}
+            {admin && (
+              <button className="item" onClick={() => setTool("stats")}>
+                <span className="item-icon" style={{ background: "#34c759" }}>
+                  <Icon name="gauge" size={17} />
+                </span>
+                <div className="grow">{t("ga.stats")}</div>
+              </button>
+            )}
+          </div>
         )}
+
+        {!chat.saved && <ProfileMedia chat={chat} />}
 
         <Members chat={chat} />
 
         <div className="card-group">
+          {peer && (
+            <button className="item" style={{ color: "var(--danger)" }} onClick={toggleBlock}>
+              <Icon name="shield" size={18} />
+              {peer.blocked ? t("block.unblock") : t("block.block")}
+            </button>
+          )}
           {chat.type === "direct" && (
             <button className="item" style={{ color: "var(--danger)" }} onClick={remove}>
               <Icon name="trash" size={18} />
               {t("list.deleteChat")}
+            </button>
+          )}
+          {!chat.saved && !chat.peer?.official && chat.role !== "owner" && (
+            <button
+              className="item"
+              style={{ color: "var(--danger)" }}
+              onClick={() => setReporting(true)}
+            >
+              <Icon name="alert" size={18} />
+              {t("rp.report")}
             </button>
           )}
           {isRoom && chat.role === "owner" && (
@@ -328,6 +470,22 @@ export function InfoPanel({ chat }: { chat: Chat }) {
       </div>
 
       {editing && <EditRoomModal chat={chat} onClose={() => setEditing(false)} />}
+      {wallpaper && <WallpaperSheet chat={chat} onClose={() => setWallpaper(false)} />}
+      {reporting && (
+        <ReportSheet
+          type={peer ? "user" : "chat"}
+          id={peer ? peer.id : chat.id}
+          onClose={() => setReporting(false)}
+        />
+      )}
+      {tool === "settings" && <GroupSettings chat={chat} onClose={() => setTool("")} />}
+      {tool === "links" && <LinksModal chat={chat} onClose={() => setTool("")} />}
+      {tool === "log" && <LogModal chat={chat} onClose={() => setTool("")} />}
+      {tool === "stats" && <StatsModal chat={chat} onClose={() => setTool("")} />}
+      {tool === "rules" && <RulesSheet chat={chat} onClose={() => setTool("")} />}
+      {tool === "community" && !!chat.community && (
+        <CommunityModal id={chat.community} onClose={() => setTool("")} />
+      )}
       {viewer && <MediaViewer message={viewer} onClose={() => setViewer(null)} />}
     </aside>
   );
@@ -339,6 +497,8 @@ export function Members({ chat, bare }: { chat: Chat; bare?: boolean }) {
   const lang = useApp((s) => s.lang);
   const [members, setMembers] = useState<Member[] | null>(null);
   const [memberMenu, setMemberMenu] = useState<{ m: Member; x: number; y: number } | null>(null);
+  const [sheet, setSheet] = useState<Member | null>(null);
+  const meId = useApp((s) => s.me?.id);
   const [adding, setAdding] = useState(false);
   const admin = chat.role === "owner" || chat.role === "admin";
   const visible = chat.type === "group" || (chat.type === "channel" && admin);
@@ -412,7 +572,12 @@ export function Members({ chat, bare }: { chat: Chat; bare?: boolean }) {
           <button
             key={m.user.id}
             className="row"
-            onClick={(e) => setMemberMenu({ m, x: e.clientX, y: e.clientY })}
+            onClick={(e) => {
+              if (m.user.id === meId) return;
+              // Admins get the full sheet (rights, tag, restriction); others a short menu.
+              if (admin) setSheet(m);
+              else setMemberMenu({ m, x: e.clientX, y: e.clientY });
+            }}
           >
             <Avatar
               id={m.user.id}
@@ -423,11 +588,15 @@ export function Members({ chat, bare }: { chat: Chat; bare?: boolean }) {
             />
             <div className="grow">
               <div className="title">{m.user.displayName}</div>
-              <div className="sub">{presenceText(m.user, lang)}</div>
+              <div className="sub">
+                {m.restrictedUntil && (m.restrictedUntil === -1 || m.restrictedUntil > Date.now())
+                  ? t("ga.restricted")
+                  : presenceText(m.user, lang)}
+              </div>
             </div>
-            {m.role !== "member" && (
-              <span className="chip accent">
-                {m.role === "owner" ? t("room.owner") : t("room.admin")}
+            {(m.title || m.role !== "member") && (
+              <span className={`chip${m.role !== "member" ? " accent" : ""}`}>
+                {m.title || (m.role === "owner" ? t("room.owner") : t("room.admin"))}
               </span>
             )}
           </button>
@@ -439,6 +608,14 @@ export function Members({ chat, bare }: { chat: Chat; bare?: boolean }) {
           y={memberMenu.y}
           items={memberItems(memberMenu.m)}
           onClose={() => setMemberMenu(null)}
+        />
+      )}
+      {sheet && (
+        <MemberSheet
+          chat={chat}
+          member={sheet}
+          onClose={() => setSheet(null)}
+          onChanged={loadMembers}
         />
       )}
       {adding && <AddMembersModal chat={chat} onClose={() => (setAdding(false), loadMembers())} />}

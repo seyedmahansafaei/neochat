@@ -1,4 +1,5 @@
 import { registerServiceWorker } from "./update";
+import { isIOS } from "./pwa";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
@@ -33,6 +34,24 @@ document.addEventListener(
   },
   { passive: false },
 );
+
+// iOS does not shrink the page for the keyboard (Android does, see interactive-widget in
+// index.html): it slides the page up instead, so the header leaves the screen. While the keyboard
+// is up the phone screen is sized and placed to the visible part, so the header stays put and the
+// message box sits right on the keyboard.
+if (isIOS && window.visualViewport) {
+  const vv = window.visualViewport;
+  const root = document.documentElement;
+  const sync = () => {
+    const open = window.innerHeight - vv.height > 120;
+    root.classList.toggle("kb-open", open);
+    root.style.setProperty("--vvh", `${Math.round(vv.height)}px`);
+    root.style.setProperty("--vvtop", `${Math.round(open ? vv.offsetTop : 0)}px`);
+  };
+  vv.addEventListener("resize", sync);
+  vv.addEventListener("scroll", sync);
+  sync();
+}
 
 // iOS scrolls the whole page up to make room for the keyboard and sometimes leaves it there after
 // the keyboard closes, which shows a band under the app. The app never scrolls as a page.

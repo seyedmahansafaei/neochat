@@ -79,15 +79,50 @@ export function num(n: number, lang: Lang) {
   return new Intl.NumberFormat(locale(lang)).format(n);
 }
 
+/** 950, 1.2K, 3.4M — view and comment counters. */
+export function compact(n: number, lang: Lang) {
+  return new Intl.NumberFormat(lang === "fa" ? "fa-IR" : "en", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(n);
+}
+
 export function chatTitle(c: Chat, lang: Lang) {
   if (c.saved) return translate(lang, "list.saved");
   if (c.type === "direct") return c.peer?.displayName || c.peer?.username || "";
   return c.title;
 }
 
-export function systemText(m: Message, lang: Lang) {
+export function systemText(m: Message, lang: Lang, welcome?: string) {
   const name = m.sender?.displayName || "";
   const ev = m.text.split(":")[0];
+  if (ev === "story_mention") return translate(lang, "sys.storyMention", { name });
+  if (ev === "protect_on" || ev === "protect_off")
+    return translate(lang, ev === "protect_on" ? "sys.protectOn" : "sys.protectOff", { name });
+  if (ev === "login_alert") {
+    const x = (m.extra || {}) as unknown as {
+      device?: string;
+      ip?: string;
+      at?: number;
+      method?: string;
+    };
+    return translate(lang, "sys.loginAlert", {
+      device: deviceLabel(x.device || ""),
+      ip: x.ip || "?",
+      time: x.at ? `${dateOf(x.at, lang)} ${timeOf(x.at, lang)}` : "",
+    });
+  }
+  if (ev === "report_reviewed") {
+    const x = (m.extra || {}) as unknown as { action?: string; response?: string };
+    const base = translate(
+      lang,
+      x.action === "dismiss" ? "sys.reportDismissed" : "sys.reportActed",
+    );
+    return x.response ? `${base} — ${x.response}` : base;
+  }
+  // A group's greeting for a newcomer; {name} becomes their name.
+  if (ev === "welcome")
+    return welcome ? welcome.split("{name}").join(name) : translate(lang, "sys.welcome", { name });
   const key = (
     {
       created: "sys.created",
@@ -162,6 +197,20 @@ export function preview(m: Message | undefined, lang: Lang, meId?: number): stri
       return `🎵 ${m.text || m.media?.name || t("chat.audio")}`;
     case "file":
       return `📎 ${m.text || m.media?.name || t("chat.file")}`;
+    case "sticker":
+      return `${m.text || "🙂"} ${t("chat.sticker")}`;
+    case "gif":
+      return "GIF";
+    case "round":
+      return `⏺ ${t("chat.round")}`;
+    case "contact":
+      return `👤 ${m.text}`;
+    case "location":
+      return `📍 ${t("loc.location")}`;
+    case "poll":
+      return `📊 ${m.text}`;
+    case "todo":
+      return `☑️ ${m.text}`;
   }
   return m.text;
 }
@@ -192,4 +241,15 @@ export function expiryFor(
   const large = !!cfg.largeFileMB && size > cfg.largeFileMB * 1024 * 1024;
   const days = large ? cfg.largeFileDays || 0 : cfg.mediaRetentionDays || 0;
   return days > 0 ? from + days * 86_400_000 : 0;
+}
+
+/** "iPhone · Safari" from a browser's user agent, for login alerts. */
+export function deviceLabel(ua: string) {
+  const os =
+    ["iPhone", "iPad", "Android", "Windows", "Mac OS", "Linux"].find((x) => ua.includes(x)) || "";
+  const br = ["Edg/", "Firefox/", "Chrome/", "Safari/"].find((x) => ua.includes(x)) || "";
+  const name = [os.replace("Mac OS", "Mac"), br.replace("Edg/", "Edge").replace("/", "")]
+    .filter(Boolean)
+    .join(" · ");
+  return name || ua.slice(0, 40) || "?";
 }

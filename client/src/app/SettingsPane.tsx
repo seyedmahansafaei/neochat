@@ -20,6 +20,9 @@ import { isStandalone, usePwa } from "../pwa";
 import { useApp } from "../store";
 import type { User } from "../types";
 import { LargeTitleScreen } from "./Panes";
+import { ArchiveModal, CloseFriendsModal } from "./StoryExtras";
+import { PackEditor } from "./Expression";
+import { PrivacySettings, SecuritySettings } from "./Security";
 
 interface Session {
   id: number;
@@ -197,20 +200,6 @@ export function SettingsPane() {
     <>
       {label && <div className="section-label">{t("settings.privacy")}</div>}
       <div className="card-group">
-        <div className="item">
-          <span className="item-icon" style={{ background: "#5e5ce6" }}>
-            <Icon name="clock" size={18} />
-          </span>
-          <div className="grow">
-            <div>{t("settings.hideLastSeen")}</div>
-            <div className="muted">{t("settings.hideLastSeenHint")}</div>
-          </div>
-          <Toggle
-            checked={!!me.hideLastSeen}
-            onChange={(v) => save({ hideLastSeen: v })}
-            label={t("settings.hideLastSeen")}
-          />
-        </div>
         <button className="item" onClick={() => setPwOpen(true)}>
           <span className="item-icon" style={{ background: "#ff9f0a" }}>
             <Icon name="lock" size={18} />
@@ -219,7 +208,11 @@ export function SettingsPane() {
           <Icon name="forward" size={18} className="flip-rtl chev" />
         </button>
       </div>
+      <PrivacySettings />
+      <SecuritySettings />
       <AppLockSettings />
+      <StorySettings />
+      <BlockedUsers />
     </>
   );
 
@@ -662,5 +655,95 @@ function PasswordModal({ onClose }: { onClose: () => void }) {
         />
       </div>
     </Modal>
+  );
+}
+
+/** Settings → Privacy: the people I blocked, each with "Unblock". */
+/** Stories (close friends, the archive and highlights) and my sticker packs. */
+function StorySettings() {
+  const t = useT();
+  const [open, setOpen] = useState<"" | "friends" | "archive" | "packs">("");
+  return (
+    <>
+      <div className="section-label">{t("story.section")}</div>
+      <div className="card-group">
+        <button className="item" onClick={() => setOpen("friends")}>
+          <span className="item-icon" style={{ background: "#34c759" }}>
+            <Icon name="heart" size={18} />
+          </span>
+          <div className="grow">{t("story.closeFriends")}</div>
+          <Icon name="forward" size={18} className="flip-rtl chev" />
+        </button>
+        <button className="item" onClick={() => setOpen("archive")}>
+          <span className="item-icon" style={{ background: "#ff9f0a" }}>
+            <Icon name="archive" size={18} />
+          </span>
+          <div className="grow">{t("story.archive")}</div>
+          <Icon name="forward" size={18} className="flip-rtl chev" />
+        </button>
+        <button className="item" onClick={() => setOpen("packs")}>
+          <span className="item-icon" style={{ background: "#bf5af2" }}>
+            <Icon name="smile" size={18} />
+          </span>
+          <div className="grow">{t("st.myPacks")}</div>
+          <Icon name="forward" size={18} className="flip-rtl chev" />
+        </button>
+      </div>
+      {open === "friends" && <CloseFriendsModal onClose={() => setOpen("")} />}
+      {open === "archive" && <ArchiveModal onClose={() => setOpen("")} />}
+      {open === "packs" && <PackEditor onClose={() => setOpen("")} />}
+    </>
+  );
+}
+
+function BlockedUsers() {
+  const t = useT();
+  const lang = useApp((s) => s.lang);
+  const [list, setList] = useState<User[] | null>(null);
+  useEffect(() => {
+    get<User[]>("/api/me/blocked")
+      .then(setList)
+      .catch(() => setList([]));
+  }, []);
+  return (
+    <>
+      <div className="section-label">{t("block.list")}</div>
+      <div className="card-group">
+        {list === null && (
+          <div className="item">
+            <span className="spinner" />
+          </div>
+        )}
+        {list?.length === 0 && (
+          <div className="item">
+            <div className="grow muted">{t("block.none")}</div>
+          </div>
+        )}
+        {list?.map((u) => (
+          <div className="item" key={u.id}>
+            <Avatar id={u.id} name={u.displayName} media={u.avatar} size={34} />
+            <div className="grow">
+              {u.displayName}
+              <div className="muted ltr" style={{ textAlign: "start" }}>
+                @{u.username}
+              </div>
+            </div>
+            <button
+              className="btn btn-sm"
+              onClick={() =>
+                del(`/api/users/${u.id}/block`)
+                  .then(() => {
+                    setList((l) => (l || []).filter((x) => x.id !== u.id));
+                    useApp.getState().applyUser({ ...u, blocked: false });
+                  })
+                  .catch((e) => useApp.getState().toast(errorText(lang, e), "error"))
+              }
+            >
+              {t("block.unblock")}
+            </button>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }

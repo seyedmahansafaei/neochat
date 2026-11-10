@@ -3,7 +3,9 @@ import { createPortal } from "react-dom";
 import { get, mediaUrl } from "../api";
 import { useDragDismiss } from "../components/dragDismiss";
 import { Icon } from "../components/Icon";
-import { Avatar, pickFile } from "../components/ui";
+import { Avatar } from "../components/ui";
+import { PhotoEditor } from "./Editors";
+import { CloseFriendsModal } from "./StoryExtras";
 import { num } from "../format";
 import { errorText, useT } from "../i18n";
 import { useApp } from "../store";
@@ -13,6 +15,8 @@ import {
   hasUnseen,
   lastAudience,
   likeStory,
+  reactStory,
+  storiesOf,
   live,
   markSeen,
   openStories,
@@ -25,12 +29,15 @@ import type { Story, StoryViewer } from "../types";
 import { onEvent } from "../ws";
 import { useTick } from "./hooks";
 import { useLayer } from "./nav";
+import { haptic } from "../haptics";
 
 /** A photo stays on screen this long; a video plays to its end, at most a minute. */
 const PHOTO_MS = 6000;
 const MAX_VIDEO_S = 60;
 
 const isRtl = () => document.documentElement.dir === "rtl";
+
+const REACTS = ["❤️", "🔥", "😂", "😮", "😢", "👏"];
 
 /** "5m", "3h" — how long ago a story was shared. */
 function ago(ts: number, lang: "fa" | "en", now: string) {
@@ -42,16 +49,27 @@ function ago(ts: number, lang: "fa" | "en", now: string) {
     : rtf.format(-Math.floor(d / 3_600_000), "hour");
 }
 
-/** Picks a photo or video and opens the story editor with it. */
+/** Picks photos or videos (several at once) and opens the story editor with the first. */
 export async function addStory() {
-  const f = await pickFile("image/*,video/*");
-  if (!f) return;
-  if (!f.type.startsWith("image/") && !f.type.startsWith("video/")) {
-    const app = useApp.getState();
-    app.toast(errorText(app.lang, { code: "bad_request" }), "error");
+  const files = await new Promise<File[]>((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*,video/*";
+    input.multiple = true;
+    input.onchange = () => resolve(Array.from(input.files || []));
+    input.click();
+  });
+  const ok = files
+    .filter((f) => f.type.startsWith("image/") || f.type.startsWith("video/"))
+    .slice(0, 10);
+  if (!ok.length) {
+    if (files.length) {
+      const app = useApp.getState();
+      app.toast(errorText(app.lang, { code: "bad_request" }), "error");
+    }
     return;
   }
-  useStories.setState({ draft: f });
+  useStories.setState({ draft: ok[0], queue: ok.slice(1) });
 }
 
 /** With a mouse the strip scrolls by dragging, like with a finger. */
@@ -158,8 +176,11 @@ function StoryPlayer() {
   const lang = useApp((s) => s.lang);
   const meId = useApp((s) => s.me?.id);
   const open = useStories((s) => s.open)!;
-  const group = useStories((s) => s.groups.find((g) => g.user.id === s.open?.user));
-  const list = live(group);
+  const album = useStories((s) => s.album);
+  const group = useStories((s) =>
+    (s.album ? [s.album] : s.groups).find((g) => g.user.id === s.open?.user),
+  );
+  const list = storiesOf(group, !!album);
   const index = Math.min(open.index, list.length - 1);
   const story: Story | undefined = list[index];
   const mine = !!story && story.userId === meId;
@@ -460,42 +481,64 @@ function StoryPlayer() {
                 </>
               )}
             </button>
-          ) : (
-            <form className="story-reply" onSubmit={sendReply}>
-              <input
-                ref={input}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder={t("story.reply")}
-                enterKeyHint="send"
-                maxLength={useApp.getState().config?.maxMessageLen}
-                onFocus={() => setTyping(true)}
-                onBlur={() => setTyping(false)}
-              />
-              {text.trim() ? (
-                <button
-                  type="submit"
-                  className="story-send"
-                  onMouseDown={(e) => e.preventDefault()}
-                  aria-label={t("chat.send")}
-                >
-                  <Icon name="plane" size={19} filled stroke={2.4} className="flip-rtl" />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className={`story-like${story.liked ? " on" : ""}`}
-                  onClick={() => {
-                    navigator.vibrate?.(10);
-                    likeStory(story, !story.liked);
-                  }}
-                  aria-label={t("story.like")}
-                  aria-pressed={!!story.liked}
-                >
-                  <Icon name="heart" size={26} filled={story.liked} stroke={1.9} />
-                </button>
+          ) : album ? null : (
+            <>
+              {!text && !typing && (
+                <div className="story-reacts" role="group" aria-label={t("story.react")}>
+                  {REACTS.map((e) => (
+                    <button
+                      key={e}
+                      className={story.reaction === e ? "on" : ""}
+                      onClick={() => {
+                        haptic("tap");
+                        reactStory(story, story.reaction === e ? "" : e);
+                      }}
+                    >
+                      {e}
+                    </button>
+                  ))}
+                </div>
               )}
-            </form>
+              <form className="story-reply" onSubmit={sendReply}>
+                <input
+                  ref={input}
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder={t("story.reply")}
+                  enterKeyHint="send"
+                  maxLength={useApp.getState().config?.maxMessageLen}
+                  onFocus={() => setTyping(true)}
+                  onBlur={() => setTyping(false)}
+                />
+                {text.trim() ? (
+                  <button
+                    type="submit"
+                    className="story-send"
+                    onMouseDown={(e) => e.preventDefault()}
+                    aria-label={t("chat.send")}
+                  >
+                    <Icon name="plane" size={19} filled stroke={2.4} className="flip-rtl" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={`story-like${story.liked ? " on" : ""}`}
+                    onClick={() => {
+                      haptic("tap");
+                      likeStory(story, !story.liked);
+                    }}
+                    aria-label={t("story.like")}
+                    aria-pressed={!!story.liked}
+                  >
+                    {story.reaction && story.reaction !== "❤️" ? (
+                      <span className="story-react-on">{story.reaction}</span>
+                    ) : (
+                      <Icon name="heart" size={26} filled={story.liked} stroke={1.9} />
+                    )}
+                  </button>
+                )}
+              </form>
+            </>
           )}
         </div>
 
@@ -577,7 +620,11 @@ function ViewersPanel({ story, onClose }: { story: Story; onClose: () => void })
               <b>{v.user.displayName}</b>
               <span>{ago(v.viewedAt, lang, t("story.now"))}</span>
             </div>
-            {v.liked && <Icon name="heart" size={20} filled className="liked" />}
+            {v.reaction && v.reaction !== "❤️" ? (
+              <span className="viewer-react">{v.reaction}</span>
+            ) : (
+              v.liked && <Icon name="heart" size={20} filled className="liked" />
+            )}
           </div>
         ))}
       </div>
@@ -594,11 +641,17 @@ function StoryComposer({ file }: { file: File }) {
   const [caption, setCaption] = useState("");
   const [audience, setAudience] = useState(lastAudience);
   const [long, setLong] = useState(false);
-  const url = useMemo(() => URL.createObjectURL(file), [file]);
+  const [edited, setEdited] = useState<File | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [friends, setFriends] = useState(false);
+  const queued = useStories((s) => s.queue.length);
+  useEffect(() => setEdited(null), [file]);
+  const current = edited || file;
+  const url = useMemo(() => URL.createObjectURL(current), [current]);
   useEffect(() => () => URL.revokeObjectURL(url), [url]);
   const video = file.type.startsWith("video/");
   const busy = posting !== null;
-  const cancel = () => !busy && useStories.setState({ draft: null });
+  const cancel = () => !busy && useStories.setState({ draft: null, queue: [] });
   useLayer(true, cancel);
 
   return createPortal(
@@ -631,13 +684,24 @@ function StoryComposer({ file }: { file: File }) {
             </button>
             <div className="who">
               <b>{t("story.new")}</b>
+              {queued > 0 && <span>{t("story.more", { n: queued })}</span>}
             </div>
+            {!video && (
+              <button
+                className="story-icon"
+                onClick={() => setEditing(true)}
+                disabled={busy}
+                aria-label={t("ed.edit")}
+              >
+                <Icon name="edit" size={20} />
+              </button>
+            )}
           </div>
         </div>
         <div className="story-foot composer-foot">
           {long && <div className="story-note">{t("story.tooLong")}</div>}
           <div className="story-audience" role="radiogroup">
-            {(["contacts", "everyone"] as const).map((a) => (
+            {(["contacts", "close", "everyone"] as const).map((a) => (
               <button
                 key={a}
                 role="radio"
@@ -646,25 +710,45 @@ function StoryComposer({ file }: { file: File }) {
                 onClick={() => setAudience(a)}
                 disabled={busy}
               >
-                <Icon name={a === "contacts" ? "users" : "globe"} size={16} />
-                {t(a === "contacts" ? "story.contacts" : "story.everyone")}
+                <Icon
+                  name={a === "contacts" ? "users" : a === "close" ? "heart" : "globe"}
+                  size={16}
+                />
+                {t(
+                  a === "contacts"
+                    ? "story.contacts"
+                    : a === "close"
+                      ? "story.close"
+                      : "story.everyone",
+                )}
               </button>
             ))}
           </div>
           <div className="story-note">
-            {t(audience === "contacts" ? "story.audienceContacts" : "story.audienceEveryone")}
+            {t(
+              audience === "contacts"
+                ? "story.audienceContacts"
+                : audience === "close"
+                  ? "story.audienceClose"
+                  : "story.audienceEveryone",
+            )}
+            {audience === "close" && (
+              <button className="story-link" onClick={() => setFriends(true)}>
+                {t("story.editClose")}
+              </button>
+            )}
           </div>
           <form
             className="story-reply"
             onSubmit={(e) => {
               e.preventDefault();
-              if (!busy) postStory(file, caption.trim(), audience);
+              if (!busy) postStory(current, caption.trim(), audience);
             }}
           >
             <input
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
-              placeholder={t("story.caption")}
+              placeholder={t("story.captionHint")}
               maxLength={400}
               enterKeyHint="send"
               disabled={busy}
@@ -687,6 +771,17 @@ function StoryComposer({ file }: { file: File }) {
           </form>
         </div>
       </div>
+      {editing && (
+        <PhotoEditor
+          file={current}
+          onClose={() => setEditing(false)}
+          onDone={(f) => {
+            setEdited(f);
+            setEditing(false);
+          }}
+        />
+      )}
+      {friends && <CloseFriendsModal onClose={() => setFriends(false)} />}
     </div>,
     document.body,
   );
@@ -696,12 +791,10 @@ function StoryComposer({ file }: { file: File }) {
 export function StoryQuote({
   story,
   owner,
-  out,
 }: {
   story: { id: number; media: string; kind: string; thumb?: boolean };
   /** Whose story it is (the reply's other side). */
   owner?: { id: number; displayName: string };
-  out: boolean;
 }) {
   const t = useT();
   const meId = useApp((s) => s.me?.id);
@@ -711,11 +804,7 @@ export function StoryQuote({
     if (!ownerId || !openStories(ownerId, story.id)) useApp.getState().toast(t("story.gone"));
   };
   return (
-    <button
-      className="reply-quote story-quote"
-      onClick={open}
-      style={{ color: out ? "#fff" : "var(--accent)" }}
-    >
+    <button className="reply-quote story-quote" onClick={open}>
       <span className="story-quote-thumb">
         {story.kind === "image" && !noThumb ? (
           <img src={mediaUrl(story.media, !!story.thumb)} alt="" onError={() => setNoThumb(true)} />

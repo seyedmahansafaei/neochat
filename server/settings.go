@@ -62,6 +62,10 @@ type Settings struct {
 	// Advertising
 	AdsEnabled      bool `json:"adsEnabled"`
 	AdsChannelEvery int  `json:"adsChannelEvery"`
+
+	// LinkPreviews: "off", "public" (sites on the internet only) or "all" (internal sites too,
+	// for isolated networks; the server then fetches addresses inside your network).
+	LinkPreviews string `json:"linkPreviews"`
 }
 
 func defaultSettings() Settings {
@@ -99,6 +103,7 @@ func defaultSettings() Settings {
 		ReactionEmojis:       []string{"👍", "❤️", "😂", "😮", "😢", "🙏", "🔥", "👏"},
 		AdsEnabled:           true,
 		AdsChannelEvery:      20,
+		LinkPreviews:         "public",
 	}
 }
 
@@ -125,6 +130,9 @@ func (st *Settings) normalize() {
 	}
 	if st.Registration != "open" && st.Registration != "invite" && st.Registration != "closed" {
 		st.Registration = d.Registration
+	}
+	if st.LinkPreviews != "off" && st.LinkPreviews != "public" && st.LinkPreviews != "all" {
+		st.LinkPreviews = d.LinkPreviews
 	}
 	clamp := func(v *int, min, max int) {
 		if *v < min {

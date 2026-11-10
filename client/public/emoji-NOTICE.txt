@@ -1,0 +1,3 @@
+emoji.json is generated from:
+- emojibase-data 15.3.2 (MIT License, https://emojibase.dev): emoji, groups, skin tones, English tags
+- Unicode CLDR 45 annotations (Unicode License v3, https://cldr.unicode.org): Persian names and keywords

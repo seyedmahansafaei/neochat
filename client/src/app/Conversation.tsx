@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { adHref, adsFor, adTarget, closeChatTopAd, nextChatTopAd, trackImpression } from "../ads";
-import { del, mediaUrl, post } from "../api";
+import { del, get, mediaUrl, post } from "../api";
 import { useCall } from "../call";
 import { Icon } from "../components/Icon";
 import { startDownload } from "../downloads";
 import { Avatar, Menu, type MenuItem } from "../components/ui";
-import { chatTitle, dayLabel, num, presenceText } from "../format";
+import { chatTitle, dayLabel, num, presenceText, timeOf, ttlLabel } from "../format";
 import { useT } from "../i18n";
 import { useApp } from "../store";
 import type { Ad, Chat, Message } from "../types";
@@ -20,8 +20,26 @@ import { Members } from "./InfoPanel";
 import { ForwardModal } from "./ForwardModal";
 import { ReactionBar } from "./MessageExtras";
 import { MessageItem } from "./MessageItem";
+import { onEvent } from "../ws";
+import { parseWallpaper, WallpaperLayer } from "./Wallpaper";
+import {
+  ChatSearchBar,
+  QuoteSheet,
+  ReadersSheet,
+  SavedTags,
+  ScheduledSheet,
+  useScheduled,
+} from "./ChatTools";
+import { TopicBar, useTopics } from "./Topics";
+import { CommentsView } from "./Comments";
+import { RulesSheet } from "./GroupAdmin";
+import { saveGif } from "./Extras20";
+import { CaptchaSheet, ReportSheet } from "./Security";
+import { MusicBar } from "./Music";
 
 const EMPTY: Message[] = [];
+/** Channel posts already counted as seen in this session. */
+const viewed = new Set<number>();
 const GROUP_GAP = 5 * 60_000;
 
 export function Conversation({
@@ -49,7 +67,22 @@ export function Conversation({
   const prevHeight = useRef(0);
   const prevLen = useRef(0);
   const [showDown, setShowDown] = useState(false);
-  const [menu, setMenu] = useState<{ m: Message; x: number; y: number } | null>(null);
+  const convRef = useRef<HTMLElement>(null);
+  const wallpaper = useMemo(() => parseWallpaper(chat.wallpaper), [chat.wallpaper]);
+  const topRef = useRef<HTMLDivElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const [menu, setMenu] = useState<{ m: Message; x: number; y: number; quote?: string } | null>(
+    null,
+  );
+  // 1.8: quoted replies, "seen by", reply in another chat, search, scheduled, saved tags.
+  const [quote, setQuote] = useState("");
+  const [quoting, setQuoting] = useState<Message | null>(null);
+  const [readers, setReaders] = useState<Message | null>(null);
+  const [elsewhere, setElsewhere] = useState<Message | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [schedOpen, setSchedOpen] = useState(false);
+  const [tag, setTag] = useState("");
+  const scheduled = useScheduled(chat.id);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [editing, setEditing] = useState<Message | null>(null);
   const [viewer, setViewer] = useState<Message | null>(null);
@@ -69,12 +102,38 @@ export function Conversation({
   const [dragging, setDragging] = useState(false);
   const [unreadAnchor, setUnreadAnchor] = useState(0);
   const [view, setView] = useState<"messages" | "members">("messages");
+  /** Forum groups: the topic shown (null: all of them, 0: General). */
+  const [topic, setTopic] = useState<number | null>(null);
+  const [commentsOf, setCommentsOf] = useState<Message | null>(null);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [reporting, setReporting] = useState<Message | null>(null);
+  const [captchaOpen, setCaptchaOpen] = useState(false);
+  const topics = useTopics(chat);
   // Messages newer than the moment the chat opened get a pop-in animation; history renders still.
   const openedAt = useMemo(() => Date.now(), [chat.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useTick(30_000);
 
   const title = chatTitle(chat, lang);
-  const canPost = chat.type !== "channel" || chat.role !== "member";
+  // Members of a group may be restricted (for a while or for good), kept out by the group's
+  // permissions, or asked to accept the rules first.
+  const restricted =
+    !!chat.restrictedUntil && (chat.restrictedUntil === -1 || chat.restrictedUntil > Date.now());
+  const plainMember = chat.type === "group" && chat.role === "member";
+  const sendOff = plainMember && chat.perms?.send === false;
+  const needRules = plainMember && !!chat.rules && !chat.rulesOk;
+  const topicClosed =
+    !!topic &&
+    !!topics.find((x) => x.id === topic)?.closed &&
+    !(chat.role === "owner" || (chat.role === "admin" && chat.myRights?.topics));
+  const official = chat.type === "direct" && !!chat.peer?.official;
+  const canPost =
+    !official &&
+    !chat.needCaptcha &&
+    (chat.type !== "channel" || chat.role !== "member") &&
+    !restricted &&
+    !sendOff &&
+    !needRules &&
+    !topicClosed;
 
   // Remember where unread messages started when the chat was opened.
   useEffect(() => {
@@ -82,9 +141,219 @@ export function Conversation({
     setReplyTo(null);
     setEditing(null);
     setView("messages");
+    setSearching(false);
+    setTag("");
+    setTopic(null);
+    setCommentsOf(null);
     atBottom.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chat.id]);
+
+  useEffect(() => {
+    if (!replyTo) setQuote("");
+  }, [replyTo]);
+  useEffect(() => {
+    if (topic === null) return;
+    atBottom.current = true;
+    useApp
+      .getState()
+      .loadTopic(chat.id, topic)
+      .then(() => {
+        const el = scroller.current;
+        if (el) el.scrollTop = el.scrollHeight;
+      })
+      .catch(() => {});
+  }, [chat.id, topic]);
+
+  // Channel posts count a view once each subscriber has scrolled past them.
+  useEffect(() => {
+    const sc = scroller.current;
+    if (chat.type !== "channel" || !sc) return;
+    const pending = new Set<number>();
+    let timer = 0;
+    const flushViews = () => {
+      timer = 0;
+      const ids = [...pending];
+      pending.clear();
+      if (!ids.length) return;
+      post<{ views: Record<string, number> }>(`/api/chats/${chat.id}/views`, { ids })
+        .then((r) => {
+          for (const [id, n] of Object.entries(r.views))
+            useApp.getState().patchMessage(chat.id, Number(id), { views: n });
+        })
+        .catch(() => ids.forEach((id) => viewed.delete(id)));
+    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          const id = Number((e.target as HTMLElement).dataset.id);
+          io.unobserve(e.target);
+          if (id > 0 && !viewed.has(id)) {
+            viewed.add(id);
+            pending.add(id);
+          }
+        }
+        if (pending.size && !timer) timer = window.setTimeout(flushViews, 1200);
+      },
+      { root: sc, threshold: 0.6 },
+    );
+    let raf = 0;
+    const watch = () => {
+      raf = 0;
+      sc.querySelectorAll<HTMLElement>(".msg[data-id]").forEach((el) => {
+        const id = Number(el.dataset.id);
+        if (id > 0 && !viewed.has(id)) io.observe(el);
+      });
+    };
+    watch();
+    const mo = new MutationObserver(() => {
+      if (!raf) raf = requestAnimationFrame(watch);
+    });
+    mo.observe(sc, { childList: true, subtree: true });
+    return () => {
+      io.disconnect();
+      mo.disconnect();
+      cancelAnimationFrame(raf);
+      if (timer) {
+        window.clearTimeout(timer);
+        flushViews();
+      }
+    };
+  }, [chat.id, chat.type]);
+  const pendingReply = useApp((s) => s.pendingReply);
+  useEffect(() => {
+    if (pendingReply?.chatId !== chat.id) return;
+    setReplyTo(pendingReply.message);
+    useApp.setState({ pendingReply: null });
+  }, [pendingReply, chat.id]);
+  useEffect(() => {
+    const open = (e: Event) => (e as CustomEvent<number>).detail === chat.id && setSearching(true);
+    window.addEventListener("neochat:search-chat", open);
+    return () => window.removeEventListener("neochat:search-chat", open);
+  }, [chat.id]);
+
+  // Phone: the header and the message box are glass over the list. Their heights become the
+  // list's padding, and while the newest message is in view it stays in view whenever a bar or
+  // the list changes size (a reply bar, a second line of text, the keyboard).
+  useLayoutEffect(() => {
+    const conv = convRef.current;
+    const sc = scroller.current;
+    if (!isMobile || !conv || !sc) return;
+    const measure = () => {
+      const stick = atBottom.current;
+      conv.style.setProperty("--top-h", `${topRef.current?.offsetHeight ?? 0}px`);
+      conv.style.setProperty("--bot-h", `${bottomRef.current?.offsetHeight ?? 0}px`);
+      if (stick) sc.scrollTop = sc.scrollHeight;
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (topRef.current) ro.observe(topRef.current);
+    if (bottomRef.current) ro.observe(bottomRef.current);
+    ro.observe(sc);
+    return () => ro.disconnect();
+  }, [isMobile, chat.id]);
+
+  // Unread mentions and new reactions to my messages, for the "@" and heart buttons. What the chat
+  // had when it opened is kept, since opening it reads it.
+  const opened = useMemo(
+    () => ({
+      mentions: chat.mentions || 0,
+      reactions: chat.reactionsUnread || 0,
+      anchor: chat.lastReadId,
+    }),
+    [chat.id], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const [marks, setMarks] = useState<{ mentions: number[]; reactions: number[] }>({
+    mentions: [],
+    reactions: [],
+  });
+  useEffect(() => {
+    setMarks({ mentions: [], reactions: [] });
+    if (!opened.mentions && !opened.reactions) return;
+    let live = true;
+    get<{ mentions: number[]; reactions: number[] }>(
+      `/api/chats/${chat.id}/marks?after=${opened.anchor}`,
+    )
+      .then((r) => live && setMarks({ mentions: r.mentions || [], reactions: r.reactions || [] }))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [chat.id, opened]);
+  const seenQueue = useRef<number[]>([]);
+  const seenTimer = useRef(0);
+  /** These messages were seen: off the lists; reactions on them are reported as seen. */
+  const dropMarks = useCallback(
+    (ids: number[]) => {
+      setMarks((mk) => {
+        const react = mk.reactions.filter((x) => ids.includes(x));
+        if (react.length) {
+          seenQueue.current.push(...react);
+          window.clearTimeout(seenTimer.current);
+          seenTimer.current = window.setTimeout(() => {
+            const messageIds = seenQueue.current.splice(0);
+            post(`/api/chats/${chat.id}/reactions/seen`, { messageIds }).catch(() => {});
+          }, 500);
+        }
+        return {
+          mentions: mk.mentions.filter((x) => !ids.includes(x)),
+          reactions: mk.reactions.filter((x) => !ids.includes(x)),
+        };
+      });
+    },
+    [chat.id],
+  );
+  // A reaction to one of my messages while the chat is open joins the list; if the message is on
+  // screen the observer below drops it again at once.
+  useEffect(() => {
+    const off = onEvent(
+      "reactions",
+      (d: { chatId: number; messageId: number; reactions?: { users: number[] }[] }) => {
+        if (d.chatId !== chat.id) return;
+        const m = useApp.getState().messages[chat.id]?.find((x) => x.id === d.messageId);
+        const others = (d.reactions || []).some((r) => r.users.some((u) => u !== me.id));
+        if (m && m.senderId === me.id && others)
+          setMarks((mk) =>
+            mk.reactions.includes(m.id) ? mk : { ...mk, reactions: [...mk.reactions, m.id] },
+          );
+      },
+    );
+    return () => {
+      off();
+    };
+  }, [chat.id, me.id]);
+  // Messages that become (mostly) visible leave the lists.
+  useEffect(() => {
+    const root = scroller.current;
+    const ids = [...marks.mentions, ...marks.reactions];
+    if (!root || !ids.length) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const seen = entries
+          .filter(
+            (e) =>
+              e.isIntersecting &&
+              (e.intersectionRatio >= 0.5 || e.intersectionRect.height >= root.clientHeight * 0.4),
+          )
+          .map((e) => Number((e.target as HTMLElement).dataset.id));
+        if (seen.length) dropMarks(seen);
+      },
+      {
+        root,
+        threshold: [0.5, 1],
+        // Under a glass bar is not "seen": only the part between the header and the message box.
+        rootMargin: `-${parseFloat(getComputedStyle(root).paddingTop) || 0}px 0px -${
+          parseFloat(getComputedStyle(root).paddingBottom) || 0
+        }px 0px`,
+      },
+    );
+    ids.forEach((id) => {
+      const el = root.querySelector(`.msg[data-id="${id}"]`);
+      if (el) io.observe(el);
+    });
+    return () => io.disconnect();
+  }, [marks, messages, dropMarks]);
 
   // Scroll handling: stick to bottom unless the user scrolled up; keep position when older messages prepend.
   useLayoutEffect(() => {
@@ -109,7 +378,8 @@ export function Conversation({
     if (!el) return;
     const sep = el.querySelector(".unread-sep") as HTMLElement | null;
     if (sep) {
-      el.scrollTop = sep.offsetTop - 80;
+      const topBar = parseFloat(getComputedStyle(el).paddingTop) || 0;
+      el.scrollTop = sep.offsetTop - 80 - topBar;
       atBottom.current = false;
     } else el.scrollTop = el.scrollHeight;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -126,8 +396,42 @@ export function Conversation({
     return () => document.removeEventListener("visibilitychange", read);
   }, [chat.id, messages]);
 
+  const lastSeenId = useRef(0);
+  useEffect(() => {
+    const newest = messages[messages.length - 1];
+    if (!newest || newest.id <= lastSeenId.current) return;
+    const before = lastSeenId.current;
+    lastSeenId.current = newest.id;
+    if (!before || atBottom.current || chat.type !== "group" || newest.senderId === me.id) return;
+    const re = new RegExp(`@${me.username}(?![a-z0-9_])`, "i");
+    const toMe =
+      re.test(newest.text) ||
+      (!!newest.replyTo && messages.some((x) => x.id === newest.replyTo && x.senderId === me.id));
+    if (toMe) setMarks((mk) => ({ ...mk, mentions: [...mk.mentions, newest.id] }));
+  }, [messages, chat.type, me.id, me.username]);
+
+  const jumpMark = (kind: "mentions" | "reactions") => {
+    const id = marks[kind][0];
+    if (!id) return;
+    dropMarks([id]);
+    jumpTo(id);
+  };
+
+  // The day label stuck at the top fades out once scrolling stops, like Telegram's.
+  const idle = useRef(0);
+  const markScrolling = (el: HTMLDivElement) => {
+    el.classList.add("scrolling");
+    window.clearTimeout(idle.current);
+    idle.current = window.setTimeout(() => el.classList.remove("scrolling"), 1200);
+    const top = el.getBoundingClientRect().top;
+    el.querySelectorAll<HTMLElement>(".day-sep").forEach((d) =>
+      d.classList.toggle("stuck", d.getBoundingClientRect().top <= top + 8),
+    );
+  };
+
   const onScroll = () => {
     const el = scroller.current!;
+    markScrolling(el);
     const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
     atBottom.current = distance < 80;
     setShowDown(distance > 400);
@@ -151,7 +455,7 @@ export function Conversation({
     async (id: number) => {
       let el = scroller.current?.querySelector(`[data-id="${id}"]`) as HTMLElement | null;
       // Older than what is loaded: page back through the history until it shows up.
-      for (let i = 0; !el && i < 15; i++) {
+      for (let i = 0; !el && i < 40; i++) {
         const s = useApp.getState();
         if (s.hasMore[chat.id] === false) break;
         try {
@@ -189,17 +493,70 @@ export function Conversation({
       return;
     }
     if (m.id < 0) return;
-    setMenu({ m, x: x || window.innerWidth / 2, y: y || window.innerHeight / 2 });
+    const sel = window.getSelection();
+    const inBubble =
+      sel && !sel.isCollapsed
+        ? (sel.anchorNode?.parentElement?.closest(".msg") as HTMLElement | null)?.dataset.id ===
+          String(m.id)
+        : false;
+    setMenu({
+      m,
+      x: x || window.innerWidth / 2,
+      y: y || window.innerHeight / 2,
+      quote: inBubble ? sel!.toString().trim() : "",
+    });
   }, []);
 
-  const menuItems = (m: Message): MenuItem[] => {
+  const menuItems = (m: Message, picked = ""): MenuItem[] => {
     const mine = m.senderId === me.id;
+    const showReaders =
+      mine &&
+      m.id > 0 &&
+      m.kind !== "system" &&
+      ((chat.type === "group" && chat.memberCount <= 50) ||
+        (chat.type === "direct" && !chat.saved));
     const admin = chat.role !== "member" && chat.type !== "direct";
-    const canForward = m.kind !== "call" && m.kind !== "system" && !m.once && !m.media?.expired;
+    const canForward =
+      m.kind !== "call" && m.kind !== "system" && !m.once && !m.media?.expired && !chat.protected;
     const pinned = !!pins?.some((p) => p.id === m.id);
     const canPin = chat.type === "direct" || chat.role !== "member";
     return [
-      { icon: "reply", label: t("chat.reply"), onClick: () => setReplyTo(m), hidden: !canPost },
+      {
+        icon: "reply",
+        label: picked ? t("msg.quote") : t("chat.reply"),
+        onClick: () => {
+          setReplyTo(m);
+          setQuote(picked);
+        },
+        hidden: !canPost,
+      },
+      {
+        icon: "edit",
+        label: t("msg.quote"),
+        onClick: () => setQuoting(m),
+        hidden: !canPost || !isMobile || !m.text || m.kind === "locked" || m.kind === "call",
+      },
+      {
+        icon: "share",
+        label: t("msg.replyElsewhere"),
+        onClick: () => setElsewhere(m),
+        hidden: m.kind === "call" || m.kind === "system" || m.kind === "locked" || !!chat.protected,
+      },
+      {
+        icon: "link",
+        label: t("msg.copyLink"),
+        onClick: () => {
+          navigator.clipboard?.writeText(`${location.origin}/c/${chat.id}/${m.id}`);
+          useApp.getState().toast(t("common.copied"));
+        },
+        hidden: chat.type === "direct",
+      },
+      {
+        icon: "checks",
+        label: chat.type === "direct" ? t("msg.readAt") : t("msg.seenBy"),
+        onClick: () => setReaders(m),
+        hidden: !showReaders,
+      },
       {
         icon: "share",
         label: t("fwd.forward"),
@@ -225,13 +582,19 @@ export function Conversation({
         icon: "copy",
         label: t("chat.copy"),
         onClick: () => navigator.clipboard?.writeText(m.text),
-        hidden: !m.text || m.kind === "call",
+        hidden: !m.text || m.kind === "call" || !!chat.protected,
       },
       {
         icon: "download",
         label: t("chat.download"),
         onClick: () => startDownload(m.media!),
-        hidden: !m.media?.id,
+        hidden: !m.media?.id || !!chat.protected,
+      },
+      {
+        icon: "alert",
+        label: t("rp.report"),
+        onClick: () => setReporting(m),
+        hidden: mine || m.id < 0 || m.kind === "system" || !!chat.peer?.official,
       },
       {
         icon: "edit",
@@ -239,6 +602,12 @@ export function Conversation({
         onClick: () => setEditing(m),
         hidden:
           !mine || m.kind === "call" || m.kind === "system" || m.kind === "locked" || !!m.once,
+      },
+      {
+        icon: "bookmark",
+        label: t("gif.save"),
+        onClick: () => saveGif(m),
+        hidden: m.kind !== "gif" || m.id < 0,
       },
       {
         icon: "trash",
@@ -255,12 +624,56 @@ export function Conversation({
   const channelAds = useMemo(() => adsFor(ads, "channel"), [ads]);
   const items = useMemo(() => {
     const out: React.ReactNode[] = [];
+    // Saved Messages filtered by a tag (a reaction I put on them).
+    const list = tag
+      ? messages.filter((x) => x.reactions?.some((r) => r.emoji === tag && r.users.includes(me.id)))
+      : topic !== null && chat.forum
+        ? messages.filter((x) => (x.topicId || 0) === topic)
+        : messages;
+    let skipTo = 0;
     let prev: Message | undefined;
     let sinceAd = 0;
     let adIdx = 0;
-    messages.forEach((m, i) => {
-      const next = messages[i + 1];
+    // In a group, one person's consecutive messages share one avatar that stays at the bottom of
+    // the screen while the run scrolls by, like Telegram.
+    let run: { key: string; sender: Message["sender"]; items: React.ReactNode[] } | null = null;
+    const flush = () => {
+      if (!run) return;
+      const r = run;
+      run = null;
+      out.push(
+        <div key={r.key} className="run">
+          <div className="run-av">
+            <div className="run-av-stick">
+              <Avatar
+                id={r.sender.id}
+                name={r.sender.displayName}
+                media={r.sender.avatar}
+                size={30}
+              />
+            </div>
+          </div>
+          <div className="run-col">{r.items}</div>
+        </div>,
+      );
+    };
+    list.forEach((m, i) => {
+      if (i < skipTo) return;
+      // Photos and videos sent together are one item (an album grid).
+      let span = 1;
+      while (
+        m.album &&
+        i + span < list.length &&
+        list[i + span].album === m.album &&
+        list[i + span].senderId === m.senderId
+      )
+        span++;
+      skipTo = i + span;
+      const album = span > 1 ? list.slice(i, i + span) : undefined;
+      const last = list[i + span - 1];
+      const next = list[i + span];
       if (!prev || dayLabel(prev.createdAt, lang) !== dayLabel(m.createdAt, lang)) {
+        flush();
         out.push(
           <div key={`d${m.id}`} className="day-sep">
             {dayLabel(m.createdAt, lang)}
@@ -273,6 +686,7 @@ export function Conversation({
         (!prev || prev.id <= unreadAnchor) &&
         m.senderId !== me.id
       ) {
+        flush();
         out.push(
           <div key="unread" className="unread-sep">
             {t("chat.newMessages")}
@@ -288,20 +702,21 @@ export function Conversation({
         !next ||
         next.senderId !== m.senderId ||
         next.kind === "system" ||
-        next.createdAt - m.createdAt > GROUP_GAP;
+        next.createdAt - last.createdAt > GROUP_GAP;
       let tail: Message | undefined;
       if (groupStart) {
         let j = i;
         while (
-          j + 1 < messages.length &&
-          messages[j + 1].senderId === m.senderId &&
-          messages[j + 1].kind !== "system" &&
-          messages[j + 1].createdAt - messages[j].createdAt <= GROUP_GAP
+          j + 1 < list.length &&
+          list[j + 1].senderId === m.senderId &&
+          list[j + 1].kind !== "system" &&
+          list[j + 1].createdAt - list[j].createdAt <= GROUP_GAP
         )
           j++;
-        tail = messages[j];
+        tail = list[j];
       }
-      out.push(
+      const inRun = chat.type === "group" && m.senderId !== me.id && m.kind !== "system";
+      const item = (
         <MessageItem
           key={m.clientId || m.id}
           m={m}
@@ -314,12 +729,26 @@ export function Conversation({
           onOpenMedia={setViewer}
           onJumpTo={jumpTo}
           onReply={canPost ? setReplyTo : undefined}
+          noAvatar={inRun}
+          album={album}
           selecting={!!selected}
           selected={!!selected?.includes(m.id)}
           onToggleSelect={toggleSelect}
-        />,
+          onComments={chat.type === "channel" && chat.linkedChat ? setCommentsOf : undefined}
+        />
       );
-      prev = m;
+      if (inRun) {
+        if (groupStart || !run || run.sender.id !== m.senderId) {
+          flush();
+          run = { key: `run${m.clientId || m.id}`, sender: m.sender, items: [] };
+        }
+        run!.items.push(item);
+        if (groupEnd) flush();
+      } else {
+        flush();
+        out.push(item);
+      }
+      prev = last;
       if (chat.type === "channel" && channelAds.length && m.id > 0) {
         sinceAd++;
         if (sinceAd >= (config?.adsChannelEvery || 20) && next) {
@@ -329,6 +758,7 @@ export function Conversation({
         }
       }
     });
+    flush();
     return out;
   }, [
     messages,
@@ -342,6 +772,8 @@ export function Conversation({
     channelAds,
     config?.adsChannelEvery,
     t,
+    tag,
+    topic,
   ]);
 
   const typers = Object.entries(typing || {}).filter(([, v]) => v.until > Date.now());
@@ -381,7 +813,13 @@ export function Conversation({
 
   return (
     <section
-      className="pane panel conv"
+      className={`pane panel conv${wallpaper ? " has-wp" : ""}${chat.protected ? " protected" : ""}`}
+      onContextMenuCapture={(e) => {
+        // A protected chat offers no "save image" or "copy" from the browser's own menu.
+        if (chat.protected && (e.target as HTMLElement).closest("img, video, .text"))
+          e.preventDefault();
+      }}
+      ref={convRef}
       onDragOver={(e) => {
         if (canPost && e.dataTransfer.types.includes("Files")) {
           e.preventDefault();
@@ -396,152 +834,182 @@ export function Conversation({
         if (e.dataTransfer.files.length) useStaged.getState().add(chat.id, e.dataTransfer.files);
       }}
     >
-      {isMobile ? (
-        <header className={`conv-head m-conv-head${canCall ? " has-calls" : ""}`}>
-          <button className="m-back" onClick={goBack} aria-label={t("common.back")}>
-            <Icon name="back" size={21} className="flip-rtl" stroke={1.8} />
-          </button>
-          <button className="who" onClick={openInfo}>
-            <div className="title">{title}</div>
-            {conn !== "ok" ? (
-              <div className="status">
-                <ConnectingLabel state={conn} />
-              </div>
-            ) : (
-              status && <div className={`status${statusOn ? " on" : ""}`}>{status}</div>
-            )}
-          </button>
-          {canCall && (
-            <div className="m-call-btns">
-              {config?.videoCallsEnabled && (
-                <button className="m-call" onClick={() => call(true)} aria-label={t("call.video")}>
-                  <Icon name="video" size={21} />
-                </button>
+      {/* On a phone the bars float over the messages as frosted glass; elsewhere these wrappers
+          take no part in the layout (display: contents). */}
+      <WallpaperLayer wp={wallpaper} />
+      <div className="conv-top" ref={topRef}>
+        {searching ? (
+          <ChatSearchBar chat={chat} onJump={jumpTo} onClose={() => setSearching(false)} />
+        ) : isMobile ? (
+          <header className={`conv-head m-conv-head${canCall ? " has-calls" : ""}`}>
+            <button className="m-back" onClick={goBack} aria-label={t("common.back")}>
+              <Icon name="back" size={21} className="flip-rtl" stroke={1.8} />
+            </button>
+            <button className="who" onClick={openInfo}>
+              <div className="title">{title}</div>
+              {conn !== "ok" ? (
+                <div className="status">
+                  <ConnectingLabel state={conn} />
+                </div>
+              ) : (
+                status && <div className={`status${statusOn ? " on" : ""}`}>{status}</div>
               )}
-              <button className="m-call" onClick={() => call(false)} aria-label={t("call.voice")}>
-                <Icon name="phone" size={20} />
-              </button>
-            </div>
-          )}
-          <button className="m-head-avatar" onClick={openInfo} aria-label={t("chat.info")}>
-            <Avatar
-              id={chat.saved ? -1 : (chat.peer?.id ?? chat.id)}
-              name={title}
-              media={chat.saved ? undefined : (chat.peer?.avatar ?? chat.avatar)}
-              size={44}
-              online={chat.type === "direct" && !chat.saved && chat.peer?.online}
-              icon={chat.saved ? "bookmark" : undefined}
-            />
-          </button>
-        </header>
-      ) : (
-        <header className="conv-head">
-          <button className="who" onClick={openInfo}>
-            <span className="title">{title}</span>
-            {chat.type === "direct" && status && (
-              <span className={`status${statusOn ? " on" : ""}`}>{status}</span>
+            </button>
+            {canCall && (
+              <div className="m-call-btns">
+                {config?.videoCallsEnabled && (
+                  <button
+                    className="m-call"
+                    onClick={() => call(true)}
+                    aria-label={t("call.video")}
+                  >
+                    <Icon name="video" size={21} />
+                  </button>
+                )}
+                <button className="m-call" onClick={() => call(false)} aria-label={t("call.voice")}>
+                  <Icon name="phone" size={20} />
+                </button>
+              </div>
             )}
-          </button>
-          {hasMembers && (
-            <div className="tabs" role="tablist">
-              <button
-                role="tab"
-                aria-selected={view === "messages"}
-                onClick={() => setView("messages")}
-              >
-                {t("conv.messages")}
-              </button>
-              <button
-                role="tab"
-                aria-selected={view === "members"}
-                onClick={() => setView("members")}
-              >
-                {chat.type === "channel" ? t("room.subscribers") : t("conv.participants")}
-              </button>
-            </div>
-          )}
-          {canCall && (
-            <div className="head-actions">
-              {config?.videoCallsEnabled && (
+            <button className="m-head-avatar" onClick={openInfo} aria-label={t("chat.info")}>
+              <Avatar
+                id={chat.saved ? -1 : (chat.peer?.id ?? chat.id)}
+                name={title}
+                media={chat.saved ? undefined : (chat.peer?.avatar ?? chat.avatar)}
+                size={44}
+                online={chat.type === "direct" && !chat.saved && chat.peer?.online}
+                icon={chat.saved ? "bookmark" : undefined}
+              />
+            </button>
+          </header>
+        ) : (
+          <header className="conv-head">
+            <button className="who" onClick={openInfo}>
+              <span className="title">{title}</span>
+              {chat.type === "direct" && status && (
+                <span className={`status${statusOn ? " on" : ""}`}>{status}</span>
+              )}
+            </button>
+            {hasMembers && (
+              <div className="tabs" role="tablist">
+                <button
+                  role="tab"
+                  aria-selected={view === "messages"}
+                  onClick={() => setView("messages")}
+                >
+                  {t("conv.messages")}
+                </button>
+                <button
+                  role="tab"
+                  aria-selected={view === "members"}
+                  onClick={() => setView("members")}
+                >
+                  {chat.type === "channel" ? t("room.subscribers") : t("conv.participants")}
+                </button>
+              </div>
+            )}
+            <button
+              className="sq-btn ghost"
+              onClick={() => setSearching(true)}
+              aria-label={t("search.inChat")}
+              title={t("search.inChat")}
+            >
+              <Icon name="search" size={17} />
+            </button>
+            {canCall && (
+              <div className="head-actions">
+                {config?.videoCallsEnabled && (
+                  <button
+                    className="sq-btn call-btn"
+                    onClick={() => call(true)}
+                    aria-label={t("call.video")}
+                    title={t("call.video")}
+                  >
+                    <Icon name="video" size={19} />
+                  </button>
+                )}
                 <button
                   className="sq-btn call-btn"
-                  onClick={() => call(true)}
-                  aria-label={t("call.video")}
-                  title={t("call.video")}
+                  onClick={() => call(false)}
+                  aria-label={t("call.voice")}
+                  title={t("call.voice")}
                 >
-                  <Icon name="video" size={19} />
+                  <Icon name="phone" size={18} />
                 </button>
-              )}
-              <button
-                className="sq-btn call-btn"
-                onClick={() => call(false)}
-                aria-label={t("call.voice")}
-                title={t("call.voice")}
-              >
-                <Icon name="phone" size={18} />
+              </div>
+            )}
+            {filesHidden && onShowFiles && (
+              <button className="sq-btn" onClick={onShowFiles} aria-label={t("conv.showFiles")}>
+                <Icon name="folder" size={18} />
               </button>
-            </div>
-          )}
-          {filesHidden && onShowFiles && (
-            <button className="sq-btn" onClick={onShowFiles} aria-label={t("conv.showFiles")}>
-              <Icon name="folder" size={18} />
+            )}
+          </header>
+        )}
+        {selected && (
+          <div className="select-bar">
+            <button className="btn btn-sm btn-ghost" onClick={() => setSelected(null)}>
+              {t("common.cancel")}
             </button>
-          )}
-        </header>
-      )}
-      {selected && (
-        <div className="select-bar">
-          <button className="btn btn-sm btn-ghost" onClick={() => setSelected(null)}>
-            {t("common.cancel")}
-          </button>
-          <b>{t("fwd.selected", { n: selected.length })}</b>
+            <b>{t("fwd.selected", { n: selected.length })}</b>
+            <button
+              className="btn btn-sm btn-primary"
+              disabled={!selected.length}
+              onClick={() => {
+                const list = (useApp.getState().messages[chat.id] || []).filter((m) =>
+                  selected.includes(m.id),
+                );
+                setForwarding(list);
+              }}
+            >
+              <Icon name="share" size={15} />
+              {t("fwd.forward")}
+            </button>
+          </div>
+        )}
+        {!selected && pins && pins.length > 0 && (
           <button
-            className="btn btn-sm btn-primary"
-            disabled={!selected.length}
+            className="pinned-bar"
             onClick={() => {
-              const list = (useApp.getState().messages[chat.id] || []).filter((m) =>
-                selected.includes(m.id),
-              );
-              setForwarding(list);
+              const p = pins[pinIdx % pins.length];
+              useApp.setState({ jumpTo: { chatId: chat.id, messageId: p.id } });
+              setPinIdx((i) => (i + 1) % pins.length);
             }}
           >
-            <Icon name="share" size={15} />
-            {t("fwd.forward")}
-          </button>
-        </div>
-      )}
-      {!selected && pins && pins.length > 0 && (
-        <button
-          className="pinned-bar"
-          onClick={() => {
-            const p = pins[pinIdx % pins.length];
-            useApp.setState({ jumpTo: { chatId: chat.id, messageId: p.id } });
-            setPinIdx((i) => (i + 1) % pins.length);
-          }}
-        >
-          <span className="pin-rail">
-            {pins.slice(0, 4).map((p, i) => (
-              <i key={p.id} className={i === pinIdx % Math.min(4, pins.length) ? "on" : ""} />
-            ))}
-          </span>
-          <span className="grow">
-            <b>
-              {t("pin.pinned")}
-              {pins.length > 1 && ` ${(pinIdx % pins.length) + 1}/${pins.length}`}
-            </b>
-            <span>
-              {(() => {
-                const p = pins[pinIdx % pins.length];
-                return p.kind === "locked"
-                  ? t("lock.locked")
-                  : p.text || (p.media ? p.media.name || t("chat.file") : "");
-              })()}
+            <span className="pin-rail">
+              {pins.slice(0, 4).map((p, i) => (
+                <i key={p.id} className={i === pinIdx % Math.min(4, pins.length) ? "on" : ""} />
+              ))}
             </span>
-          </span>
-          <Icon name="pin" size={16} />
-        </button>
-      )}
-      <ChatTopAd chatId={chat.id} />
+            <span className="grow">
+              <b>
+                {t("pin.pinned")}
+                {pins.length > 1 && ` ${(pinIdx % pins.length) + 1}/${pins.length}`}
+              </b>
+              <span>
+                {(() => {
+                  const p = pins[pinIdx % pins.length];
+                  return p.kind === "locked"
+                    ? t("lock.locked")
+                    : p.text || (p.media ? p.media.name || t("chat.file") : "");
+                })()}
+              </span>
+            </span>
+            <Icon name="pin" size={16} />
+          </button>
+        )}
+        {chat.forum && chat.type === "group" && (
+          <TopicBar chat={chat} topics={topics} value={topic} onChange={setTopic} />
+        )}
+        <MusicBar />
+        {chat.type === "group" && !!chat.ttl && (
+          <div className="ttl-pill" role="status">
+            <Icon name="clock" size={13} />
+            {t("ttl.groupOn", { time: ttlLabel(chat.ttl, lang) })}
+          </div>
+        )}
+        {chat.saved && <SavedTags messages={messages} meId={me.id} value={tag} onChange={setTag} />}
+        <ChatTopAd chatId={chat.id} />
+      </div>
 
       {view === "members" && !isMobile && (
         <div className="members-view">
@@ -583,50 +1051,143 @@ export function Conversation({
           {chat.unread > 0 && <span className="badge">{num(chat.unread, lang)}</span>}
         </button>
       )}
-
-      {typers.length > 0 && view === "messages" && (
-        <div className="typing-row" aria-live="polite">
-          <span className="typing-dots">
-            <i />
-            <i />
-            <i />
-          </span>
-          <span>
-            {typerNames[0] ? t("conv.isTyping", { name: typerNames[0].split(" ")[0] }) : status}
-          </span>
-        </div>
+      {marks.mentions.length > 0 && (
+        <button
+          className="scroll-down glass-float jump-mention"
+          style={{ ["--stack" as string]: showDown ? 1 : 0 }}
+          onClick={() => jumpMark("mentions")}
+          aria-label={t("list.mentioned")}
+        >
+          <span className="at">@</span>
+          <span className="badge">{num(marks.mentions.length, lang)}</span>
+        </button>
+      )}
+      {marks.reactions.length > 0 && (
+        <button
+          className="scroll-down glass-float jump-react"
+          style={{
+            ["--stack" as string]: (showDown ? 1 : 0) + (marks.mentions.length > 0 ? 1 : 0),
+          }}
+          onClick={() => jumpMark("reactions")}
+          aria-label={t("list.newReactions")}
+        >
+          <Icon name="heart" size={19} filled />
+          <span className="badge">{num(marks.reactions.length, lang)}</span>
+        </button>
       )}
 
-      {view === "members" && !isMobile ? null : canPost ? (
-        <Composer
-          chat={chat}
-          replyTo={replyTo}
-          editing={editing}
-          onCancel={() => (setReplyTo(null), setEditing(null))}
-          onSent={() => (atBottom.current = true)}
-        />
-      ) : chat.role ? (
-        <div className="readonly-bar">
-          <button
-            className="btn btn-sm"
-            onClick={() => useApp.getState().setPrefs(chat.id, { muted: !chat.muted })}
-          >
-            <Icon name={chat.muted ? "bell" : "bell-off"} size={16} />
-            {chat.muted ? t("list.unmute") : t("list.mute")}
+      <div className="conv-bottom" ref={bottomRef}>
+        {scheduled.length > 0 && (
+          <button className="sched-pill" onClick={() => setSchedOpen(true)}>
+            <Icon name="clock" size={15} />
+            {t("sched.count", { n: scheduled.length })}
           </button>
-        </div>
-      ) : (
-        <div className="readonly-bar">
-          <button
-            className="btn btn-primary"
-            onClick={() =>
-              post(`/api/chats/${chat.id}/join`).then(() => useApp.getState().refreshChat(chat.id))
-            }
-          >
-            {t("chat.join")}
-          </button>
-        </div>
-      )}
+        )}
+        {typers.length > 0 && view === "messages" && (
+          <div className="typing-row" aria-live="polite">
+            <span className="typing-dots">
+              <i />
+              <i />
+              <i />
+            </span>
+            <span>
+              {typerNames[0] ? t("conv.isTyping", { name: typerNames[0].split(" ")[0] }) : status}
+            </span>
+          </div>
+        )}
+
+        {view === "members" && !isMobile ? null : canPost ? (
+          <Composer
+            chat={chat}
+            topicId={chat.forum ? topic || 0 : undefined}
+            replyTo={replyTo}
+            editing={editing}
+            onCancel={() => (setReplyTo(null), setEditing(null))}
+            quote={quote}
+            onSent={() => (atBottom.current = true)}
+            onEditLast={() => {
+              const m = [...messages]
+                .reverse()
+                .find(
+                  (x) =>
+                    x.senderId === me.id &&
+                    x.id > 0 &&
+                    x.kind !== "call" &&
+                    x.kind !== "locked" &&
+                    !x.once,
+                );
+              if (m && m.text) setEditing(m);
+            }}
+          />
+        ) : official ? (
+          <div className="readonly-bar">
+            <span className="muted">{t("sec.serviceChat")}</span>
+          </div>
+        ) : chat.role && chat.type === "group" ? (
+          <div className="readonly-bar">
+            {chat.needCaptcha ? (
+              <button className="btn btn-primary" onClick={() => setCaptchaOpen(true)}>
+                {t("as.answer")}
+              </button>
+            ) : needRules ? (
+              <button className="btn btn-primary" onClick={() => setRulesOpen(true)}>
+                {t("ga.readRules")}
+              </button>
+            ) : (
+              <span className="muted">
+                {restricted
+                  ? chat.restrictedUntil === -1
+                    ? t("ga.cantWrite")
+                    : t("ga.cantWriteUntil", {
+                        d: `${dayLabel(chat.restrictedUntil!, lang)} ${timeOf(chat.restrictedUntil!, lang)}`,
+                      })
+                  : topicClosed
+                    ? t("topic.closedBar")
+                    : t("ga.onlyAdmins")}
+              </span>
+            )}
+          </div>
+        ) : chat.role ? (
+          <div className="readonly-bar">
+            {chat.type === "channel" && chat.dmEnabled && chat.role === "member" && (
+              <button
+                className="btn btn-sm"
+                onClick={() =>
+                  post<Chat>(`/api/chats/${chat.id}/dm`)
+                    .then((c) => {
+                      useApp.getState().upsertChat(c);
+                      useApp.getState().openChat(c.id);
+                    })
+                    .catch(() => {})
+                }
+              >
+                <Icon name="chat" size={16} />
+                {t("ga.messageChannel")}
+              </button>
+            )}
+            <button
+              className="btn btn-sm"
+              onClick={() => useApp.getState().setPrefs(chat.id, { muted: !chat.muted })}
+            >
+              <Icon name={chat.muted ? "bell" : "bell-off"} size={16} />
+              {chat.muted ? t("list.unmute") : t("list.mute")}
+            </button>
+          </div>
+        ) : (
+          <div className="readonly-bar">
+            <button
+              className="btn btn-primary"
+              onClick={() =>
+                post(`/api/chats/${chat.id}/join`).then(() =>
+                  useApp.getState().refreshChat(chat.id),
+                )
+              }
+            >
+              {t("chat.join")}
+            </button>
+          </div>
+        )}
+      </div>
 
       {dragging && (
         <div
@@ -645,7 +1206,7 @@ export function Conversation({
         <Menu
           x={menu.x}
           y={menu.y}
-          items={menuItems(menu.m)}
+          items={menuItems(menu.m, menu.quote)}
           onClose={() => setMenu(null)}
           header={
             menu.m.kind !== "system" && menu.m.id > 0 ? (
@@ -654,6 +1215,29 @@ export function Conversation({
           }
         />
       )}
+      {readers && <ReadersSheet message={readers} onClose={() => setReaders(null)} />}
+      {quoting && (
+        <QuoteSheet
+          message={quoting}
+          onClose={() => setQuoting(null)}
+          onQuote={(q) => {
+            setReplyTo(quoting);
+            setQuote(q);
+          }}
+        />
+      )}
+      {elsewhere && (
+        <ForwardModal
+          messages={[elsewhere]}
+          title={t("msg.pickChat")}
+          onClose={() => setElsewhere(null)}
+          onPick={(id) => {
+            useApp.setState({ pendingReply: { chatId: id, message: elsewhere } });
+            useApp.getState().openChat(id);
+          }}
+        />
+      )}
+      {schedOpen && <ScheduledSheet list={scheduled} onClose={() => setSchedOpen(false)} />}
       {forwarding && (
         <ForwardModal
           messages={forwarding}
@@ -664,6 +1248,12 @@ export function Conversation({
         />
       )}
       {viewer && <MediaViewer message={viewer} onClose={() => setViewer(null)} />}
+      {commentsOf && <CommentsView postMsg={commentsOf} onClose={() => setCommentsOf(null)} />}
+      {rulesOpen && <RulesSheet chat={chat} onClose={() => setRulesOpen(false)} />}
+      {reporting && (
+        <ReportSheet type="message" id={reporting.id} onClose={() => setReporting(null)} />
+      )}
+      {captchaOpen && <CaptchaSheet chat={chat} onClose={() => setCaptchaOpen(false)} />}
     </section>
   );
 }

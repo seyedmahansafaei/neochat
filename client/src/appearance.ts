@@ -17,6 +17,10 @@ export interface Appearance {
   pattern: Pattern;
   text: TextSize;
   motion: Motion;
+  /** With the theme on "auto": dark between these hours (0-23) instead of following the system. */
+  night: boolean;
+  nightFrom: number;
+  nightTo: number;
 }
 
 const KEY = "neochat.appearance";
@@ -26,7 +30,18 @@ const DEFAULTS: Appearance = {
   pattern: "none",
   text: "system",
   motion: "default",
+  night: false,
+  nightFrom: 21,
+  nightTo: 7,
 };
+
+/** Whether the scheduled night is now (the range may cross midnight). */
+export function isNightNow(a: Pick<Appearance, "nightFrom" | "nightTo">, d = new Date()): boolean {
+  const h = d.getHours();
+  return a.nightFrom <= a.nightTo
+    ? h >= a.nightFrom && h < a.nightTo
+    : h >= a.nightFrom || h < a.nightTo;
+}
 
 function read(): Appearance {
   try {

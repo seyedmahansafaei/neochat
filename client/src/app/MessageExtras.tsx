@@ -8,8 +8,17 @@ import type { Message } from "../types";
 import { useTick } from "./hooks";
 
 /** "Forwarded from Sara" above a forwarded message. */
-export function ForwardLabel({ name }: { name: string }) {
+export function ForwardLabel({ name, userId }: { name: string; userId?: number }) {
   const t = useT();
+  const meId = useApp((s) => s.me?.id);
+  // The author allowed a link to their account: the name opens a chat with them.
+  if (userId && userId !== meId)
+    return (
+      <button className="fwd-label link" onClick={() => useApp.getState().openDirect(userId)}>
+        <Icon name="share" size={12} />
+        {t("msg.forwardedFrom", { name })}
+      </button>
+    );
   return (
     <div className="fwd-label">
       <Icon name="share" size={12} />

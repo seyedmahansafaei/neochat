@@ -1,15 +1,28 @@
-import { memo, useEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { mediaUrl } from "../api";
 import { useCall } from "../call";
 import { Icon } from "../components/Icon";
 import { Avatar, usePress } from "../components/ui";
 import { cancelDownload, saveFile, startDownload, useDownload } from "../downloads";
-import { callInfo, dateOf, duration, fileSize, systemText, timeOf } from "../format";
+import { callInfo, compact, dateOf, duration, fileSize, systemText, timeOf } from "../format";
 import { translate, useT } from "../i18n";
 import { useApp } from "../store";
 import type { Chat, Message } from "../types";
 import { canPlay, releaseMic } from "../voice";
 import { StoryQuote } from "./Stories";
+import { PollContent, TodoContent } from "./PollsTodo";
+import {
+  ContactContent,
+  GifContent,
+  LocationContent,
+  RoundContent,
+  StickerContent,
+} from "./Extras20";
+import { AudioTrack } from "./Music";
+import { playNextVoice, RATES, setVoiceRate, voiceRate, voiceResume } from "../player";
+import type { VideoData } from "../types";
+import { renderRich } from "../richtext";
+import { haptic } from "../haptics";
 import {
   ForwardLabel,
   LockedContent,
@@ -20,6 +33,23 @@ import {
 } from "./MessageExtras";
 
 const urlRe = /(https?:\/\/[^\s<]+[^\s<.,:;"')\]!?])/g;
+
+// A message of one to three emoji is shown big, without a bubble, like Telegram.
+const emojiPart =
+  /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|\p{Emoji_Modifier}|\u200d|\ufe0f|\u20e3|[#*0-9])+$/u;
+const hasEmoji = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u;
+const segmenter =
+  typeof Intl !== "undefined" && "Segmenter" in Intl
+    ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
+    : null;
+export function emojiCount(text: string): number {
+  const s = text.trim();
+  if (!s || s.length > 40 || !hasEmoji.test(s)) return 0;
+  const parts = segmenter ? Array.from(segmenter.segment(s), (x) => x.segment) : Array.from(s);
+  const glyphs = parts.filter((g) => g.trim());
+  if (glyphs.length > 3 || !glyphs.every((g) => emojiPart.test(g) && hasEmoji.test(g))) return 0;
+  return glyphs.length;
+}
 const mentionRe = /(@[a-zA-Z][a-zA-Z0-9_]{3,31})/g;
 
 /** Links open in a new tab; @usernames are tinted with the accent like the reference's mentions. */
@@ -87,7 +117,7 @@ function useSwipeReply(onReply: (() => void) | undefined) {
         const passed = travel >= TH;
         if (passed !== s.passed) {
           s.passed = passed;
-          if (passed) navigator.vibrate?.(8);
+          if (passed) haptic("tick");
         }
       },
       onPointerUp: () => {
@@ -117,10 +147,16 @@ interface Props {
   onOpenMedia: (m: Message) => void;
   onJumpTo: (id: number) => void;
   onReply?: (m: Message) => void;
+  /** In a group run with its own sticky avatar (the run draws it, not the message). */
+  noAvatar?: boolean;
+  /** Photos and videos sent together: drawn as one grid, with the last one's caption. */
+  album?: Message[];
   /** Selection mode (forwarding several messages): taps toggle instead of acting. */
   selecting?: boolean;
   selected?: boolean;
   onToggleSelect?: (m: Message) => void;
+  /** A channel post with a discussion group: opens its comments. */
+  onComments?: (m: Message) => void;
 }
 
 export const MessageItem = memo(function MessageItem({
@@ -134,9 +170,12 @@ export const MessageItem = memo(function MessageItem({
   onOpenMedia,
   onJumpTo,
   onReply,
+  noAvatar,
+  album,
   selecting,
   selected,
   onToggleSelect,
+  onComments,
 }: Props) {
   const t = useT();
   const lang = useApp((s) => s.lang);
@@ -146,6 +185,27 @@ export const MessageItem = memo(function MessageItem({
     onReply && m.id > 0 && m.kind !== "call" && !selecting ? () => onReply(m) : undefined,
   );
   const heartOk = useApp((s) => s.config?.reactionEmojis?.includes("❤️"));
+  // Deleted: fade, shrink and fold the row away before the store drops it.
+  useLayoutEffect(() => {
+    const el = swipe.ref.current;
+    if (!m.removing || !el) return;
+    const h = el.offsetHeight;
+    el.style.overflow = "hidden";
+    el.style.pointerEvents = "none";
+    el.animate(
+      [
+        { opacity: 1, transform: "scale(1)", height: `${h}px` },
+        {
+          opacity: 0,
+          transform: "scale(0.88)",
+          height: "0px",
+          marginTop: "0px",
+          marginBottom: "0px",
+        },
+      ],
+      { duration: 240, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" },
+    );
+  }, [m.removing]); // eslint-disable-line react-hooks/exhaustive-deps
   const lastTap = useRef({ t: 0, x: 0, y: 0 });
   // Two quick taps on the text: a quick heart.
   const onBubbleUp = (e: React.PointerEvent) => {
@@ -157,21 +217,43 @@ export const MessageItem = memo(function MessageItem({
       lastTap.current = { t: 0, x: 0, y: 0 };
       const mine = m.reactions?.find((r) => meId && r.users.includes(meId))?.emoji;
       react(m, mine === "❤️" ? "" : "❤️");
-      navigator.vibrate?.(8);
+      haptic("tap");
     } else lastTap.current = { t: now, x: e.clientX, y: e.clientY };
   };
 
-  if (m.kind === "system") return <div className="sys-msg">{systemText(m, lang)}</div>;
+  if (m.kind === "system")
+    return <div className="sys-msg">{systemText(m, lang, chat.welcome)}</div>;
+  const extra = m.kind === "poll" || m.kind === "todo";
+  // Stickers and round videos float without a bubble, like Telegram.
+  const bare = m.kind === "sticker" || m.kind === "round";
+  const textless = extra || bare || m.kind === "contact" || m.kind === "location";
 
   const out = m.senderId === meId && chat.type !== "channel";
   const showSender = chat.type === "group" && !out && first;
-  const showAvatar = chat.type === "group" && !out;
+  const showAvatar = chat.type === "group" && !out && !noAvatar;
   const read = out && m.id > 0 && chat.othersReadId >= m.id;
+  // An album shows the caption of whichever photo carries one (the last, as sent).
+  const caption = album?.length ? [...album].reverse().find((x) => x.text) || m : m;
   const mediaOnly =
-    !!m.media && !m.text && (m.kind === "image" || m.kind === "video") && !m.reply && !showSender;
+    !!m.media &&
+    !caption.text &&
+    (m.kind === "image" || m.kind === "video") &&
+    !m.reply &&
+    !showSender;
+  const jumbo =
+    m.kind === "text" && !m.media && !m.reply && !m.story && !m.fwdName && !m.once
+      ? emojiCount(m.text)
+      : 0;
 
   const stamp = (
     <span className="stamp">
+      {chat.type === "channel" && m.views ? (
+        <span className="views">
+          <Icon name="eye" size={12} />
+          {compact(m.views, lang)}
+        </span>
+      ) : null}
+      {m.author ? <bdi className="author">{m.author} · </bdi> : null}
       {m.editedAt ? `${t("chat.edited")} · ` : ""}
       <TtlBadge m={m} />
       {timeOf(m.createdAt, lang)}
@@ -212,8 +294,9 @@ export const MessageItem = memo(function MessageItem({
 
   return (
     <div
-      className={`msg ${out ? "out" : "in"}${first ? " first" : ""}${last ? " last" : ""}${fresh ? " fresh" : ""}${selecting ? " selecting" : ""}${selected ? " selected" : ""}`}
+      className={`msg ${out ? "out" : "in"}${first ? " first" : ""}${last ? " last" : ""}${fresh ? " fresh" : ""}${fresh && out && m.pending ? " sending" : ""}${selecting ? " selecting" : ""}${selected ? " selected" : ""}`}
       data-id={m.id}
+      data-ts={m.createdAt}
       ref={swipe.ref}
       {...swipe.handlers}
       {...(selecting ? {} : press)}
@@ -246,11 +329,11 @@ export const MessageItem = memo(function MessageItem({
       <div className="msg-col">
         {meta}
         <div
-          className={`bubble${mediaOnly && !m.once ? " media-only" : ""}`}
+          className={`bubble${extra ? " has-extra" : ""}${bare ? " bare-media" : ""}${mediaOnly && !m.once ? " media-only" : ""}${jumbo ? ` jumbo j${jumbo}` : ""}`}
           title={timeOf(m.createdAt, lang)}
           onPointerUp={onBubbleUp}
         >
-          {m.fwdName && <ForwardLabel name={m.fwdName} />}
+          {m.fwdName && <ForwardLabel name={m.fwdName} userId={m.fwdUser} />}
           {showSender && (
             <div className="sender" style={{ ["--h" as string]: senderHue(m.senderId) }}>
               {m.sender.displayName}
@@ -260,17 +343,27 @@ export const MessageItem = memo(function MessageItem({
             <StoryQuote
               story={m.story}
               owner={m.senderId === meId ? chat.peer : useApp.getState().me || undefined}
-              out={out}
             />
           )}
           {m.reply && (
             <button
-              className="reply-quote"
-              onClick={() => onJumpTo(m.reply!.id)}
-              style={{ color: out ? "#fff" : "var(--accent)" }}
+              className={`reply-quote${m.quote ? " quoted" : ""}`}
+              onClick={() => {
+                const other = m.reply!.chatId;
+                if (other && other !== m.chatId) {
+                  // An answer to a message of another chat opens that chat at the message.
+                  useApp.getState().openChat(other);
+                  useApp.setState({ jumpTo: { chatId: other, messageId: m.reply!.id } });
+                } else onJumpTo(m.reply!.id);
+              }}
             >
-              <b>{m.reply.senderName}</b>
-              <span>{m.reply.text || t("chat.photo")}</span>
+              <b>
+                {m.reply.senderName}
+                {m.reply.chatId && m.reply.chatId !== m.chatId && (
+                  <Icon name="share" size={12} className="other-chat" />
+                )}
+              </b>
+              <span>{m.quote || m.reply.text || t("chat.photo")}</span>
             </button>
           )}
           {m.kind === "call" ? (
@@ -279,11 +372,30 @@ export const MessageItem = memo(function MessageItem({
             <LockedContent m={m} />
           ) : m.once ? (
             <OnceContent m={m} out={m.senderId === meId} onOpen={() => onOpenMedia(m)} />
+          ) : m.kind === "sticker" ? (
+            <StickerContent m={m} />
+          ) : m.kind === "gif" ? (
+            <GifContent m={m} />
+          ) : m.kind === "round" ? (
+            <RoundContent m={m} />
+          ) : m.kind === "contact" && m.extra ? (
+            <ContactContent m={m} />
+          ) : m.kind === "location" && m.extra ? (
+            <LocationContent m={m} />
+          ) : m.kind === "poll" && m.extra ? (
+            <PollContent m={m} />
+          ) : m.kind === "todo" && m.extra ? (
+            <TodoContent m={m} />
+          ) : album && album.length > 1 ? (
+            <AlbumGrid list={album} onOpen={onOpenMedia} />
           ) : (
             <MediaContent m={m} onOpen={() => onOpenMedia(m)} />
           )}
-          {m.text && m.kind !== "call" && m.kind !== "locked" && !m.once && (
-            <div className="text">{linkify(m.text)}</div>
+          {caption.text && m.kind !== "call" && m.kind !== "locked" && !m.once && !textless && (
+            <div className="text">{renderRich(caption.text, caption.entities, linkify)}</div>
+          )}
+          {m.preview && !m.media && (m.preview.title || m.preview.description) && (
+            <LinkCard p={m.preview} />
           )}
           {m.failed && (
             <div style={{ fontSize: 12, color: "var(--danger)", marginTop: 2 }}>
@@ -291,12 +403,82 @@ export const MessageItem = memo(function MessageItem({
             </div>
           )}
           {stamp}
+          {onComments && m.id > 0 && (
+            <button className="comments-btn" onClick={() => onComments(m)}>
+              <Icon name="chat" size={16} />
+              <span className="grow">
+                {m.comments ? t("cm.count", { n: compact(m.comments, lang) }) : t("cm.leave")}
+              </span>
+              <Icon name="forward" size={14} className="flip-rtl" />
+            </button>
+          )}
         </div>
         <Reactions m={m} />
       </div>
     </div>
   );
 });
+
+/** The card of the first link in a message: site, title, description and picture. */
+function LinkCard({ p }: { p: NonNullable<Message["preview"]> }) {
+  const wide = !!p.image && (p.imageW || 0) >= 400 && (p.imageW || 0) >= (p.imageH || 0);
+  return (
+    <a
+      className={`link-card${wide ? " wide" : ""}`}
+      href={p.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <span className="lc-text">
+        {p.site && <b className="lc-site">{p.site}</b>}
+        {p.title && <span className="lc-title">{p.title}</span>}
+        {p.description && <span className="lc-desc">{p.description}</span>}
+      </span>
+      {p.image && <img src={mediaUrl(p.image, !wide)} alt="" loading="lazy" />}
+    </a>
+  );
+}
+
+/** Photos and videos sent together, in one grid like Telegram's albums. */
+function AlbumGrid({ list, onOpen }: { list: Message[]; onOpen: (m: Message) => void }) {
+  const n = list.length;
+  return (
+    <div className={`album a${Math.min(n, 5)}`}>
+      {list.map((x) => {
+        const md = x.media;
+        const src =
+          x.localUrl || (md?.id ? mediaUrl(md.id, x.kind === "image" && !!md.hasThumb) : "");
+        return (
+          <button key={x.clientId || x.id} className="album-tile" onClick={() => onOpen(x)}>
+            {x.kind === "video" ? (
+              <>
+                {src && (
+                  <video
+                    src={src + (x.localUrl ? "" : "#t=0.1")}
+                    preload="metadata"
+                    muted
+                    playsInline
+                  />
+                )}
+                <span className="play">
+                  <Icon name="play" size={18} filled />
+                </span>
+              </>
+            ) : (
+              src && <img src={src} alt="" loading="lazy" decoding="async" />
+            )}
+            {x.pending && x.progress !== undefined && (
+              <div className="progress">
+                <div className="ring" style={{ ["--p" as string]: x.progress }} />
+              </div>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 // Sender names get a hue only; saturation/lightness come from the theme so they stay calm and readable.
 const senderHues = [28, 150, 196, 258, 318, 344, 212, 80];
@@ -335,10 +517,21 @@ function MediaContent({ m, onOpen }: { m: Message; onOpen: () => void }) {
     );
   }
   if (m.kind === "video") {
+    const vx = m.extra as VideoData | undefined;
+    const from = vx?.start || 0.1;
     return (
       <button className="media-box" onClick={onOpen} style={{ width: 320, aspectRatio: "16 / 10" }}>
-        {src && (
-          <video src={src + (m.localUrl ? "" : "#t=0.1")} preload="metadata" muted playsInline />
+        {vx?.cover ? (
+          <img src={mediaUrl(vx.cover)} alt="" loading="lazy" />
+        ) : (
+          src && (
+            <video
+              src={src + (m.localUrl ? "" : `#t=${from}${vx?.end ? `,${vx.end}` : ""}`)}
+              preload="metadata"
+              muted
+              playsInline
+            />
+          )
         )}
         {progress ||
           (dl?.state === "loading" ? (
@@ -352,7 +545,8 @@ function MediaContent({ m, onOpen }: { m: Message; onOpen: () => void }) {
       </button>
     );
   }
-  if (m.kind === "voice" || m.kind === "audio") return <VoicePlayer m={m} src={src} />;
+  if (m.kind === "audio") return <AudioTrack m={m} />;
+  if (m.kind === "voice") return <VoicePlayer m={m} src={src} />;
   return <FileBox m={m} />;
 }
 
@@ -492,6 +686,8 @@ function VoicePlayer({ m, src }: { m: Message; src: string }) {
   const [playing, setPlaying] = useState(false);
   const [pos, setPos] = useState(0);
   const [dur, setDur] = useState(0);
+  const [rate, setRate] = useState(voiceRate);
+  const box = useRef<HTMLDivElement>(null);
   // A stable pseudo-waveform derived from the message id (real analysis would need decoding the audio).
   const bars = Array.from(
     { length: 32 },
@@ -530,7 +726,9 @@ function VoicePlayer({ m, src }: { m: Message; src: string }) {
     const onEnd = () => {
       setPlaying(false);
       setPos(0);
+      voiceResume.delete(m.id);
       if (isFinite(a.duration)) setDur(a.duration);
+      if (box.current) playNextVoice(box.current);
     };
     a.addEventListener("timeupdate", onTime);
     a.addEventListener("loadedmetadata", onMeta);
@@ -554,6 +752,10 @@ function VoicePlayer({ m, src }: { m: Message; src: string }) {
     releaseMic();
     document.querySelectorAll("audio").forEach((x) => x !== a && x.pause());
     if (a.ended || (dur && a.currentTime >= dur - 0.05)) a.currentTime = 0;
+    // Goes on from where it was paused, even after scrolling away.
+    const resume = voiceResume.get(m.id);
+    if (resume && !a.currentTime) a.currentTime = resume;
+    a.playbackRate = voiceRate();
     a.play().catch((e: DOMException) => {
       if (e?.name === "AbortError") return;
       const st = useApp.getState();
@@ -573,12 +775,16 @@ function VoicePlayer({ m, src }: { m: Message; src: string }) {
   };
   const frac = dur ? pos / dur : 0;
   return (
-    <div className="voice-box" dir="ltr">
+    <div className="voice-box" dir="ltr" ref={box} data-voice={m.id}>
       <audio
         ref={ref}
         src={src}
         preload="metadata"
-        onPause={() => setPlaying(false)}
+        onPause={(e) => {
+          setPlaying(false);
+          const a = e.currentTarget;
+          if (!a.ended && a.currentTime > 0.5) voiceResume.set(m.id, a.currentTime);
+        }}
         onPlay={() => setPlaying(true)}
       />
       <button className="pp" onClick={toggle} aria-label="play">
@@ -599,6 +805,19 @@ function VoicePlayer({ m, src }: { m: Message; src: string }) {
         ))}
       </div>
       <span className="d">{duration(playing || pos ? pos : dur, lang)}</span>
+      {(playing || rate !== 1) && (
+        <button
+          className="rate"
+          onClick={() => {
+            const n = RATES[(RATES.indexOf(rate) + 1) % RATES.length];
+            setVoiceRate(n);
+            setRate(n);
+          }}
+          aria-label="speed"
+        >
+          {n2s(rate)}×
+        </button>
+      )}
     </div>
   );
 }
@@ -641,3 +860,5 @@ function CallBubble({ m, chat, out }: { m: Message; chat: Chat; out: boolean }) 
     </button>
   );
 }
+
+const n2s = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));

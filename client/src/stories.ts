@@ -14,6 +14,10 @@ interface StoriesState {
   open: { users: number[]; user: number; index: number } | null;
   /** A picked photo or video waiting in the story editor. */
   draft: File | null;
+  /** More picked files, shared one after another. */
+  queue: File[];
+  /** A highlight or the archive playing instead of the live stories. */
+  album: StoryGroup | null;
   /** Upload progress (0..1) while a story is being shared. */
   posting: number | null;
 }
@@ -23,8 +27,23 @@ export const useStories = create<StoriesState>(() => ({
   loaded: false,
   open: null,
   draft: null,
+  queue: [],
+  album: null,
   posting: null,
 }));
+
+/** The stories the open viewer steps through: a highlight as it is, live ones within their day. */
+export const storiesOf = (g: StoryGroup | undefined, album: boolean): Story[] =>
+  album ? g?.stories || [] : live(g);
+
+/** Plays a highlight (or archived stories), which may be older than a day. */
+export function openAlbum(group: StoryGroup, index = 0) {
+  if (!group.stories.length) return;
+  useStories.setState({
+    album: group,
+    open: { users: [group.user.id], user: group.user.id, index },
+  });
+}
 
 /** The stories of a person that are still within their day. */
 export const live = (g: StoryGroup | undefined): Story[] =>
@@ -86,7 +105,7 @@ export function openStories(userId: number, storyId?: number) {
   return true;
 }
 
-export const closeStories = () => useStories.setState({ open: null });
+export const closeStories = () => useStories.setState({ open: null, album: null });
 
 /**
  * Steps through the open stories: the next or previous story of this person, then the next or
@@ -94,9 +113,13 @@ export const closeStories = () => useStories.setState({ open: null });
  * story the viewer closes.
  */
 export function stepStories(dir: 1 | -1, person = false) {
-  const { open, groups } = useStories.getState();
+  const { open, groups: liveGroups, album } = useStories.getState();
   if (!open) return;
-  const list = live(groups.find((g) => g.user.id === open.user));
+  const groups = album ? [album] : liveGroups;
+  const list = storiesOf(
+    groups.find((g) => g.user.id === open.user),
+    !!album,
+  );
   if (!person) {
     if (dir > 0 && open.index < list.length - 1)
       return useStories.setState({ open: { ...open, index: open.index + 1 } });
@@ -105,7 +128,10 @@ export function stepStories(dir: 1 | -1, person = false) {
   }
   const at = open.users.indexOf(open.user);
   for (let i = at + dir; i >= 0 && i < open.users.length; i += dir) {
-    const next = live(groups.find((g) => g.user.id === open.users[i]));
+    const next = storiesOf(
+      groups.find((g) => g.user.id === open.users[i]),
+      !!album,
+    );
     if (next.length) {
       return useStories.setState({
         open: {
@@ -138,11 +164,17 @@ export function markSeen(story: Story) {
 }
 
 export async function likeStory(story: Story, liked: boolean) {
-  patchStory(story.id, { liked });
+  return reactStory(story, liked ? "❤️" : "");
+}
+
+/** Answers a story with an emoji ("" takes it back). */
+export async function reactStory(story: Story, emoji: string) {
+  const before = { liked: story.liked, reaction: story.reaction };
+  patchStory(story.id, { liked: !!emoji, reaction: emoji || undefined });
   try {
-    await put(`/api/stories/${story.id}/like`, { liked });
+    await put(`/api/stories/${story.id}/like`, { emoji });
   } catch {
-    patchStory(story.id, { liked: !liked });
+    patchStory(story.id, before);
   }
 }
 
@@ -161,16 +193,18 @@ export async function deleteStory(story: Story) {
 }
 
 const AUDIENCE_KEY = "neochat.storyAudience";
-export function lastAudience(): Story["audience"] {
+export type StoryAudience = Story["audience"] | "close";
+export function lastAudience(): StoryAudience {
   try {
-    return localStorage.getItem(AUDIENCE_KEY) === "everyone" ? "everyone" : "contacts";
+    const v = localStorage.getItem(AUDIENCE_KEY);
+    return v === "everyone" || v === "close" ? v : "contacts";
   } catch {
     return "contacts";
   }
 }
 
 /** Uploads the photo (made smaller first, like chat photos) or video and shares it as a story. */
-export async function postStory(file: File, caption: string, audience: Story["audience"]) {
+export async function postStory(file: File, caption: string, audience: StoryAudience) {
   const app = useApp.getState();
   try {
     localStorage.setItem(AUDIENCE_KEY, audience);
@@ -183,14 +217,20 @@ export async function postStory(file: File, caption: string, audience: Story["au
     const media = await upload(f, {
       onProgress: (p) => useStories.setState({ posting: p }),
     });
-    const story = await post<Story>("/api/stories", { mediaId: media.id, caption, audience });
+    const story = await post<Story>("/api/stories", {
+      mediaId: media.id,
+      caption,
+      audience: audience === "close" ? "everyone" : audience,
+      close: audience === "close",
+    });
     const me = useApp.getState().me!;
     useStories.setState((s) => {
       const groups = [...s.groups];
       const i = groups.findIndex((g) => g.user.id === me.id);
       if (i >= 0) groups[i] = { ...groups[i], stories: [...groups[i].stories, story] };
       else groups.unshift({ user: me, stories: [story] });
-      return { groups, posting: null, draft: null };
+      // Several picked at once: the next one opens in the editor.
+      return { groups, posting: null, draft: s.queue[0] || null, queue: s.queue.slice(1) };
     });
     app.toast(translate(app.lang, "story.posted"));
   } catch (e) {

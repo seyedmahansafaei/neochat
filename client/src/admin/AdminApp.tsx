@@ -10,10 +10,12 @@ import { COPYRIGHT } from "../ads";
 import { InvitesPage, RoomsPage, UsersPage } from "./ManagePages";
 import { SettingsPage } from "./SettingsPage";
 import { TlsPage } from "./TlsPage";
+import { ReportsPage } from "./ReportsPage";
 
 type Page =
   | "dashboard"
   | "users"
+  | "reports"
   | "rooms"
   | "ads"
   | "invites"
@@ -58,6 +60,7 @@ export default function AdminApp() {
   const nav: { id: Page; icon: string; label: string }[] = [
     { id: "dashboard", icon: "dashboard", label: L("داشبورد", "Dashboard") },
     { id: "users", icon: "users", label: L("کاربران", "Users") },
+    { id: "reports", icon: "alert", label: L("گزارش‌ها", "Reports") },
     { id: "rooms", icon: "group", label: L("گروه‌ها و کانال‌ها", "Groups & channels") },
     { id: "ads", icon: "ad", label: L("تبلیغات", "Advertising") },
     { id: "invites", icon: "ticket", label: L("کدهای دعوت", "Invite codes") },
@@ -105,6 +108,7 @@ export default function AdminApp() {
         <main className="pane panel admin-main">
           {page === "dashboard" && <DashboardPage />}
           {page === "users" && <UsersPage />}
+          {page === "reports" && <ReportsPage />}
           {page === "rooms" && <RoomsPage />}
           {page === "ads" && <AdsPage />}
           {page === "invites" && <InvitesPage />}

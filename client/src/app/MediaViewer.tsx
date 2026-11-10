@@ -9,7 +9,7 @@ import { timeOf } from "../format";
 import { useApp } from "../store";
 import { useT } from "../i18n";
 import { useLayer } from "./nav";
-import type { Message } from "../types";
+import type { Message, VideoData } from "../types";
 
 export function MediaViewer({
   message: m,
@@ -37,6 +37,7 @@ export function MediaViewer({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   const src = m.localUrl || (m.media?.id ? mediaUrl(m.media.id) + (once ? "?once=1" : "") : "");
+  const vx = m.kind === "video" ? (m.extra as VideoData | undefined) : undefined;
   const dl = useDownload(m.media?.id);
   const bg = useRef<HTMLDivElement>(null);
   const media = useRef<HTMLDivElement>(null);
@@ -87,7 +88,10 @@ export function MediaViewer({
       <div className="viewer-media" ref={media}>
         {m.kind === "video" ? (
           <video
-            src={src}
+            src={
+              src + (vx?.start || vx?.end ? `#t=${vx.start || 0}${vx.end ? `,${vx.end}` : ""}` : "")
+            }
+            poster={vx?.cover ? mediaUrl(vx.cover) : undefined}
             controls
             autoPlay
             playsInline

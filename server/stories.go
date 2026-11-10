@@ -15,21 +15,26 @@ import (
 
 const (
 	storyLife       = 24 * time.Hour
+	storyArchive    = 30 * 24 * time.Hour
 	storyCaptionMax = 400
 	storiesPerDay   = 30
 )
 
 type Story struct {
-	ID        int64  `json:"id"`
-	UserID    int64  `json:"userId"`
-	Media     *Media `json:"media"`
-	Caption   string `json:"caption,omitempty"`
-	Audience  string `json:"audience"`
-	CreatedAt int64  `json:"createdAt"`
-	ExpiresAt int64  `json:"expiresAt"`
+	ID       int64  `json:"id"`
+	UserID   int64  `json:"userId"`
+	Media    *Media `json:"media"`
+	Caption  string `json:"caption,omitempty"`
+	Audience string `json:"audience"`
+	// Close: only the author's close friends see it.
+	Close     bool  `json:"close,omitempty"`
+	CreatedAt int64 `json:"createdAt"`
+	ExpiresAt int64 `json:"expiresAt"`
 	// For the viewer: already watched, and liked.
 	Seen  bool `json:"seen,omitempty"`
 	Liked bool `json:"liked,omitempty"`
+	// Reaction: the emoji the viewer answered with.
+	Reaction string `json:"reaction,omitempty"`
 	// For the author only.
 	Views int `json:"views,omitempty"`
 	Likes int `json:"likes,omitempty"`
@@ -71,26 +76,31 @@ func (s *Server) directPartners(uid int64) []int64 {
 }
 
 // storyFrom selects a story with its file; storyVisible keeps the stories the viewer may see.
-// Arguments of storyVisible: now, viewer, viewer.
+// Arguments of storyVisible: now, then the viewer five times; storySeeable (no expiry, for
+// highlights): the viewer five times.
 const (
-	storyFrom = `SELECT s.id, s.user_id, s.caption, s.audience, s.created_at, s.expires_at,
+	storyFrom = `SELECT s.id, s.user_id, s.caption, s.audience, s.close, s.created_at, s.expires_at,
 	md.id, md.kind, md.mime, md.name, md.size, md.width, md.height, md.has_thumb, md.removed`
 	storyJoin    = ` FROM stories s JOIN users u ON u.id=s.user_id JOIN media md ON md.id=s.media_id`
-	storyVisible = ` s.expires_at>? AND u.deleted=0 AND u.banned=0 AND md.removed=0 AND
-	(s.user_id=? OR s.audience='everyone' OR s.user_id IN (` + directPartnersSQL + `))`
+	storySeeable = ` u.deleted=0 AND u.banned=0 AND md.removed=0 AND
+	(s.user_id=? OR s.audience='everyone' OR s.user_id IN (` + directPartnersSQL + `))
+	AND s.user_id NOT IN (SELECT user_id FROM blocks WHERE blocked_id=?)
+	AND (s.close=0 OR s.user_id=? OR s.user_id IN (SELECT user_id FROM close_friends WHERE friend_id=?))`
+	storyVisible = ` s.expires_at>? AND` + storySeeable
 )
 
 func scanStory(sc scanner, extra ...any) (*Story, error) {
 	var st Story
 	var md Media
-	var thumb, removed int
-	dest := []any{&st.ID, &st.UserID, &st.Caption, &st.Audience, &st.CreatedAt, &st.ExpiresAt,
+	var thumb, removed, closeOnly int
+	dest := []any{&st.ID, &st.UserID, &st.Caption, &st.Audience, &closeOnly, &st.CreatedAt, &st.ExpiresAt,
 		&md.ID, &md.Kind, &md.Mime, &md.Name, &md.Size, &md.Width, &md.Height, &thumb, &removed}
 	if err := sc.Scan(append(dest, extra...)...); err != nil {
 		return nil, err
 	}
 	md.HasThumb, md.Expired = thumb == 1, removed == 1
 	st.Media = &md
+	st.Close = closeOnly == 1
 	return &st, nil
 }
 
@@ -101,7 +111,7 @@ func (s *Server) visibleStory(r *http.Request, viewer int64) (*Story, error) {
 		return nil, err
 	}
 	st, err := scanStory(s.db.QueryRow(storyFrom+storyJoin+` WHERE s.id=? AND`+storyVisible,
-		id, nowMs(), viewer, viewer))
+		id, nowMs(), viewer, viewer, viewer, viewer, viewer))
 	if err != nil {
 		return nil, errNotFound
 	}
@@ -114,10 +124,11 @@ func (s *Server) handleListStories(w http.ResponseWriter, r *http.Request, u *Us
 	rows, err := s.db.Query(storyFrom+`,
 	EXISTS(SELECT 1 FROM story_views v WHERE v.story_id=s.id AND v.user_id=?),
 	COALESCE((SELECT liked FROM story_views v WHERE v.story_id=s.id AND v.user_id=?), 0),
+	COALESCE((SELECT reaction FROM story_views v WHERE v.story_id=s.id AND v.user_id=?), ''),
 	CASE WHEN s.user_id=? THEN (SELECT COUNT(*) FROM story_views v WHERE v.story_id=s.id) ELSE 0 END,
 	CASE WHEN s.user_id=? THEN (SELECT COUNT(*) FROM story_views v WHERE v.story_id=s.id AND v.liked=1) ELSE 0 END`+
 		storyJoin+` WHERE`+storyVisible+` ORDER BY s.id LIMIT 2000`,
-		u.ID, u.ID, u.ID, u.ID, nowMs(), u.ID, u.ID)
+		u.ID, u.ID, u.ID, u.ID, u.ID, nowMs(), u.ID, u.ID, u.ID, u.ID, u.ID)
 	if err != nil {
 		return err
 	}
@@ -127,11 +138,13 @@ func (s *Server) handleListStories(w http.ResponseWriter, r *http.Request, u *Us
 	for rows.Next() {
 		var seen, liked int
 		var views, likes int
-		st, err := scanStory(rows, &seen, &liked, &views, &likes)
+		var reaction string
+		st, err := scanStory(rows, &seen, &liked, &reaction, &views, &likes)
 		if err != nil {
 			return err
 		}
 		st.Seen, st.Liked, st.Views, st.Likes = seen == 1 || st.UserID == u.ID, liked == 1, views, likes
+		st.Reaction = reaction
 		g := groups[st.UserID]
 		if g == nil {
 			g = &StoryGroup{Stories: []*Story{}}
@@ -192,6 +205,8 @@ func (s *Server) handleCreateStory(w http.ResponseWriter, r *http.Request, u *Us
 		MediaID  string `json:"mediaId"`
 		Caption  string `json:"caption"`
 		Audience string `json:"audience"`
+		// Close: for my close friends only.
+		Close bool `json:"close"`
 	}
 	if err := readJSON(r, &req); err != nil {
 		return err
@@ -209,8 +224,11 @@ func (s *Server) handleCreateStory(w http.ResponseWriter, r *http.Request, u *Us
 	caption := trimLen(req.Caption, storyCaptionMax)
 	now := nowMs()
 	expires := now + storyLife.Milliseconds()
-	res, err := s.db.Exec(`INSERT INTO stories(user_id, media_id, caption, audience, created_at, expires_at) VALUES(?,?,?,?,?,?)`,
-		u.ID, md.ID, caption, req.Audience, now, expires)
+	if req.Close {
+		req.Audience = "everyone" // close friends need not be people I chat with
+	}
+	res, err := s.db.Exec(`INSERT INTO stories(user_id, media_id, caption, audience, close, created_at, expires_at) VALUES(?,?,?,?,?,?,?)`,
+		u.ID, md.ID, caption, req.Audience, boolInt(req.Close), now, expires)
 	if err != nil {
 		return err
 	}
@@ -221,8 +239,10 @@ func (s *Server) handleCreateStory(w http.ResponseWriter, r *http.Request, u *Us
 	id, _ := res.LastInsertId()
 	s.notifyStories(u.ID, req.Audience)
 	md.ExpiresAt = 0
-	writeJSON(w, 201, &Story{ID: id, UserID: u.ID, Media: md, Caption: caption, Audience: req.Audience,
-		CreatedAt: now, ExpiresAt: expires, Seen: true})
+	st := &Story{ID: id, UserID: u.ID, Media: md, Caption: caption, Audience: req.Audience,
+		Close: req.Close, CreatedAt: now, ExpiresAt: expires, Seen: true}
+	s.notifyStoryMentions(st, u)
+	writeJSON(w, 201, st)
 	return nil
 }
 
@@ -281,6 +301,8 @@ func (s *Server) handleLikeStory(w http.ResponseWriter, r *http.Request, u *User
 	}
 	var req struct {
 		Liked bool `json:"liked"`
+		// Emoji: answer with any emoji instead of the heart ("" takes the reaction back).
+		Emoji *string `json:"emoji"`
 	}
 	if err := readJSON(r, &req); err != nil {
 		return err
@@ -288,8 +310,15 @@ func (s *Server) handleLikeStory(w http.ResponseWriter, r *http.Request, u *User
 	if st.UserID == u.ID {
 		return errf(400, "bad_request", "you cannot like your own story")
 	}
-	if _, err := s.db.Exec(`INSERT INTO story_views(story_id, user_id, viewed_at, liked) VALUES(?,?,?,?)
-ON CONFLICT(story_id, user_id) DO UPDATE SET liked=excluded.liked`, st.ID, u.ID, nowMs(), boolInt(req.Liked)); err != nil {
+	reaction := ""
+	if req.Emoji != nil {
+		reaction = trimLen(*req.Emoji, 16)
+		req.Liked = reaction != ""
+	} else if req.Liked {
+		reaction = "❤️"
+	}
+	if _, err := s.db.Exec(`INSERT INTO story_views(story_id, user_id, viewed_at, liked, reaction) VALUES(?,?,?,?,?)
+ON CONFLICT(story_id, user_id) DO UPDATE SET liked=excluded.liked, reaction=excluded.reaction`, st.ID, u.ID, nowMs(), boolInt(req.Liked), reaction); err != nil {
 		return err
 	}
 	s.hub.sendTo(st.UserID, "story_views", map[string]int64{"storyId": st.ID})
@@ -307,7 +336,7 @@ func (s *Server) handleStoryViewers(w http.ResponseWriter, r *http.Request, u *U
 	if s.db.QueryRow(`SELECT user_id FROM stories WHERE id=?`, id).Scan(&owner) != nil || owner != u.ID {
 		return errNotFound
 	}
-	rows, err := s.db.Query(`SELECT `+userCols+`, v.viewed_at, v.liked FROM story_views v
+	rows, err := s.db.Query(`SELECT `+userCols+`, v.viewed_at, v.liked, v.reaction FROM story_views v
 JOIN users u ON u.id=v.user_id WHERE v.story_id=? AND u.deleted=0
 ORDER BY v.liked DESC, v.viewed_at DESC LIMIT 1000`, id)
 	if err != nil {
@@ -315,20 +344,22 @@ ORDER BY v.liked DESC, v.viewed_at DESC LIMIT 1000`, id)
 	}
 	defer rows.Close()
 	type viewer struct {
-		User     *User `json:"user"`
-		ViewedAt int64 `json:"viewedAt"`
-		Liked    bool  `json:"liked,omitempty"`
+		User     *User  `json:"user"`
+		ViewedAt int64  `json:"viewedAt"`
+		Liked    bool   `json:"liked,omitempty"`
+		Reaction string `json:"reaction,omitempty"`
 	}
 	out := []viewer{}
 	for rows.Next() {
 		var x User
 		var admin, banned, deleted, hide, liked int
 		var at int64
-		if err := rows.Scan(&x.ID, &x.Username, &x.DisplayName, &x.Bio, &x.Avatar, &admin, &banned, &deleted, &hide, &x.LastSeen, &x.CreatedAt, &at, &liked); err != nil {
+		var reaction string
+		if err := rows.Scan(&x.ID, &x.Username, &x.DisplayName, &x.Bio, &x.Avatar, &admin, &banned, &deleted, &hide, &x.LastSeen, &x.CreatedAt, &at, &liked, &reaction); err != nil {
 			return err
 		}
 		x.HideLastSeen = hide == 1
-		out = append(out, viewer{User: s.public(&x, u.ID), ViewedAt: at, Liked: liked == 1})
+		out = append(out, viewer{User: s.public(&x, u.ID), ViewedAt: at, Liked: liked == 1, Reaction: reaction})
 	}
 	writeJSON(w, 200, out)
 	return rows.Err()
@@ -374,7 +405,9 @@ func (s *Server) handleReplyStory(w http.ResponseWriter, r *http.Request, u *Use
 	return nil
 }
 
-// expireStories removes the stories older than a day (their views go with them).
+// expireStories removes stories a month after they ended (the author's archive keeps them until
+// then), except the ones kept in a highlight.
 func (s *Server) expireStories() {
-	s.db.Exec(`DELETE FROM stories WHERE expires_at<=?`, nowMs())
+	s.db.Exec(`DELETE FROM stories WHERE expires_at<=? AND id NOT IN (SELECT story_id FROM highlight_items)`,
+		nowMs()-storyArchive.Milliseconds())
 }

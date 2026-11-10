@@ -242,6 +242,291 @@ CREATE TABLE story_views (
 
 ALTER TABLE messages ADD COLUMN story TEXT NOT NULL DEFAULT '';
 `,
+	// 1.7: a chat marked unread by hand, a wallpaper per chat (JSON), and which reactions the
+	// author of the message has seen (for the "new reactions" jump button and badge).
+	`
+ALTER TABLE chat_members ADD COLUMN unread_mark INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE chat_members ADD COLUMN wallpaper TEXT NOT NULL DEFAULT '';
+ALTER TABLE reactions ADD COLUMN seen INTEGER NOT NULL DEFAULT 1;
+CREATE INDEX idx_reactions_unseen ON reactions(message_id) WHERE seen = 0;
+`,
+	// 1.8: formatted text (entities), link previews, silent sends, albums, quoted replies, drafts
+	// kept on the server, blocked people, scheduled messages and when each member read up to where.
+	`
+ALTER TABLE messages ADD COLUMN entities TEXT NOT NULL DEFAULT '';
+ALTER TABLE messages ADD COLUMN preview TEXT NOT NULL DEFAULT '';
+ALTER TABLE messages ADD COLUMN silent INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE messages ADD COLUMN album TEXT NOT NULL DEFAULT '';
+ALTER TABLE messages ADD COLUMN quote TEXT NOT NULL DEFAULT '';
+ALTER TABLE chat_members ADD COLUMN draft TEXT NOT NULL DEFAULT '';
+ALTER TABLE chat_members ADD COLUMN draft_at INTEGER NOT NULL DEFAULT 0;
+
+CREATE TABLE blocks (
+	user_id    INTEGER NOT NULL,
+	blocked_id INTEGER NOT NULL,
+	created_at INTEGER NOT NULL,
+	PRIMARY KEY (user_id, blocked_id)
+);
+
+CREATE TABLE scheduled (
+	id          INTEGER PRIMARY KEY AUTOINCREMENT,
+	chat_id     INTEGER NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+	sender_id   INTEGER NOT NULL,
+	text        TEXT NOT NULL DEFAULT '',
+	entities    TEXT NOT NULL DEFAULT '',
+	media_id    TEXT NOT NULL DEFAULT '',
+	reply_to    INTEGER NOT NULL DEFAULT 0,
+	silent      INTEGER NOT NULL DEFAULT 0,
+	send_at     INTEGER NOT NULL,
+	repeat      TEXT NOT NULL DEFAULT '',
+	when_online INTEGER NOT NULL DEFAULT 0,
+	created_at  INTEGER NOT NULL
+);
+CREATE INDEX idx_scheduled_due ON scheduled(send_at);
+
+CREATE TABLE read_log (
+	chat_id INTEGER NOT NULL,
+	user_id INTEGER NOT NULL,
+	upto_id INTEGER NOT NULL,
+	at      INTEGER NOT NULL
+);
+CREATE INDEX idx_read_log ON read_log(chat_id, upto_id);
+
+CREATE TABLE link_previews (
+	url        TEXT PRIMARY KEY,
+	data       TEXT NOT NULL,
+	fetched_at INTEGER NOT NULL
+);
+`,
+	// 1.9 groups and channels: admin rights, member permissions and restrictions, slow mode,
+	// member tags, rules and welcome, topics, linked discussion groups (comments), post views and
+	// signatures, polls and checklists, invite links with join requests, the admin log, messages to
+	// a channel, and communities.
+	`
+ALTER TABLE chat_members ADD COLUMN rights TEXT NOT NULL DEFAULT '';
+ALTER TABLE chat_members ADD COLUMN title TEXT NOT NULL DEFAULT '';
+ALTER TABLE chat_members ADD COLUMN restricted_until INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE chat_members ADD COLUMN rules_ok INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE chats ADD COLUMN perms TEXT NOT NULL DEFAULT '';
+ALTER TABLE chats ADD COLUMN slow_mode INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE chats ADD COLUMN welcome TEXT NOT NULL DEFAULT '';
+ALTER TABLE chats ADD COLUMN rules TEXT NOT NULL DEFAULT '';
+ALTER TABLE chats ADD COLUMN forum INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE chats ADD COLUMN linked_chat INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE chats ADD COLUMN signatures INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE chats ADD COLUMN dm_enabled INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE chats ADD COLUMN dm_of INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE chats ADD COLUMN dm_user INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE chats ADD COLUMN community INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE messages ADD COLUMN topic_id INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE messages ADD COLUMN views INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE messages ADD COLUMN author TEXT NOT NULL DEFAULT '';
+ALTER TABLE messages ADD COLUMN thread_of INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE messages ADD COLUMN extra TEXT NOT NULL DEFAULT '';
+CREATE INDEX idx_messages_topic ON messages(chat_id, topic_id, id) WHERE topic_id > 0;
+CREATE INDEX idx_messages_thread ON messages(thread_of) WHERE thread_of > 0;
+
+CREATE TABLE topics (
+	id          INTEGER PRIMARY KEY AUTOINCREMENT,
+	chat_id     INTEGER NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+	title       TEXT NOT NULL,
+	icon        TEXT NOT NULL DEFAULT '',
+	closed      INTEGER NOT NULL DEFAULT 0,
+	pinned      INTEGER NOT NULL DEFAULT 0,
+	created_by  INTEGER NOT NULL,
+	created_at  INTEGER NOT NULL,
+	last_msg_at INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_topics_chat ON topics(chat_id);
+
+CREATE TABLE poll_votes (
+	message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+	user_id    INTEGER NOT NULL,
+	options    TEXT NOT NULL,
+	at         INTEGER NOT NULL,
+	PRIMARY KEY (message_id, user_id)
+);
+
+CREATE TABLE post_views (
+	message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+	user_id    INTEGER NOT NULL,
+	PRIMARY KEY (message_id, user_id)
+);
+
+CREATE TABLE invite_links (
+	code       TEXT PRIMARY KEY,
+	chat_id    INTEGER NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+	name       TEXT NOT NULL DEFAULT '',
+	creator    INTEGER NOT NULL,
+	max_uses   INTEGER NOT NULL DEFAULT 0,
+	uses       INTEGER NOT NULL DEFAULT 0,
+	expires_at INTEGER NOT NULL DEFAULT 0,
+	approval   INTEGER NOT NULL DEFAULT 0,
+	revoked    INTEGER NOT NULL DEFAULT 0,
+	created_at INTEGER NOT NULL
+);
+CREATE INDEX idx_links_chat ON invite_links(chat_id);
+
+CREATE TABLE join_requests (
+	chat_id INTEGER NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+	user_id INTEGER NOT NULL,
+	link    TEXT NOT NULL DEFAULT '',
+	at      INTEGER NOT NULL,
+	PRIMARY KEY (chat_id, user_id)
+);
+
+CREATE TABLE admin_log (
+	id        INTEGER PRIMARY KEY AUTOINCREMENT,
+	chat_id   INTEGER NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+	actor_id  INTEGER NOT NULL,
+	action    TEXT NOT NULL,
+	target_id INTEGER NOT NULL DEFAULT 0,
+	data      TEXT NOT NULL DEFAULT '',
+	at        INTEGER NOT NULL
+);
+CREATE INDEX idx_admin_log ON admin_log(chat_id, at);
+
+CREATE TABLE communities (
+	id          INTEGER PRIMARY KEY AUTOINCREMENT,
+	title       TEXT NOT NULL,
+	description TEXT NOT NULL DEFAULT '',
+	owner_id    INTEGER NOT NULL,
+	created_at  INTEGER NOT NULL
+);
+`,
+	// 2.0: sticker packs, a GIF library, close friends for stories, story reactions, mentions,
+	// the archive and highlights.
+	`
+CREATE TABLE sticker_packs (
+	id         INTEGER PRIMARY KEY AUTOINCREMENT,
+	owner_id   INTEGER NOT NULL,
+	title      TEXT NOT NULL,
+	official   INTEGER NOT NULL DEFAULT 0,
+	created_at INTEGER NOT NULL
+);
+CREATE TABLE stickers (
+	id       INTEGER PRIMARY KEY AUTOINCREMENT,
+	pack_id  INTEGER NOT NULL REFERENCES sticker_packs(id) ON DELETE CASCADE,
+	media_id TEXT NOT NULL,
+	emoji    TEXT NOT NULL DEFAULT '',
+	pos      INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_stickers_pack ON stickers(pack_id, pos);
+CREATE TABLE user_sticker_packs (
+	user_id  INTEGER NOT NULL,
+	pack_id  INTEGER NOT NULL REFERENCES sticker_packs(id) ON DELETE CASCADE,
+	added_at INTEGER NOT NULL,
+	PRIMARY KEY (user_id, pack_id)
+);
+CREATE TABLE gifs (
+	id         INTEGER PRIMARY KEY AUTOINCREMENT,
+	media_id   TEXT NOT NULL,
+	owner_id   INTEGER NOT NULL,
+	library    INTEGER NOT NULL DEFAULT 0,
+	tags       TEXT NOT NULL DEFAULT '',
+	created_at INTEGER NOT NULL
+);
+CREATE TABLE saved_gifs (
+	user_id INTEGER NOT NULL,
+	gif_id  INTEGER NOT NULL REFERENCES gifs(id) ON DELETE CASCADE,
+	at      INTEGER NOT NULL,
+	PRIMARY KEY (user_id, gif_id)
+);
+CREATE TABLE close_friends (
+	user_id   INTEGER NOT NULL,
+	friend_id INTEGER NOT NULL,
+	PRIMARY KEY (user_id, friend_id)
+);
+CREATE TABLE highlights (
+	id         INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	title      TEXT NOT NULL,
+	created_at INTEGER NOT NULL
+);
+CREATE TABLE highlight_items (
+	highlight_id INTEGER NOT NULL REFERENCES highlights(id) ON DELETE CASCADE,
+	story_id     INTEGER NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+	pos          INTEGER NOT NULL DEFAULT 0,
+	PRIMARY KEY (highlight_id, story_id)
+);
+ALTER TABLE stories ADD COLUMN close INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE story_views ADD COLUMN reaction TEXT NOT NULL DEFAULT '';
+`,
+	// 2.1: privacy rules and exceptions, two-step verification, passkeys, session lifetime and
+	// self-deletion, protected chats, anti-spam, reports, forwards that link to their author, and
+	// secret chats (only ciphertext, kept until delivered).
+	`
+ALTER TABLE users ADD COLUMN privacy TEXT NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN totp_secret TEXT NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN totp_pending TEXT NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN session_days INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN auto_delete_months INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE privacy_exceptions (
+	user_id  INTEGER NOT NULL,
+	key      TEXT NOT NULL,
+	other_id INTEGER NOT NULL,
+	allow    INTEGER NOT NULL,
+	PRIMARY KEY (user_id, key, other_id)
+);
+CREATE TABLE recovery_codes (
+	user_id   INTEGER NOT NULL,
+	code_hash TEXT NOT NULL,
+	used      INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_recovery_user ON recovery_codes(user_id);
+CREATE TABLE passkeys (
+	id         TEXT PRIMARY KEY,
+	user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	public_key BLOB NOT NULL,
+	alg        INTEGER NOT NULL,
+	sign_count INTEGER NOT NULL DEFAULT 0,
+	name       TEXT NOT NULL DEFAULT '',
+	created_at INTEGER NOT NULL,
+	last_used  INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_passkeys_user ON passkeys(user_id);
+CREATE TABLE reports (
+	id          INTEGER PRIMARY KEY AUTOINCREMENT,
+	reporter    INTEGER NOT NULL,
+	target_type TEXT NOT NULL,
+	target_id   INTEGER NOT NULL,
+	reason      TEXT NOT NULL,
+	note        TEXT NOT NULL DEFAULT '',
+	status      TEXT NOT NULL DEFAULT 'open',
+	created_at  INTEGER NOT NULL,
+	response    TEXT NOT NULL DEFAULT '',
+	action      TEXT NOT NULL DEFAULT '',
+	resolved_by INTEGER NOT NULL DEFAULT 0,
+	resolved_at INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_reports_status ON reports(status, id);
+ALTER TABLE chats ADD COLUMN protected INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE chats ADD COLUMN antispam TEXT NOT NULL DEFAULT '';
+ALTER TABLE chat_members ADD COLUMN verified INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE messages ADD COLUMN fwd_user INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE secret_chats (
+	id         INTEGER PRIMARY KEY AUTOINCREMENT,
+	a_user     INTEGER NOT NULL,
+	a_session  INTEGER NOT NULL,
+	a_key      TEXT NOT NULL,
+	b_user     INTEGER NOT NULL,
+	b_session  INTEGER NOT NULL DEFAULT 0,
+	b_key      TEXT NOT NULL DEFAULT '',
+	state      TEXT NOT NULL DEFAULT 'pending',
+	created_at INTEGER NOT NULL,
+	closed_at  INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_secret_a ON secret_chats(a_user);
+CREATE INDEX idx_secret_b ON secret_chats(b_user);
+CREATE TABLE secret_messages (
+	id         INTEGER PRIMARY KEY AUTOINCREMENT,
+	chat_id    INTEGER NOT NULL REFERENCES secret_chats(id) ON DELETE CASCADE,
+	to_session INTEGER NOT NULL,
+	body       TEXT NOT NULL,
+	created_at INTEGER NOT NULL
+);
+CREATE INDEX idx_secret_inbox ON secret_messages(chat_id, to_session);
+`,
 }
 
 func openDB(dataDir string) (*sql.DB, error) {

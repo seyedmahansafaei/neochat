@@ -132,6 +132,12 @@ func TestStoriesAudienceViewsLikesAndReplies(t *testing.T) {
 	s.expireStories()
 	var n int
 	s.db.QueryRow(`SELECT COUNT(*) FROM stories`).Scan(&n)
+	if n == 0 {
+		t.Fatal("an expired story left the author's archive at once")
+	}
+	s.db.Exec(`UPDATE stories SET expires_at=?`, nowMs()-storyArchive.Milliseconds()-1)
+	s.expireStories()
+	s.db.QueryRow(`SELECT COUNT(*) FROM stories`).Scan(&n)
 	if n != 0 {
 		t.Fatal("expired stories were not removed")
 	}

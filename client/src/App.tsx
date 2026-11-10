@@ -1,9 +1,9 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { get, getToken, mediaUrl, setToken, setUnauthorizedHandler } from "./api";
 import { AppShell } from "./app/AppShell";
-import { useAppearance } from "./appearance";
+import { isNightNow, useAppearance } from "./appearance";
 import { LockScreen } from "./app/LockScreen";
-import { useMedia } from "./app/hooks";
+import { useMedia, useTick } from "./app/hooks";
 import { AuthScreen, SetupScreen } from "./auth/AuthScreens";
 import { ActionSheet } from "./components/sheet";
 import { Toasts } from "./components/ui";
@@ -21,8 +21,21 @@ function useDocumentTheme() {
   const lang = useApp((s) => s.lang);
   const theme = useApp((s) => s.theme);
   const userAccent = useAppearance((s) => s.accent);
+  const night = useAppearance((s) => s.night);
+  const nightFrom = useAppearance((s) => s.nightFrom);
+  const nightTo = useAppearance((s) => s.nightTo);
   const prefersLight = useMedia("(prefers-color-scheme: light)");
-  const resolved = theme === "auto" ? (prefersLight ? "light" : "dark") : theme || "light";
+  useTick(night ? 60_000 : 0); // the scheduled night starts and ends by the clock
+  const resolved =
+    theme === "auto"
+      ? night
+        ? isNightNow({ nightFrom, nightTo })
+          ? "dark"
+          : "light"
+        : prefersLight
+          ? "light"
+          : "dark"
+      : theme || "light";
   useEffect(() => {
     const root = document.documentElement;
     root.lang = lang || "fa";

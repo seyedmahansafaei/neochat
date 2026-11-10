@@ -26,6 +26,10 @@ type User struct {
 	LastSeenHidden bool   `json:"lastSeenHidden,omitempty"`
 	Online         bool   `json:"online"`
 	CreatedAt      int64  `json:"createdAt"`
+	// Blocked: the viewer has blocked this person.
+	Blocked bool `json:"blocked,omitempty"`
+	// Official: the server's own account, which sends login alerts and report answers.
+	Official bool `json:"official,omitempty"`
 }
 
 const userCols = `u.id, u.username, u.display_name, u.bio, u.avatar, u.is_admin, u.banned, u.deleted, u.hide_last_seen, u.last_seen, u.created_at`
@@ -54,11 +58,20 @@ func (s *Server) userByID(id int64) (*User, error) {
 func (s *Server) public(u *User, viewerID int64) *User {
 	c := *u
 	c.Online = s.hub.online(u.ID)
+	c.Official = u.Username == "system"
 	if u.ID != viewerID {
 		c.IsAdmin, c.Banned, c.HideLastSeen = false, false, false
-		if u.HideLastSeen {
+		if !s.allows(u.ID, viewerID, "lastSeen") {
 			c.LastSeen, c.LastSeenHidden = 0, true
 			// "online" itself stays visible, like Telegram's "last seen recently".
+		}
+		if !s.allows(u.ID, viewerID, "photo") {
+			c.Avatar = ""
+		}
+		c.Blocked = viewerID > 0 && s.blocked(viewerID, u.ID)
+		// Someone who blocked the viewer shows no photo and no last seen to them.
+		if viewerID > 0 && s.blocked(u.ID, viewerID) {
+			c.Avatar, c.Online, c.LastSeen, c.LastSeenHidden = "", false, 0, true
 		}
 	}
 	return &c
@@ -106,6 +119,8 @@ type authReq struct {
 	Password    string `json:"password"`
 	Invite      string `json:"invite"`
 	AppName     string `json:"appName"`
+	// Code: the authenticator app's code (or a recovery code) when two-step verification is on.
+	Code string `json:"code"`
 }
 
 func (s *Server) createUser(req authReq, admin bool) (*User, error) {
@@ -245,8 +260,15 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) error {
 	if u.Banned {
 		return errf(403, "banned", "this account has been suspended")
 	}
+	if err := s.secondFactor(u.ID, req.Code); err != nil {
+		return err
+	}
 	s.limiter.reset(key)
-	return s.newSession(w, r, u)
+	if err := s.newSession(w, r, u); err != nil {
+		return err
+	}
+	s.loginAlert(u, r, "password")
+	return nil
 }
 
 type ctxKey int
@@ -278,6 +300,12 @@ func (s *Server) authenticate(token string) (*User, int64, error) {
 		return nil, 0, err
 	}
 	maxIdle := time.Duration(s.cfg().SessionDays) * 24 * time.Hour
+	// A person may ask for shorter sign-ins than the server's.
+	var own int
+	s.db.QueryRow(`SELECT session_days FROM users WHERE id=?`, uid).Scan(&own)
+	if d := time.Duration(own) * 24 * time.Hour; own > 0 && d < maxIdle {
+		maxIdle = d
+	}
 	if time.Since(time.UnixMilli(lastUsed)) > maxIdle {
 		s.db.Exec(`DELETE FROM sessions WHERE id=?`, sid)
 		return nil, 0, errUnauthorized

@@ -28,7 +28,14 @@ export function RoomPreviewModal({
     }
     setBusy(true);
     try {
-      const c = await post<Chat>(invite ? `/api/invite/${invite}` : `/api/chats/${room.id}/join`);
+      const c = await post<Chat & { requested?: boolean }>(
+        invite ? `/api/invite/${invite}` : `/api/chats/${room.id}/join`,
+      );
+      // A link that needs an admin's approval: the request waits, nothing opens yet.
+      if (c.requested) {
+        useApp.getState().toast(t("explore.requested"));
+        return onClose();
+      }
       useApp.getState().upsertChat(c);
       useApp.getState().openChat(c.id);
       onClose();
@@ -49,6 +56,8 @@ export function RoomPreviewModal({
             <span className="spinner" />
           ) : room.isMember ? (
             t("explore.open")
+          ) : room.approval ? (
+            t("explore.requestJoin")
           ) : (
             t("explore.join")
           )}

@@ -101,9 +101,51 @@ func (s *Server) handleShared(w http.ResponseWriter, r *http.Request, u *User) e
 		writeJSON(w, 200, map[string]any{"items": msgs})
 		return nil
 
+	// The profile's tabs: plain files, voice messages and music, each on its own.
+	case "files", "voice", "music":
+		kind := map[string]string{"files": "file", "voice": "voice", "music": "audio"}[typ]
+		msgs, err := s.sharedMessages(id, `m.media_id<>'' AND COALESCE(md.removed,0)=0 AND m.once=0 AND m.kind='`+kind+`'`)
+		if err != nil {
+			return err
+		}
+		writeJSON(w, 200, map[string]any{"items": msgs})
+		return nil
+
 	default:
 		return errf(400, "bad_request", "unknown type")
 	}
+}
+
+// handleCommonGroups lists the groups the user shares with another person (their profile's
+// "Groups in common" tab), newest activity first.
+func (s *Server) handleCommonGroups(w http.ResponseWriter, r *http.Request, u *User) error {
+	other, err := pathID(r, "id")
+	if err != nil {
+		return err
+	}
+	rows, err := s.db.Query(`SELECT c.id, c.title, c.avatar, (SELECT COUNT(*) FROM chat_members x WHERE x.chat_id=c.id)
+FROM chats c JOIN chat_members a ON a.chat_id=c.id AND a.user_id=? JOIN chat_members b ON b.chat_id=c.id AND b.user_id=?
+WHERE c.type='group' ORDER BY c.last_msg_at DESC LIMIT 100`, u.ID, other)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	type group struct {
+		ID      int64  `json:"id"`
+		Title   string `json:"title"`
+		Avatar  string `json:"avatar"`
+		Members int    `json:"memberCount"`
+	}
+	out := []group{}
+	for rows.Next() {
+		var g group
+		if err := rows.Scan(&g.ID, &g.Title, &g.Avatar, &g.Members); err != nil {
+			return err
+		}
+		out = append(out, g)
+	}
+	writeJSON(w, 200, out)
+	return rows.Err()
 }
 
 func (s *Server) sharedMessages(chatID int64, where string) ([]*Message, error) {

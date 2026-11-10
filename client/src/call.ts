@@ -780,6 +780,7 @@ onEvent("call_failed", (d) => {
         rate_limited: "err.rate_limited",
         invalid: "call.invalid",
         busy_self: "call.busySelf",
+        privacy: "call.privacy",
       } as const
     )[d.reason as "busy"] || "call.failed";
   useApp.getState().toast(t(key), "error");

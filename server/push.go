@@ -241,6 +241,8 @@ type pushPayload struct {
 	Tag    string `json:"tag"`
 	// Ring marks an incoming call: the notification stays up and vibrates like a ringtone.
 	Ring bool `json:"ring,omitempty"`
+	// Silent: shown without sound or vibration (the sender chose "send without sound").
+	Silent bool `json:"silent,omitempty"`
 }
 
 var mediaLabels = map[string][2]string{ // kind -> {en, fa}
@@ -309,7 +311,7 @@ func pushText(m *Message, chatType, chatTitle, lang string) (p pushPayload, ok b
 	case "channel":
 		title = chatTitle
 	}
-	return pushPayload{Title: title, Body: body, ChatID: m.ChatID, Tag: fmt.Sprintf("chat-%d", m.ChatID)}, true
+	return pushPayload{Title: title, Body: body, ChatID: m.ChatID, Tag: fmt.Sprintf("chat-%d", m.ChatID), Silent: m.Silent}, true
 }
 
 type pushSub struct {
@@ -386,6 +388,10 @@ SELECT p.id, p.endpoint, p.p256dh, p.auth, p.lang, p.user_id, p.session_id FROM 
 JOIN chat_members cm ON cm.user_id=p.user_id AND cm.chat_id=?
 JOIN users u ON u.id=p.user_id
 WHERE cm.muted=0 AND p.user_id<>? AND u.banned=0 AND u.deleted=0`, m.ChatID, m.SenderID)
+	// Members who muted the group still hear about a message that names them or answers them.
+	if chatType == "group" {
+		subs = append(subs, s.mentionedMutedSubs(m)...)
+	}
 	// A device that has this chat on screen sees the message arrive; it gets no banner for it.
 	// (Skipping here rather than in the service worker: Safari drops subscriptions whose pushes
 	// show nothing.)
@@ -396,6 +402,55 @@ WHERE cm.muted=0 AND p.user_id<>? AND u.banned=0 AND u.deleted=0`, m.ChatID, m.S
 		}
 	}
 	s.deliver(shown, func(lang string) (pushPayload, bool) { return pushText(m, chatType, chatTitle, lang) })
+}
+
+// mentionedMutedSubs returns the devices of members who muted this group but are @named in m or
+// receive an answer to their message.
+func (s *Server) mentionedMutedSubs(m *Message) []pushSub {
+	rows, err := s.db.Query(`SELECT cm.user_id, u.username FROM chat_members cm JOIN users u ON u.id=cm.user_id
+WHERE cm.chat_id=? AND cm.muted=1 AND cm.user_id<>? AND u.banned=0 AND u.deleted=0`, m.ChatID, m.SenderID)
+	if err != nil {
+		return nil
+	}
+	var replyTo int64
+	if m.ReplyTo > 0 {
+		s.db.QueryRow(`SELECT sender_id FROM messages WHERE id=?`, m.ReplyTo).Scan(&replyTo)
+	}
+	text := strings.ToLower(m.Text)
+	var ids []string
+	for rows.Next() {
+		var uid int64
+		var name string
+		if rows.Scan(&uid, &name) != nil {
+			continue
+		}
+		tag := "@" + strings.ToLower(name)
+		named := false
+		for i := strings.Index(text, tag); i >= 0; {
+			end := i + len(tag)
+			if end == len(text) || !isNameByte(text[end]) {
+				named = true
+				break
+			}
+			next := strings.Index(text[end:], tag)
+			if next < 0 {
+				break
+			}
+			i = end + next
+		}
+		if named || uid == replyTo {
+			ids = append(ids, itoa(uid))
+		}
+	}
+	rows.Close()
+	if len(ids) == 0 {
+		return nil
+	}
+	return s.pushSubs(`SELECT id, endpoint, p256dh, auth, lang, user_id, session_id FROM push_subscriptions WHERE user_id IN (` + strings.Join(ids, ",") + `)`)
+}
+
+func isNameByte(c byte) bool {
+	return c == '_' || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')
 }
 
 // pushCall rings the callee's devices; calls ring even in a muted chat, like a phone.
@@ -472,4 +527,28 @@ func (s *Server) handlePushUnsubscribe(w http.ResponseWriter, r *http.Request, u
 	}
 	writeJSON(w, 200, map[string]bool{"ok": true})
 	return nil
+}
+
+// pushService notifies all of a person's devices of a note from the server (a new sign-in).
+func (s *Server) pushService(uid int64, en, fa string) {
+	subs := s.pushSubs(`SELECT id, endpoint, p256dh, auth, lang, user_id, session_id FROM push_subscriptions WHERE user_id=?`, uid)
+	s.deliver(subs, func(lang string) (pushPayload, bool) {
+		body := en
+		if lang == "fa" {
+			body = fa
+		}
+		return pushPayload{Title: s.cfg().AppName, Body: body, Tag: "service"}, true
+	})
+}
+
+// sendSecretPush wakes only the device of a secret chat, without saying anything it contains.
+func (s *Server) sendSecretPush(uid, session int64) {
+	subs := s.pushSubs(`SELECT id, endpoint, p256dh, auth, lang, user_id, session_id FROM push_subscriptions WHERE user_id=? AND session_id=?`, uid, session)
+	go s.deliver(subs, func(lang string) (pushPayload, bool) {
+		body := "New secret message"
+		if lang == "fa" {
+			body = "پیام محرمانه‌ی تازه"
+		}
+		return pushPayload{Title: "🔒 " + s.cfg().AppName, Body: body, Tag: "secret"}, true
+	})
 }

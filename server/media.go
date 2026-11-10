@@ -139,7 +139,7 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request, u *User) e
 // fit the user's quota before any of it is written.
 func (s *Server) storeUpload(part *multipart.Part, uid int64, requested string, estimate int64) (*Media, error) {
 	// Profile, room and brand pictures are kept out of quotas and expiry.
-	keep := requested == "avatar"
+	keep := requested == "avatar" || requested == "sticker" || requested == "gif"
 	if !keep {
 		if err := s.checkQuota(uid, max(0, estimate-4096)); err != nil {
 			return nil, err
@@ -198,8 +198,14 @@ func (s *Server) storeUpload(part *multipart.Part, uid int64, requested string, 
 	if size == 0 {
 		return nil, errf(400, "bad_request", "file is empty")
 	}
-	if keep && kind != "image" {
+	if requested == "avatar" && kind != "image" {
 		return nil, errf(400, "bad_request", "profile and room pictures must be images")
+	}
+	if requested == "sticker" && ((kind != "image" && kind != "video") || size > stickerMaxBytes) {
+		return nil, errf(400, "bad_request", "a sticker is a picture or a short video of at most 1 MB")
+	}
+	if requested == "gif" && ((mimeType != "image/gif" && kind != "video") || size > gifMaxBytes) {
+		return nil, errf(400, "bad_request", "a GIF is an animated picture or a short video of at most 10 MB")
 	}
 	created := nowMs()
 	m := &Media{ID: id, OwnerID: uid, Kind: kind, Mime: mimeType, Name: name, Size: size, Keep: keep}

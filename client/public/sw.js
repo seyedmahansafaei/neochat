@@ -295,6 +295,7 @@ self.addEventListener("push", (e) => {
         data: { chatId: d.chatId },
         // An incoming call stays on screen and buzzes like a ringtone until it is handled.
         requireInteraction: !!d.ring,
+        silent: !!d.silent,
         vibrate: d.ring ? [400, 200, 400, 200, 400, 200, 400] : undefined,
       });
     })(),

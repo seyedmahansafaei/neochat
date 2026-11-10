@@ -61,6 +61,8 @@ func (s *Server) repairSidewaysThumbs() {
 func (s *Server) housekeeping() {
 	st := s.cfg()
 	now := time.Now()
+	s.autoDeleteAccounts()
+	s.expireSecrets()
 
 	if st.MessageRetentionDays > 0 {
 		cutoff := now.AddDate(0, 0, -st.MessageRetentionDays).UnixMilli()
@@ -88,6 +90,13 @@ func (s *Server) housekeeping() {
 	rows, err := s.db.Query(`SELECT id FROM media WHERE created_at<? AND id NOT IN (
 		SELECT media_id FROM messages WHERE media_id<>''
 		UNION SELECT media_id FROM stories
+		UNION SELECT media_id FROM stickers
+		UNION SELECT media_id FROM gifs
+		UNION SELECT json_extract(extra, '$.cover') FROM messages WHERE kind='video' AND extra LIKE '%"cover"%'
+		UNION SELECT media_id FROM scheduled WHERE media_id<>''
+		UNION SELECT json_extract(preview, '$.image') FROM messages WHERE preview LIKE '%"image"%'
+		UNION SELECT json_extract(data, '$.image') FROM link_previews WHERE data LIKE '%"image"%'
+		UNION SELECT json_extract(wallpaper, '$.media') FROM chat_members WHERE wallpaper LIKE '%"media"%'
 		UNION SELECT avatar FROM users WHERE avatar<>''
 		UNION SELECT avatar FROM chats WHERE avatar<>''
 		UNION SELECT image FROM ads WHERE image<>'') AND id NOT IN (?, ?)`, grace, st.LogoMedia, st.BackgroundMedia)
@@ -110,6 +119,9 @@ func (s *Server) housekeeping() {
 	}
 
 	s.pruneEvents()
+	// "Seen by" looks back a month; link cards are fetched again after a month.
+	s.db.Exec(`DELETE FROM read_log WHERE at<?`, now.AddDate(0, 0, -30).UnixMilli())
+	s.db.Exec(`DELETE FROM link_previews WHERE fetched_at<?`, now.AddDate(0, 0, -30).UnixMilli())
 
 	idle := now.AddDate(0, 0, -st.SessionDays).UnixMilli()
 	s.db.Exec(`DELETE FROM sessions WHERE last_used<?`, idle)

@@ -8,6 +8,9 @@ import { useT } from "../i18n";
 import { useApp } from "../store";
 import type { Chat, Message } from "../types";
 import { MediaViewer } from "./MediaViewer";
+import { Avatar } from "../components/ui";
+import { live as liveStories, openStories, useStories } from "../stories";
+import { HighlightsRow } from "./StoryExtras";
 
 // Same hues as the avatar tiles, so a profile without a photo still feels like that person.
 const hues = [168, 232, 44, 186, 8, 268, 140, 206];
@@ -103,7 +106,14 @@ export function ProfileHero({
   );
 }
 
-type Tab = "media" | "files" | "links";
+type Tab = "media" | "files" | "links" | "voice" | "music" | "groups" | "stories";
+
+interface CommonGroup {
+  id: number;
+  title: string;
+  avatar: string;
+  memberCount: number;
+}
 
 /** Media / Files / Links of the chat, from the server's shared index (the whole history). */
 export function ProfileMedia({ chat }: { chat: Chat }) {
@@ -113,12 +123,29 @@ export function ProfileMedia({ chat }: { chat: Chat }) {
   const [items, setItems] = useState<Message[] | null>(null);
   const [links, setLinks] = useState<{ messageId: number; url: string; createdAt: number }[]>([]);
   const [viewer, setViewer] = useState<Message | null>(null);
+  const [groups, setGroups] = useState<CommonGroup[]>([]);
+  const person = chat.type === "direct" && !chat.saved ? chat.peer : undefined;
+  const stories = liveStories(useStories((s) => s.groups.find((g) => g.user.id === person?.id)));
 
   useEffect(() => {
     let live = true;
     setItems(null);
     const load = async () => {
       try {
+        if (tab === "stories") return setItems([]);
+        if (tab === "groups") {
+          const r = person ? await get<CommonGroup[]>(`/api/users/${person.id}/common`) : [];
+          if (live) {
+            setGroups(r);
+            setItems([]);
+          }
+          return;
+        }
+        if (tab === "voice" || tab === "music" || tab === "files") {
+          const r = await get<{ items?: Message[] }>(`/api/chats/${chat.id}/shared?type=${tab}`);
+          if (live) setItems(r.items || []);
+          return;
+        }
         if (tab === "links") {
           const r = await get<{ links: typeof links }>(`/api/chats/${chat.id}/shared?type=links`);
           if (live) {
@@ -127,7 +154,7 @@ export function ProfileMedia({ chat }: { chat: Chat }) {
           }
           return;
         }
-        const kinds = tab === "media" ? ["photos", "movies"] : ["documents", "other"];
+        const kinds = ["photos", "movies"];
         const parts = await Promise.all(
           kinds.map((k) =>
             get<{ items?: Message[] }>(`/api/chats/${chat.id}/shared?type=${k}`).then(
@@ -144,17 +171,34 @@ export function ProfileMedia({ chat }: { chat: Chat }) {
     return () => {
       live = false;
     };
-  }, [chat.id, tab]);
+  }, [chat.id, tab, person?.id]);
 
   const tabs: { id: Tab; icon: string; label: string }[] = [
+    ...(person && stories.length
+      ? [{ id: "stories" as Tab, icon: "camera", label: t("profile.stories") }]
+      : []),
     { id: "media", icon: "image", label: t("profile.media") },
     { id: "files", icon: "file", label: t("profile.files") },
+    { id: "voice", icon: "mic", label: t("profile.voice") },
+    { id: "music", icon: "speaker", label: t("profile.music") },
     { id: "links", icon: "link", label: t("profile.links") },
+    ...(person ? [{ id: "groups" as Tab, icon: "group", label: t("profile.groups") }] : []),
   ];
-  const empty = items !== null && (tab === "links" ? links.length === 0 : items.length === 0);
+  const empty =
+    items !== null &&
+    (tab === "links"
+      ? links.length === 0
+      : tab === "groups"
+        ? groups.length === 0
+        : tab === "stories"
+          ? stories.length === 0
+          : items.length === 0);
+  const jump = (m: Message) =>
+    useApp.setState({ infoOpen: false, jumpTo: { chatId: chat.id, messageId: m.id } });
 
   return (
     <div className="pf-media">
+      {person && <HighlightsRow user={person} />}
       <div className="pf-tabs" role="tablist">
         {tabs.map((x) => (
           <button key={x.id} role="tab" aria-selected={tab === x.id} onClick={() => setTab(x.id)}>
@@ -192,15 +236,49 @@ export function ProfileMedia({ chat }: { chat: Chat }) {
           ))}
         </div>
       )}
-      {tab === "files" &&
-        items?.map((m) => (
+      {tab === "stories" && stories.length > 0 && (
+        <div className="pf-grid pf-stories">
+          {stories.map((st) => (
+            <button key={st.id} onClick={() => openStories(st.userId, st.id)}>
+              {st.media.kind === "video" ? (
+                <>
+                  <video
+                    src={mediaUrl(st.media.id) + "#t=0.1"}
+                    muted
+                    playsInline
+                    preload="metadata"
+                  />
+                  <span className="pf-play">
+                    <Icon name="play" size={14} filled />
+                  </span>
+                </>
+              ) : (
+                <img src={mediaUrl(st.media.id, !!st.media.hasThumb)} alt="" loading="lazy" />
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+      {tab === "groups" &&
+        groups.map((g) => (
           <button
-            key={m.id}
+            key={g.id}
             className="pf-row"
-            onClick={() =>
-              useApp.setState({ infoOpen: false, jumpTo: { chatId: chat.id, messageId: m.id } })
-            }
+            onClick={() => {
+              useApp.setState({ infoOpen: false });
+              useApp.getState().openChat(g.id);
+            }}
           >
+            <Avatar id={g.id} name={g.title} media={g.avatar} size={42} />
+            <span className="grow">
+              <b>{g.title}</b>
+              <span>{t("presence.members", { n: g.memberCount })}</span>
+            </span>
+          </button>
+        ))}
+      {(tab === "files" || tab === "voice" || tab === "music") &&
+        items?.map((m) => (
+          <button key={m.id} className="pf-row" onClick={() => jump(m)}>
             <span className="pf-row-ic">
               <Icon
                 name={m.kind === "voice" || m.kind === "audio" ? "mic" : "file"}
@@ -209,7 +287,11 @@ export function ProfileMedia({ chat }: { chat: Chat }) {
               />
             </span>
             <span className="grow">
-              <b className="ltr">{m.media?.name || t("chat.file")}</b>
+              <b className="ltr">
+                {tab === "voice"
+                  ? m.sender.displayName
+                  : m.media?.name || t(tab === "music" ? "profile.music" : "chat.file")}
+              </b>
               <span>
                 {fileSize(m.media?.size || 0, lang)} · {listStamp(m.createdAt, lang)}
               </span>

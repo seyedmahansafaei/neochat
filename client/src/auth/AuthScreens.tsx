@@ -5,6 +5,7 @@ import { BrandLogo } from "../components/ui";
 import { errorText, useT } from "../i18n";
 import { useApp } from "../store";
 import type { User } from "../types";
+import { cancelled, passkeysSupported, signInWithPasskey } from "../webauthn";
 
 export function LangSwitch() {
   const lang = useApp((s) => s.lang);
@@ -36,8 +37,23 @@ export function AuthScreen() {
   });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  /** Two-step verification: the password was right, now the authenticator's code. */
+  const [needCode, setNeedCode] = useState(false);
+  const [code, setCode] = useState("");
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm({ ...form, [k]: e.target.value });
+
+  const passkey = async () => {
+    setError("");
+    setBusy(true);
+    try {
+      finish(await signInWithPasskey());
+    } catch (err) {
+      if (!cancelled(err)) setError(errorText(lang, err));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -53,10 +69,16 @@ export function AuthScreen() {
           displayName: form.displayName,
           password: form.password,
           invite: form.invite,
+          code: needCode ? code.trim() : undefined,
         },
       );
       finish(res);
     } catch (err) {
+      const c = (err as { code?: string }).code;
+      if (c === "2fa_required") {
+        setNeedCode(true);
+        return;
+      }
       setError(errorText(lang, err));
     } finally {
       setBusy(false);
@@ -156,6 +178,23 @@ export function AuthScreen() {
                 />
               </div>
             )}
+            {needCode && mode === "login" && (
+              <div className="field">
+                <label htmlFor="c">{t("auth.code")}</label>
+                <input
+                  id="c"
+                  className="input ltr"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  inputMode="text"
+                  autoComplete="one-time-code"
+                  autoFocus
+                  required
+                  dir="ltr"
+                />
+                <span className="hint">{t("auth.codeHint")}</span>
+              </div>
+            )}
             <button className="btn btn-primary btn-block" disabled={busy} style={{ marginTop: 6 }}>
               {busy ? (
                 <span className="spinner" />
@@ -166,6 +205,17 @@ export function AuthScreen() {
               )}
             </button>
           </>
+        )}
+        {mode === "login" && passkeysSupported() && (
+          <button
+            type="button"
+            className="btn btn-block passkey-btn"
+            onClick={passkey}
+            disabled={busy}
+          >
+            <Icon name="lock" size={16} />
+            {t("auth.passkey")}
+          </button>
         )}
         {(canRegister || mode === "register") && (
           <div className="auth-switch">

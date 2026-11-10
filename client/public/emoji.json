@@ -1,0 +1,5082 @@
+[
+  ["😀", 0, "face grin grinning face", "خنده صورت با لبخند لبخند نیش باز"],
+  [
+    "😃",
+    0,
+    "face grinning face with big eyes mouth open smile",
+    "صورت خندان باز خنده دهان صورت لبخند"
+  ],
+  [
+    "😄",
+    0,
+    "eye face grinning face with smiling eyes mouth open smile",
+    "خندان باز چشم خنده دهان صورتک با پوزخند و چشمان خندان لبخند"
+  ],
+  [
+    "😁",
+    0,
+    "beaming face with smiling eyes eye face grin smile",
+    "خندهٔ دندانی تبسم چشم صورت صورت شاد با چشمان خندان نیشخند"
+  ],
+  [
+    "😆",
+    0,
+    "face grinning squinting face laugh mouth satisfied smile",
+    "قاه‌قاه خوشحالی دهان صورت لبخند"
+  ],
+  [
+    "😅",
+    0,
+    "cold face grinning face with sweat open smile sweat",
+    "صورت خندان و عرق‌کرده باز خنده و عرق خوشحالی صورت عرق لبخند"
+  ],
+  [
+    "🤣",
+    0,
+    "face floor laugh rofl rolling rolling on the floor laughing rotfl",
+    "از خنده غش کردن از خنده صورت غش قهقهه مردم"
+  ],
+  ["😂", 0, "face face with tears of joy joy laugh tear", "روده‌بر اشک خنده بلند خوشحالی صورت"],
+  ["🙂", 0, "face slightly smiling face smile", "لبخند ملایم صورت لبخند"],
+  ["🙃", 0, "face upside-down upside-down face", "صورت وارونه صورت لبخند معکوس وارونه"],
+  [
+    "🫠",
+    0,
+    "disappear dissolve liquid melt melting face",
+    "چهره درحال ذوب شدن حل شدن ذوب شدن مایع ناپدید شدن"
+  ],
+  ["😉", 0, "face wink winking face", "چشمک صورت"],
+  [
+    "😊",
+    0,
+    "blush eye face smile smiling face with smiling eyes",
+    "لبخند خجالتی چشم خجالت سرخ شدن صورت لبخند"
+  ],
+  [
+    "😇",
+    0,
+    "angel face fantasy halo innocent smiling face with halo",
+    "هاله‌دار صورت فانتزی فرشته لبخند معصوم هاله"
+  ],
+  [
+    "🥰",
+    0,
+    "adore crush hearts in love smiling face with hearts",
+    "صورت خندان و عاشق خاطرخواه شیفته صورت خندان با قلب عاشق قلب"
+  ],
+  [
+    "😍",
+    0,
+    "eye face love smile smiling face with heart-eyes",
+    "چشم‌های عاشق چشم صورت عاشق عشق قلب لبخند"
+  ],
+  [
+    "🤩",
+    0,
+    "eyes face grinning star star-struck",
+    "فوق‌العاده جذاب چشمان خندان ستاره صورت هیجان‌انگیز"
+  ],
+  ["😘", 0, "face face blowing a kiss kiss", "بوسه فرستادن بوسه بوسیدن صورت قلب"],
+  ["😗", 0, "face kiss kissing face", "بوسیدن بوسه صورت"],
+  ["☺️", 0, "face outlined relaxed smile smiling face", "لبخند آرام بسته چشم صورت"],
+  [
+    "😚",
+    0,
+    "closed eye face kiss kissing face with closed eyes",
+    "بوسهٔ خجالتی بسته بوسه بوسیدن چشم صورت"
+  ],
+  [
+    "😙",
+    0,
+    "eye face kiss kissing face with smiling eyes smile",
+    "بوسیدن با چشمان خندان بوسه بوسیدن چشم صورت لبخند"
+  ],
+  [
+    "🥲",
+    0,
+    "grateful proud relieved smiling smiling face with tear tear touched",
+    "چهرهٔ خندان با اشک آسوده‌خاطر اشک خرسند خندان سربلند مسرور"
+  ],
+  [
+    "😋",
+    0,
+    "delicious face face savoring food savouring smile yum",
+    "صورت درحال لیسیدن لب به‌به خوشمزه صورت لبخند لذیذ"
+  ],
+  [
+    "😛",
+    0,
+    "face face with tongue tongue",
+    "صورت با زبان بیرون‌آمده زبان زبان بیرون آمده زبانک صورت"
+  ],
+  [
+    "😜",
+    0,
+    "eye face joke tongue wink winking face with tongue",
+    "صورت با چشمک و زبان بیرون آمده چشمک زدن زبان زبانک انداختن و چشمک زدن شوخی صورتک"
+  ],
+  ["🤪", 0, "eye goofy large small zany face", "صورتک لوده احمق بزرگ بی‌عقل چشم دیوانه کوچک"],
+  [
+    "😝",
+    0,
+    "eye face horrible squinting face with tongue taste tongue",
+    "زبونک با چشم بسته چشم بسته زبان صورت فجیع"
+  ],
+  ["🤑", 0, "face money money-mouth face mouth", "صورت پول‌دوست پول دهان صورت"],
+  [
+    "🤗",
+    0,
+    "face hug hugging open hands smiling face smiling face with open hands",
+    "بغل کردن آغوش در آغوش گرفتن صورت لبخند"
+  ],
+  [
+    "🤭",
+    0,
+    "face with hand over mouth whoops",
+    "صورتک با دست روی دهان آخ اوه ای وای دست روی دهان وا"
+  ],
+  [
+    "🫢",
+    0,
+    "amazement awe disbelief embarrass face with open eyes and hand over mouth scared surprise",
+    "چهره با چشمان باز و دست روی دهان ترس حیرت خجالت شگفتی غافلگیری ناباوری"
+  ],
+  [
+    "🫣",
+    0,
+    "captivated face with peeking eye peep stare",
+    "چهره با نگاه دزدکی خیره شدن شیفته نگاه دزدکی"
+  ],
+  ["🤫", 0, "quiet shush shushing face", "هیس بی‌صدا ساکت"],
+  ["🤔", 0, "face thinking thinking face", "درحال تفکر تفکر صورت فکر کردن متفکر"],
+  [
+    "🫡",
+    0,
+    "ok salute saluting face sunny troops yes",
+    "چهره سلام‌کنان آفتابی افراد اوکی بله سلام سلام نظامی"
+  ],
+  ["🤐", 0, "face mouth zip zipper zipper-mouth face", "دهان چفت دهان زیپ صورت قابل اعتماد قفل"],
+  ["🤨", 0, "distrust face with raised eyebrow skeptic", "صورت با ابروی بالاداده سوءظن شک شکاک"],
+  ["😐️", 0, "deadpan face meh neutral neutral face", "خنثی بی‌روح بی‌طرف صورت"],
+  [
+    "😑",
+    0,
+    "expressionless expressionless face face inexpressive meh unexpressive",
+    "صورت بی‌حالت بدون احساس بدون حالت بی‌بیان بی‌حالت صورت گنگ"
+  ],
+  [
+    "😶",
+    0,
+    "face face without mouth mouth quiet silent",
+    "صورت بدون لب آرام بی‌صدا دهان ساکت صورت"
+  ],
+  [
+    "🫥",
+    0,
+    "depressed disappear dotted line face hide introvert invisible",
+    "چهره با خط‌چین افسرده برون‌گرا پنهان ناپدید نامرئی"
+  ],
+  [
+    "😶‍🌫️",
+    0,
+    "absentminded face in clouds face in the fog head in clouds",
+    "صورتک میان ابر حواس‌پرت سر در میان ابرها صورتک در مه صورتک میان ابرها"
+  ],
+  ["😏", 0, "face smirk smirking face", "پوزخند تمسخر صورت"],
+  ["😒", 0, "face unamused unamused face unhappy", "کسل بی‌حوصله صورت کسل‌کننده"],
+  [
+    "🙄",
+    0,
+    "eyeroll eyes face face with rolling eyes rolling",
+    "نگاه کلافه چشم صورت کلافه نگاه عاقل اندر سفیه"
+  ],
+  ["😬", 0, "face grimace grimacing face", "دهن‌کجی ادا و اصول شکلک صورت منزجر"],
+  [
+    "😮‍💨",
+    0,
+    "exhale face exhaling gasp groan relief whisper whistle",
+    "صورتک در حال بازدم بازدم سوت زدن فوت کردن نالیدن نجوا کردن نفس زدن"
+  ],
+  ["🤥", 0, "face lie lying face pinocchio", "صورت دروغگو پینوکیو دروغ دروغگو دماغ دراز دماغ‌دراز"],
+  [
+    "🫨",
+    0,
+    "earthquake face shaking shaking face shock vibrate",
+    "چهره لرزان زلزله شوک صورت لرزان مرتعش"
+  ],
+  ["🙂‍↔️", 0, "head shaking horizontally no shake", "تکان دادن افقی سر نه، تکان سر"],
+  ["🙂‍↕️", 0, "head shaking vertically nod yes", "تکان دادن عمودی سر تکان سر، بله"],
+  ["😌", 0, "face relieved relieved face", "آسوده‌خاطر خیال راحت صورت"],
+  ["😔", 0, "dejected face pensive pensive face", "چهره غمگین افسرده اندیشناک غمگین محزون ناامید"],
+  ["😪", 0, "face good night sleep sleepy face", "خواب‌آلود خواب صورت"],
+  ["🤤", 0, "drooling drooling face face", "آب افتادن دهان آب افتادن دهان دهن"],
+  ["😴", 0, "face good night sleep sleeping face zzz", "خوابیده خروپف خواب خوابیدن صورت"],
+  [
+    "😷",
+    0,
+    "cold doctor face face with medical mask mask sick",
+    "صورت با ماسک پزشکی بیمار دکتر سرد سرماخورده ماسک مریض"
+  ],
+  ["🤒", 0, "face face with thermometer ill sick thermometer", "تب‌دار بیمار تب دماسنج صورت مریض"],
+  [
+    "🤕",
+    0,
+    "bandage face face with head-bandage hurt injury",
+    "سر باندپیچی‌شده آسیب باندپیچی حادثه سر صدمه صورت"
+  ],
+  [
+    "🤢",
+    0,
+    "face nauseated nauseated face vomit",
+    "حالت تهوع استفراغ بالا آوردن تهوع حال بد حال به‌هم خوردن صورت سبز"
+  ],
+  [
+    "🤮",
+    0,
+    "face vomiting puke sick vomit",
+    "درحال استفراغ استفراغ بالا آوردن دچار تهوع مریض ناخوش"
+  ],
+  ["🤧", 0, "face gesundheit sneeze sneezing face", "عطسه خیر باشد درحال عطسه صورت عافیت باشد"],
+  [
+    "🥵",
+    0,
+    "feverish heat stroke hot hot face red-faced sweating",
+    "خیلی گرم برافروخته تب‌دار داغ عرق‌کرده قرمزشده گرمازده"
+  ],
+  [
+    "🥶",
+    0,
+    "blue-faced cold cold face freezing frostbite icicles",
+    "خیلی سرد سرد سرمازده قندیل یخ کبودشده یخ‌زده"
+  ],
+  [
+    "🥴",
+    0,
+    "dizzy intoxicated tipsy uneven eyes wavy mouth woozy face",
+    "نشئه چشمان بالا و پایین دهان لرزان شنگول مست منگ"
+  ],
+  ["😵", 0, "crossed-out eyes dead face face with crossed-out eyes knocked out", "گیج صورت"],
+  [
+    "😵‍💫",
+    0,
+    "dizzy face with spiral eyes hypnotized spiral trouble whoa",
+    "صورتک با چشمان چرخشی سرگیجه مارپیچ مشکل هیپنوتیزم وه"
+  ],
+  ["🤯", 0, "exploding head mind blown shocked", "سر منفجرشده شوکه شوکه‌شده متعجب"],
+  [
+    "🤠",
+    0,
+    "cowboy cowboy hat face cowgirl face hat",
+    "کلاه کابوی صورت صورت کلاه‌به‌سر کلاه گاوچران"
+  ],
+  ["🥳", 0, "celebration hat horn party partying face", "جشن و سور بوغ جشن سور کلاه مهمانی"],
+  [
+    "🥸",
+    0,
+    "disguise disguised face face glasses incognito nose",
+    "تغییرقیافه داده بینی تغییرقیافه چهره عینک ناشناس"
+  ],
+  [
+    "😎",
+    0,
+    "bright cool face smiling face with sunglasses sun sunglasses",
+    "باحال خورشید روشن صورت صورت خندان با عینک آفتابی عینک آفتابی"
+  ],
+  ["🤓", 0, "face geek nerd nerd face", "خوره حرفه‌ای صورت عجیب و غریب متفاوت"],
+  ["🧐", 0, "face face with monocle monocle stuffy", "صورت با عینک یک‌چشمی بدگمانی تخیلی سوءظن"],
+  ["😕", 0, "confused confused face face meh", "گیج‌شده صورت گیج مغشوش"],
+  [
+    "🫤",
+    0,
+    "disappointed face with diagonal mouth meh skeptical unsure",
+    "صورت با دهان کج بی‌تفاوت مشکوک ناامید نامطمئن"
+  ],
+  ["😟", 0, "face worried worried face", "چهره نگران آشوب صورت نگران"],
+  ["🙁", 0, "face frown slightly frowning face", "دلخور اخم صورت"],
+  ["☹️", 0, "face frown frowning face", "اخمو اخم صورت"],
+  [
+    "😮",
+    0,
+    "face face with open mouth mouth open sympathy",
+    "دهان باز از تعجب باز تعجب دهان صورت غافلگیری همدردی"
+  ],
+  [
+    "😯",
+    0,
+    "face hushed hushed face stunned surprised",
+    "مات و مبهوت حیرت‌زده صورت غافلگیر مات مبهوت متعجب"
+  ],
+  [
+    "😲",
+    0,
+    "astonished astonished face face shocked totally",
+    "بهت‌زده شوکه‌شده صورت کاملاً مبهوت هاج‌وواج"
+  ],
+  ["😳", 0, "dazed face flushed flushed face", "سرخ‌شده بهت حیرت خجالت"],
+  ["🥺", 0, "begging mercy pleading face puppy eyes", "التماس‌کنان التماس بخشش خواهش دلسوزی"],
+  [
+    "🥹",
+    0,
+    "angry cry face holding back tears proud resist sad",
+    "چهره با چشمان پراشک عصبانی غمگین گریان مغرور مقاومت"
+  ],
+  [
+    "😦",
+    0,
+    "face frown frowning face with open mouth mouth open",
+    "چهره درهم‌کشیده با دهان باز اخم باز باورنکردنی چهره چهره درهم کشیده با دهان باز دهان"
+  ],
+  ["😧", 0, "anguished anguished face face", "دردمند صورت مضطرب نگران"],
+  ["😨", 0, "face fear fearful fearful face scared", "ترسیده ترس ترسناک صورت"],
+  [
+    "😰",
+    0,
+    "anxious face with sweat blue cold face rushed sweat",
+    "عرق ترس آبی باز ترس دهان سرد صورت عرق"
+  ],
+  [
+    "😥",
+    0,
+    "disappointed face relieved sad but relieved face whew",
+    "ناامید اما تسکین‌یافته آخیش صورت غمگین ناامید"
+  ],
+  ["😢", 0, "cry crying face face sad tear", "گریان اشک صورت گریه گریه کردن ناراحت"],
+  [
+    "😭",
+    0,
+    "cry face loudly crying face sad sob tear",
+    "هق‌هق گریه اشک صورت گریه کردن ناراحت هق‌هق"
+  ],
+  [
+    "😱",
+    0,
+    "face face screaming in fear fear munch scared scream",
+    "جیغ ترس ترس ترسناک ترسیده جویدن ناخن از ترس جیغ صورت وحشتناک"
+  ],
+  ["😖", 0, "confounded confounded face face", "سردرگم به‌هم‌ریخته صورت گیج"],
+  ["😣", 0, "face persevere persevering face", "پافشاری اصرار سماجت صورت"],
+  ["😞", 0, "disappointed disappointed face face", "ناامید صورت غمگین ناراحت"],
+  ["😓", 0, "cold downcast face with sweat face sweat", "عرق سرد سرد سرما صورت عرق"],
+  ["😩", 0, "face tired weary weary face", "ازپاافتاده بی‌حوصله خسته صورت کسل‌کننده"],
+  ["😫", 0, "face tired tired face", "صورت خسته خستگی خسته صورت"],
+  ["🥱", 0, "bored tired yawn yawning face", "صورت خمیازه‌کش خسته خمیازه کسل"],
+  [
+    "😤",
+    0,
+    "face face with steam from nose triumph won",
+    "ژست برندگی با دلخوری برنده پیروزی صورت غرور فتح"
+  ],
+  [
+    "😡",
+    0,
+    "angry enraged enraged face face mad pouting rage red",
+    "خشمگین خشم سرخ صورت عصبانی قرمز لبو"
+  ],
+  ["😠", 0, "anger angry angry face face mad", "عصبانی دیوانه صورت"],
+  ["🤬", 0, "face with symbols on mouth swearing", "صورت با نمادهایی روی دهان ناسزاگویان"],
+  [
+    "😈",
+    0,
+    "face fairy tale fantasy horns smile smiling face with horns",
+    "صورت لبخندزنان با دوشاخ افسانه تخیلی خنده شیطانی شاخ صورت صورت خندان با دوشاخ"
+  ],
+  [
+    "👿",
+    0,
+    "angry face with horns demon devil face fantasy imp",
+    "چهره عصبانی با دو شاخ دیو شرور شیطان صورت فانتزی"
+  ],
+  ["💀", 0, "death face fairy tale monster skull", "جمجمه اسکلت بدن جن و پری صورت مرگ هیولا"],
+  [
+    "☠️",
+    0,
+    "crossbones death face monster skull skull and crossbones",
+    "جمجمه و استخوان صلیبی استخوان صلیبی جمجمه خطر مرگ صورت مرگ هیولا"
+  ],
+  ["💩", 0, "dung face monster pile of poo poo poop", "یه تپهٔ گه پی‌پی صورت طنز گه مدفوع هیولا"],
+  ["🤡", 0, "clown clown face face", "دلقک بی‌عرضه تلخک صورت لوده"],
+  [
+    "👹",
+    0,
+    "creature face fairy tale fantasy monster ogre",
+    "دیو جانور جن و پری صورت فانتزی هیولا"
+  ],
+  [
+    "👺",
+    0,
+    "creature face fairy tale fantasy goblin monster",
+    "جن کوتوله جانور جن و پری صورت فانتزی هیولا"
+  ],
+  [
+    "👻",
+    0,
+    "creature face fairy tale fantasy ghost monster",
+    "روح جانور جن و پری صورت فانتزی هیولا"
+  ],
+  [
+    "👽️",
+    0,
+    "alien creature extraterrestrial face fantasy ufo",
+    "موجود فضایی آدم فضایی تخیلی جانور صورت فرازمینی"
+  ],
+  [
+    "👾",
+    0,
+    "alien alien monster creature extraterrestrial face monster ufo",
+    "هیولای فضایی آدم فضایی بیگانه جانور صورت فرازمینی فضایی"
+  ],
+  ["🤖", 0, "face monster robot", "روبات ربات صورت هیولا"],
+  [
+    "😺",
+    0,
+    "cat face grinning grinning cat mouth open smile",
+    "گربهٔ خندان باز خنده دهان صورت گربه گربه خندان"
+  ],
+  [
+    "😸",
+    0,
+    "cat eye face grin grinning cat with smiling eyes smile",
+    "گربه با چشم‌های خندان چشم خنده صورت گربه گربهٔ خندان لبخند"
+  ],
+  [
+    "😹",
+    0,
+    "cat cat with tears of joy face joy tear",
+    "گربهٔ خندان با اشک شوق اشک اشک شوق شادی صورت گربه"
+  ],
+  [
+    "😻",
+    0,
+    "cat eye face heart love smile smiling cat with heart-eyes",
+    "گربهٔ خندان عاشق چشم صورت عشق قلب گربه لبخند"
+  ],
+  [
+    "😼",
+    0,
+    "cat cat with wry smile face ironic smile wry",
+    "گربه با پوزخند پوزخند صورت طعنه گربه لبخند"
+  ],
+  ["😽", 0, "cat eye face kiss kissing cat", "گربه و بوسهٔ خجالتی بوسه چشم صورت گربه"],
+  [
+    "🙀",
+    0,
+    "cat face oh surprised weary weary cat",
+    "گربهٔ بهت‌زده بهت‌زده صورت غافلگیر گربه متعجب وای"
+  ],
+  ["😿", 0, "cat cry crying cat face sad tear", "گربهٔ گریان اشک صورت گربه گریه ناراحت"],
+  ["😾", 0, "cat face pouting pouting cat", "گربهٔ اخمو اخم صورت گربه"],
+  [
+    "🙈",
+    0,
+    "evil face forbidden monkey see see-no-evil monkey",
+    "میمون شرنبین دیدن شر صورت ممنوع میمون میمون خوش‌بین"
+  ],
+  [
+    "🙉",
+    0,
+    "evil face forbidden hear hear-no-evil monkey monkey",
+    "میمون شرنشنو شر شنیدن صورت ممنوع میمون میمون خوش‌باور"
+  ],
+  [
+    "🙊",
+    0,
+    "evil face forbidden monkey speak speak-no-evil monkey",
+    "میمون شرنگو شر صورت ممنوع میمون میمون خردمند میمون خوش‌زبان"
+  ],
+  ["💌", 0, "heart letter love love letter mail", "نامهٔ عاشقانه ایمیل عاشقانه عشق قلب نامه"],
+  ["💘", 0, "arrow cupid heart with arrow", "قلب تیرخورده الههٔ عشق تیر عاشقانه قلب کوپید"],
+  ["💝", 0, "heart with ribbon ribbon valentine", "قلب با روبان روبان قلب ولنتاین"],
+  ["💖", 0, "excited sparkle sparkling heart", "قلب درخشان درخشش قلب هیجان‌زده"],
+  ["💗", 0, "excited growing growing heart nervous pulse", "قلب هیجان‌زده تپش عصبی قلب هیجان‌زده"],
+  ["💓", 0, "beating beating heart heartbeat pulsating", "قلب تپنده تپش تپیدن قلب"],
+  ["💞", 0, "revolving revolving hearts", "قلب چرخان چرخان قلب"],
+  ["💕", 0, "love two hearts", "دو قلب عشق قلب"],
+  ["💟", 0, "heart heart decoration", "قلب تزئینی تزئین قلب قلب تپنده قلب درخشان"],
+  [
+    "❣️",
+    0,
+    "exclamation heart exclamation mark punctuation",
+    "علامت تعجب قلبی سجاوندی علامت علامت تعجب قلب نشانه‌گذاری"
+  ],
+  ["💔", 0, "break broken broken heart", "قلب شکسته شکستن شکسته قلب"],
+  [
+    "❤️‍🔥",
+    0,
+    "burn heart heart on fire love lust sacred heart",
+    "قلب در آتش سوزاندن شهوت عشق قلب قلب مقدس"
+  ],
+  [
+    "❤️‍🩹",
+    0,
+    "healthier improving mending mending heart recovering recuperating well",
+    "قلب التیام‌یافته التیام‌یافته تندرست خوب شدن در حال بازیابی در حال بهبود سالم‌تر"
+  ],
+  ["❤️", 0, "heart red heart", "قلب قرمز قلب"],
+  ["🩷", 0, "cute heart like love pink pink heart", "قلب صورتی بامزه دوست داشتن صورتی عشق قلب"],
+  ["🧡", 0, "orange orange heart", "قلب نارنجی نارنجی"],
+  ["💛", 0, "yellow yellow heart", "قلب زرد زرد قلب"],
+  ["💚", 0, "green green heart", "قلب سبز سبز قلب"],
+  ["💙", 0, "blue blue heart", "قلب آبی آبی"],
+  [
+    "🩵",
+    0,
+    "cyan heart light blue light blue heart teal",
+    "قلب آبی کم‌رنگ آبی روشن آبی کم‌رنگ سبزآبی قلب"
+  ],
+  ["💜", 0, "purple purple heart", "قلب بنفش بنفش"],
+  ["🤎", 0, "brown brown heart heart", "قلب قهوه‌ای قلب قهوه‌ای"],
+  ["🖤", 0, "black black heart evil wicked", "قلب سیاه سنگ‌دل سیاه سیاه‌دل شرور شیطانی"],
+  [
+    "🩶",
+    0,
+    "gray grey heart heart silver slate",
+    "قلب خاکستری خاکستری رنگ خاکستری لوح قلب نقره‌ای"
+  ],
+  ["🤍", 0, "heart white white heart", "قلب سفید سفید قلب"],
+  ["💋", 0, "kiss kiss mark lips", "بوسه ماتیکی بوسه بوسهٔ ماتیکی عاشقانه علامت قلب لب"],
+  ["💯", 0, "100 full hundred hundred points score", "۱۰۰ امتیاز ۱۰۰ امتیاز تمام صد کامل نمره"],
+  ["💢", 0, "anger symbol angry comic mad", "نماد عصبانیت دیوانه عصبانی کمیک مصور"],
+  ["💥", 0, "boom collision comic", "برخورد بوم صدای انفجار کمیک مصور"],
+  ["💫", 0, "comic dizzy star", "سرگیجه ستاره کمیک مصور"],
+  ["💦", 0, "comic splashing sweat sweat droplets", "قطره‌های عرق تراوش عرق کمیک مصور"],
+  ["💨", 0, "comic dash dashing away running", "به سرعت باد دوان سریع کمیک گرد پا مصور"],
+  ["🕳️", 0, "hole", "چاله سوراخ"],
+  [
+    "💬",
+    0,
+    "balloon bubble comic dialog speech speech balloon",
+    "بالن گفتار بالن حباب دیالوگ کمیک گفتگو مصور"
+  ],
+  [
+    "👁️‍🗨️",
+    0,
+    "balloon bubble eye eye in speech bubble speech witness",
+    "چشم در حباب گفتار حباب گفتار کمپین منع قلدری گفتگو من شاهدم"
+  ],
+  ["🗨️", 0, "balloon bubble dialog left speech bubble speech", "حباب گفتار چپ دیالوگ گفتگو"],
+  [
+    "🗯️",
+    0,
+    "angry balloon bubble mad right anger bubble",
+    "حباب خشم راست بالن جنون حباب دیوانه عصبانی"
+  ],
+  ["💭", 0, "balloon bubble comic thought thought balloon", "بالن افکار بالن حباب فکر کمیک مصور"],
+  ["💤", 0, "comic good night sleep zzz zzz", "خروپف خواب کمیک مصور"],
+  [
+    "👋",
+    0,
+    "hand wave waving waving hand",
+    "تکان دادن دست تکان تکان دادن دست",
+    ["👋🏻", "👋🏼", "👋🏽", "👋🏾", "👋🏿"]
+  ],
+  [
+    "🤚",
+    0,
+    "backhand raised raised back of hand",
+    "پشت دست روبه بالا اجازه بالا بردن دست پشت دست دست موافقت",
+    ["🤚🏻", "🤚🏼", "🤚🏽", "🤚🏾", "🤚🏿"]
+  ],
+  [
+    "🖐️",
+    0,
+    "finger hand hand with fingers splayed splayed",
+    "دست با انگشتان باز انگشتان پنج خداحافظی دست سلام",
+    ["🖐🏻", "🖐🏼", "🖐🏽", "🖐🏾", "🖐🏿"]
+  ],
+  [
+    "✋️",
+    0,
+    "hand high 5 high five raised hand",
+    "دست بالابرده احترام بزن قدش دست سلام",
+    ["✋🏻", "✋🏼", "✋🏽", "✋🏾", "✋🏿"]
+  ],
+  [
+    "🖖",
+    0,
+    "finger hand spock vulcan vulcan salute",
+    "سلام ولکان اسپاک انگشت پیشتازان فضا دست سلام ولکان",
+    ["🖖🏻", "🖖🏼", "🖖🏽", "🖖🏾", "🖖🏿"]
+  ],
+  [
+    "🫱",
+    0,
+    "hand right rightward rightwards hand",
+    "دست به سمت راست به سمت راست دست راست",
+    ["🫱🏻", "🫱🏼", "🫱🏽", "🫱🏾", "🫱🏿"]
+  ],
+  [
+    "🫲",
+    0,
+    "hand left leftward leftwards hand",
+    "دست به سمت چپ به سمت چپ چپ دست",
+    ["🫲🏻", "🫲🏼", "🫲🏽", "🫲🏾", "🫲🏿"]
+  ],
+  [
+    "🫳",
+    0,
+    "dismiss drop palm down hand shoo",
+    "کف دست به پایین انداختن کیش کردن مرخص کردن",
+    ["🫳🏻", "🫳🏼", "🫳🏽", "🫳🏾", "🫳🏿"]
+  ],
+  [
+    "🫴",
+    0,
+    "beckon catch come offer palm up hand",
+    "کف دست به بالا بیا تعارف فراخواندن گرفتن",
+    ["🫴🏻", "🫴🏼", "🫴🏽", "🫴🏾", "🫴🏿"]
+  ],
+  [
+    "🫷",
+    0,
+    "high five leftward leftwards pushing hand push refuse stop wait",
+    "دست فشاردهنده به سمت چپ بزن قدش توقف رد کردن سمت چپ فشار منتظر بمان",
+    ["🫷🏻", "🫷🏼", "🫷🏽", "🫷🏾", "🫷🏿"]
+  ],
+  [
+    "🫸",
+    0,
+    "high five push refuse rightward rightwards pushing hand stop wait",
+    "دست فشاردهنده به سمت راست بزن قدش توقف رد کردن سمت راست فشار منتظر بمان",
+    ["🫸🏻", "🫸🏼", "🫸🏽", "🫸🏾", "🫸🏿"]
+  ],
+  [
+    "👌",
+    0,
+    "hand ok ok hand",
+    "علامت اوکی اوکی باشه بله تأیید دست قبول",
+    ["👌🏻", "👌🏼", "👌🏽", "👌🏾", "👌🏿"]
+  ],
+  [
+    "🤌",
+    0,
+    "fingers hand gesture interrogation pinched pinched fingers sarcastic",
+    "انگشتان جمع‌شده اشاره با دست انگشتان جمع‌شده سؤال طنزآلود",
+    ["🤌🏻", "🤌🏼", "🤌🏽", "🤌🏾", "🤌🏿"]
+  ],
+  [
+    "🤏",
+    0,
+    "pinching hand small amount",
+    "دست در حال نیشگون گرفتن مقدار کم",
+    ["🤏🏻", "🤏🏼", "🤏🏽", "🤏🏾", "🤏🏿"]
+  ],
+  [
+    "✌️",
+    0,
+    "hand v victory victory hand",
+    "علامت پیروزی بدن پیروزی دست وی",
+    ["✌🏻", "✌🏼", "✌🏽", "✌🏾", "✌🏿"]
+  ],
+  [
+    "🤞",
+    0,
+    "cross crossed fingers finger hand luck",
+    "انگشتان گره خورده انگشت بخت پنجه دست شانس گره",
+    ["🤞🏻", "🤞🏼", "🤞🏽", "🤞🏾", "🤞🏿"]
+  ],
+  [
+    "🫰",
+    0,
+    "expensive hand with index finger and thumb crossed heart love money snap",
+    "دست با انگشت اشاره و شست متقاطع بشکن پول عشق قلب گران",
+    ["🫰🏻", "🫰🏼", "🫰🏽", "🫰🏾", "🫰🏿"]
+  ],
+  [
+    "🤟",
+    0,
+    "hand ily love-you gesture",
+    "علامت دوستت دارم دست دوست دارم دوستت دارم",
+    ["🤟🏻", "🤟🏼", "🤟🏽", "🤟🏾", "🤟🏿"]
+  ],
+  [
+    "🤘",
+    0,
+    "finger hand horns rock-on sign of the horns",
+    "نماد شاخ انگشت دست راک شاخ شیطان",
+    ["🤘🏻", "🤘🏼", "🤘🏽", "🤘🏾", "🤘🏿"]
+  ],
+  [
+    "🤙",
+    0,
+    "call call me hand hand hang loose shaka",
+    "دست به شکل تلفن تلفن تماس بگیر دست زنگ بزن",
+    ["🤙🏻", "🤙🏼", "🤙🏽", "🤙🏾", "🤙🏿"]
+  ],
+  [
+    "👈️",
+    0,
+    "backhand backhand index pointing left finger hand index point",
+    "اشاره به چپ اشاره انگشت بدن پشت دست دست",
+    ["👈🏻", "👈🏼", "👈🏽", "👈🏾", "👈🏿"]
+  ],
+  [
+    "👉️",
+    0,
+    "backhand backhand index pointing right finger hand index point",
+    "اشاره به راست اشاره انگشت بدن پشت دست دست",
+    ["👉🏻", "👉🏼", "👉🏽", "👉🏾", "👉🏿"]
+  ],
+  [
+    "👆️",
+    0,
+    "backhand backhand index pointing up finger hand point up",
+    "اشاره به بالا با پشت دست اشاره انگشت بالا بدن پشت دست دست",
+    ["👆🏻", "👆🏼", "👆🏽", "👆🏾", "👆🏿"]
+  ],
+  [
+    "🖕",
+    0,
+    "finger hand middle finger",
+    "انگشت میانه انگشت بدن دست ناسزا",
+    ["🖕🏻", "🖕🏼", "🖕🏽", "🖕🏾", "🖕🏿"]
+  ],
+  [
+    "👇️",
+    0,
+    "backhand backhand index pointing down down finger hand point",
+    "اشاره به پایین اشاره انگشت بدن پایین پشت دست دست",
+    ["👇🏻", "👇🏼", "👇🏽", "👇🏾", "👇🏿"]
+  ],
+  [
+    "☝️",
+    0,
+    "finger hand index index pointing up point up",
+    "اشاره به بالا اشاره انگشت بالا بدن دست",
+    ["☝🏻", "☝🏼", "☝🏽", "☝🏾", "☝🏿"]
+  ],
+  [
+    "🫵",
+    0,
+    "index pointing at the viewer point you",
+    "اشاره به بیننده اشاره شما",
+    ["🫵🏻", "🫵🏼", "🫵🏽", "🫵🏾", "🫵🏿"]
+  ],
+  [
+    "👍️",
+    0,
+    "+1 hand thumb thumbs up up",
+    "پسندیدن 1+ بالا دست شست",
+    ["👍🏻", "👍🏼", "👍🏽", "👍🏾", "👍🏿"]
+  ],
+  [
+    "👎️",
+    0,
+    "-1 down hand thumb thumbs down",
+    "نپسندیدن 1- پایین دست شست",
+    ["👎🏻", "👎🏼", "👎🏽", "👎🏾", "👎🏿"]
+  ],
+  [
+    "✊️",
+    0,
+    "clenched fist hand punch raised fist",
+    "مشت کردن بدن کوبیدن گره مشت",
+    ["✊🏻", "✊🏼", "✊🏽", "✊🏾", "✊🏿"]
+  ],
+  [
+    "👊",
+    0,
+    "clenched fist hand oncoming fist punch",
+    "مشت گره‌کرده دست گره کردن مشت مشت مشت دوستانه مشت زدن",
+    ["👊🏻", "👊🏼", "👊🏽", "👊🏾", "👊🏿"]
+  ],
+  [
+    "🤛",
+    0,
+    "fist left-facing fist leftwards",
+    "مشت به چپ به چپ چپ مشت",
+    ["🤛🏻", "🤛🏼", "🤛🏽", "🤛🏾", "🤛🏿"]
+  ],
+  [
+    "🤜",
+    0,
+    "fist right-facing fist rightwards",
+    "مشت به راست به راست راست مشت",
+    ["🤜🏻", "🤜🏼", "🤜🏽", "🤜🏾", "🤜🏿"]
+  ],
+  ["👏", 0, "clap clapping hands hand", "دست زدن بدن دست", ["👏🏻", "👏🏼", "👏🏽", "👏🏾", "👏🏿"]],
+  [
+    "🙌",
+    0,
+    "celebration gesture hand hooray raised raising hands",
+    "دست‌های بالا آورده بالابرده تحسین جشن دست ژست هورا",
+    ["🙌🏻", "🙌🏼", "🙌🏽", "🙌🏾", "🙌🏿"]
+  ],
+  ["🫶", 0, "heart hands love", "شکل قلب با دست عشق", ["🫶🏻", "🫶🏼", "🫶🏽", "🫶🏾", "🫶🏿"]],
+  ["👐", 0, "hand open open hands", "دست‌های باز باز بدن دست", ["👐🏻", "👐🏼", "👐🏽", "👐🏾", "👐🏿"]],
+  [
+    "🤲",
+    0,
+    "palms up together prayer",
+    "دست دعا دعا راز و نیاز عبادت نماز",
+    ["🤲🏻", "🤲🏼", "🤲🏽", "🤲🏾", "🤲🏿"]
+  ],
+  [
+    "🤝",
+    0,
+    "agreement hand handshake meeting shake",
+    "دست دادن دست قرار قرار کاری قول ملاقات موافق",
+    ["🤝🏻", "🤝🏼", "🤝🏽", "🤝🏾", "🤝🏿"]
+  ],
+  [
+    "🙏",
+    0,
+    "ask folded hands hand high 5 high five please pray thanks",
+    "خواهش می‌کنم خواهش درخواست دست دستان دعاگو دعا سپاس",
+    ["🙏🏻", "🙏🏼", "🙏🏽", "🙏🏾", "🙏🏿"]
+  ],
+  ["✍️", 0, "hand write writing hand", "نوشتن با دست دست نوشتن", ["✍🏻", "✍🏼", "✍🏽", "✍🏾", "✍🏿"]],
+  [
+    "💅",
+    0,
+    "care cosmetics manicure nail nail polish polish",
+    "لاک زدن آرایش رسیدگی لاک مانیکور ناخن",
+    ["💅🏻", "💅🏼", "💅🏽", "💅🏾", "💅🏿"]
+  ],
+  ["🤳", 0, "camera phone selfie", "خودگرفت سلفی عکس از خود", ["🤳🏻", "🤳🏼", "🤳🏽", "🤳🏾", "🤳🏿"]],
+  [
+    "💪",
+    0,
+    "biceps comic flex flexed biceps muscle",
+    "عضلهٔ بازو بدن ماهیچه مصور ورزیده",
+    ["💪🏻", "💪🏼", "💪🏽", "💪🏾", "💪🏿"]
+  ],
+  ["🦾", 0, "accessibility mechanical arm prosthetic", "بازوی مکانیکی اندام ساختگی دسترس‌پذیری"],
+  ["🦿", 0, "accessibility mechanical leg prosthetic", "پای مکانیکی اندام ساختگی دسترس‌پذیری"],
+  ["🦵", 0, "kick leg limb", "لنگ پا لگد", ["🦵🏻", "🦵🏼", "🦵🏽", "🦵🏾", "🦵🏿"]],
+  ["🦶", 0, "foot kick stomp", "پا پایکوبی", ["🦶🏻", "🦶🏼", "🦶🏽", "🦶🏾", "🦶🏿"]],
+  ["👂️", 0, "body ear", "گوش بدن", ["👂🏻", "👂🏼", "👂🏽", "👂🏾", "👂🏿"]],
+  [
+    "🦻",
+    0,
+    "accessibility ear with hearing aid hard of hearing",
+    "سمعک در گوش دسترس‌پذیری کم‌شنوایی",
+    ["🦻🏻", "🦻🏼", "🦻🏽", "🦻🏾", "🦻🏿"]
+  ],
+  ["👃", 0, "body nose", "بینی بدن", ["👃🏻", "👃🏼", "👃🏽", "👃🏾", "👃🏿"]],
+  ["🧠", 0, "brain intelligent", "مغز باهوش خردمند زیرک عاقل"],
+  [
+    "🫀",
+    0,
+    "anatomical anatomical heart cardiology heart organ pulse",
+    "قلب اندام ضربان قلب مرکز نبض"
+  ],
+  ["🫁", 0, "breath exhalation inhalation lungs organ respiration", "ریه اندام بازدم تنفس دم"],
+  ["🦷", 0, "dentist tooth", "دندان دندانپزشک"],
+  ["🦴", 0, "bone skeleton", "استخوان اسکلت"],
+  ["👀", 0, "eye eyes face", "دو چشم چشم صورت"],
+  ["👁️", 0, "body eye", "چشم بدن"],
+  ["👅", 0, "body tongue", "زبان بدن"],
+  ["👄", 0, "lips mouth", "لب بدن دهان"],
+  [
+    "🫦",
+    0,
+    "anxious biting lip fear flirting nervous uncomfortable worried",
+    "گازگرفتن لب ترس دلواپس طنازی عصبی ناراحت نگران"
+  ],
+  ["👶", 0, "baby young", "نوزاد خردسال طفل", ["👶🏻", "👶🏼", "👶🏽", "👶🏾", "👶🏿"]],
+  [
+    "🧒",
+    0,
+    "child gender-neutral unspecified gender young",
+    "بچه بی‌جنس جنس خنثی جوان",
+    ["🧒🏻", "🧒🏼", "🧒🏽", "🧒🏾", "🧒🏿"]
+  ],
+  ["👦", 0, "boy young", "پسر پسربچه جوان مذکر", ["👦🏻", "👦🏼", "👦🏽", "👦🏾", "👦🏿"]],
+  ["👧", 0, "girl virgo young zodiac", "دختر باکره دوشیزه", ["👧🏻", "👧🏼", "👧🏽", "👧🏾", "👧🏿"]],
+  [
+    "🧑",
+    0,
+    "adult gender-neutral person unspecified gender",
+    "شخص بزرگسال جنس خنثی جنس نامشخص",
+    ["🧑🏻", "🧑🏼", "🧑🏽", "🧑🏾", "🧑🏿"]
+  ],
+  [
+    "👱",
+    0,
+    "blond blond-haired person hair person: blond hair",
+    "آدم: موبلوند آدم بلوند بلوند بور طلایی",
+    ["👱🏻", "👱🏼", "👱🏽", "👱🏾", "👱🏿"]
+  ],
+  ["👨", 0, "adult man", "مرد آقا", ["👨🏻", "👨🏼", "👨🏽", "👨🏾", "👨🏿"]],
+  [
+    "🧔",
+    0,
+    "beard person person: beard",
+    "مرد: ریش‌دار آدم ریش‌دار ریشو مرد",
+    ["🧔🏻", "🧔🏼", "🧔🏽", "🧔🏾", "🧔🏿"]
+  ],
+  ["🧔‍♂️", 0, "beard man man: beard", "مرد: ریش ریش مرد", ["🧔🏻‍♂️", "🧔🏼‍♂️", "🧔🏽‍♂️", "🧔🏾‍♂️", "🧔🏿‍♂️"]],
+  ["🧔‍♀️", 0, "beard woman woman: beard", "زن: ریش ریش زن", ["🧔🏻‍♀️", "🧔🏼‍♀️", "🧔🏽‍♀️", "🧔🏾‍♀️", "🧔🏿‍♀️"]],
+  ["👨‍🦰", 0, "adult man man: red hair red hair", "", ["👨🏻‍🦰", "👨🏼‍🦰", "👨🏽‍🦰", "👨🏾‍🦰", "👨🏿‍🦰"]],
+  ["👨‍🦱", 0, "adult curly hair man man: curly hair", "", ["👨🏻‍🦱", "👨🏼‍🦱", "👨🏽‍🦱", "👨🏾‍🦱", "👨🏿‍🦱"]],
+  ["👨‍🦳", 0, "adult man man: white hair white hair", "", ["👨🏻‍🦳", "👨🏼‍🦳", "👨🏽‍🦳", "👨🏾‍🦳", "👨🏿‍🦳"]],
+  ["👨‍🦲", 0, "adult bald man man: bald", "", ["👨🏻‍🦲", "👨🏼‍🦲", "👨🏽‍🦲", "👨🏾‍🦲", "👨🏿‍🦲"]],
+  ["👩", 0, "adult woman", "زن خانم", ["👩🏻", "👩🏼", "👩🏽", "👩🏾", "👩🏿"]],
+  ["👩‍🦰", 0, "adult red hair woman woman: red hair", "", ["👩🏻‍🦰", "👩🏼‍🦰", "👩🏽‍🦰", "👩🏾‍🦰", "👩🏿‍🦰"]],
+  [
+    "🧑‍🦰",
+    0,
+    "adult gender-neutral person person: red hair red hair unspecified gender",
+    "",
+    ["🧑🏻‍🦰", "🧑🏼‍🦰", "🧑🏽‍🦰", "🧑🏾‍🦰", "🧑🏿‍🦰"]
+  ],
+  ["👩‍🦱", 0, "adult curly hair woman woman: curly hair", "", ["👩🏻‍🦱", "👩🏼‍🦱", "👩🏽‍🦱", "👩🏾‍🦱", "👩🏿‍🦱"]],
+  [
+    "🧑‍🦱",
+    0,
+    "adult curly hair gender-neutral person person: curly hair unspecified gender",
+    "",
+    ["🧑🏻‍🦱", "🧑🏼‍🦱", "🧑🏽‍🦱", "🧑🏾‍🦱", "🧑🏿‍🦱"]
+  ],
+  ["👩‍🦳", 0, "adult white hair woman woman: white hair", "", ["👩🏻‍🦳", "👩🏼‍🦳", "👩🏽‍🦳", "👩🏾‍🦳", "👩🏿‍🦳"]],
+  [
+    "🧑‍🦳",
+    0,
+    "adult gender-neutral person person: white hair unspecified gender white hair",
+    "",
+    ["🧑🏻‍🦳", "🧑🏼‍🦳", "🧑🏽‍🦳", "🧑🏾‍🦳", "🧑🏿‍🦳"]
+  ],
+  ["👩‍🦲", 0, "adult bald woman woman: bald", "", ["👩🏻‍🦲", "👩🏼‍🦲", "👩🏽‍🦲", "👩🏾‍🦲", "👩🏿‍🦲"]],
+  [
+    "🧑‍🦲",
+    0,
+    "adult bald gender-neutral person person: bald unspecified gender",
+    "",
+    ["🧑🏻‍🦲", "🧑🏼‍🦲", "🧑🏽‍🦲", "🧑🏾‍🦲", "🧑🏿‍🦲"]
+  ],
+  [
+    "👱‍♀️",
+    0,
+    "blond-haired woman blonde hair woman woman: blond hair",
+    "زن: موبور بلوند بور زن بلوند زن بور موطلایی",
+    ["👱🏻‍♀️", "👱🏼‍♀️", "👱🏽‍♀️", "👱🏾‍♀️", "👱🏿‍♀️"]
+  ],
+  [
+    "👱‍♂️",
+    0,
+    "blond blond-haired man hair man man: blond hair",
+    "مرد: مو بور بلوند بور طلایی مرد بلوند مرد بور",
+    ["👱🏻‍♂️", "👱🏼‍♂️", "👱🏽‍♂️", "👱🏾‍♂️", "👱🏿‍♂️"]
+  ],
+  [
+    "🧓",
+    0,
+    "adult gender-neutral old older person unspecified gender",
+    "میان‌سال پیر جنس خنثی مسن",
+    ["🧓🏻", "🧓🏼", "🧓🏽", "🧓🏾", "🧓🏿"]
+  ],
+  ["👴", 0, "adult man old old man", "پیرمرد پیر مرد", ["👴🏻", "👴🏼", "👴🏽", "👴🏾", "👴🏿"]],
+  ["👵", 0, "adult old old woman woman", "پیرزن پیر زن", ["👵🏻", "👵🏼", "👵🏽", "👵🏾", "👵🏿"]],
+  ["🙍", 0, "frown gesture person frowning", "آدم اخمو اخم اشاره", ["🙍🏻", "🙍🏼", "🙍🏽", "🙍🏾", "🙍🏿"]],
+  [
+    "🙍‍♂️",
+    0,
+    "frowning gesture man man frowning",
+    "مرد اخم می‌کند اخمو مرد ابرو در هم می‌کشد مرد عبوس ناخشنود ناراضی",
+    ["🙍🏻‍♂️", "🙍🏼‍♂️", "🙍🏽‍♂️", "🙍🏾‍♂️", "🙍🏿‍♂️"]
+  ],
+  [
+    "🙍‍♀️",
+    0,
+    "frowning gesture woman woman frowning",
+    "زن اخم می‌کند اخمو زن ابرو در هم می‌کشد مرد عبوس ناخشنود ناراضی",
+    ["🙍🏻‍♀️", "🙍🏼‍♀️", "🙍🏽‍♀️", "🙍🏾‍♀️", "🙍🏿‍♀️"]
+  ],
+  [
+    "🙎",
+    0,
+    "gesture person pouting pouting",
+    "آدم ناراضی اخم جمع کردن لب ژست ناراضی",
+    ["🙎🏻", "🙎🏼", "🙎🏽", "🙎🏾", "🙎🏿"]
+  ],
+  [
+    "🙎‍♂️",
+    0,
+    "gesture man man pouting pouting",
+    "مرد اخم‌وتخم می‌کند ابرو در هم کشیدن اخم و‌ تخم اخمو ترش‌رویی عبوس لب‌ولوچه آویزان",
+    ["🙎🏻‍♂️", "🙎🏼‍♂️", "🙎🏽‍♂️", "🙎🏾‍♂️", "🙎🏿‍♂️"]
+  ],
+  [
+    "🙎‍♀️",
+    0,
+    "gesture pouting woman woman pouting",
+    "زن اخم‌وتخم می‌کند ابرو در هم کشیدن اخم و‌ تخم اخمو ترش‌رویی عبوس لب‌ولوچه آویزان",
+    ["🙎🏻‍♀️", "🙎🏼‍♀️", "🙎🏽‍♀️", "🙎🏾‍♀️", "🙎🏿‍♀️"]
+  ],
+  [
+    "🙅",
+    0,
+    "forbidden gesture hand person gesturing no person gesturing no prohibited",
+    "ابداً نه خیر دست ژست ممنوع نه",
+    ["🙅🏻", "🙅🏼", "🙅🏽", "🙅🏾", "🙅🏿"]
+  ],
+  [
+    "🙅‍♂️",
+    0,
+    "forbidden gesture hand man man gesturing no man gesturing no prohibited",
+    "مرد نمی‌پذیرد ابداً نه رد ژست مخالفت مخالف بودن ممنوع نه",
+    ["🙅🏻‍♂️", "🙅🏼‍♂️", "🙅🏽‍♂️", "🙅🏾‍♂️", "🙅🏿‍♂️"]
+  ],
+  [
+    "🙅‍♀️",
+    0,
+    "forbidden gesture hand prohibited woman woman gesturing no woman gesturing no",
+    "زن نمی‌پذیرد ابداً نه رد ژست مخالفت مخالف بودن ممنوع نه",
+    ["🙅🏻‍♀️", "🙅🏼‍♀️", "🙅🏽‍♀️", "🙅🏾‍♀️", "🙅🏿‍♀️"]
+  ],
+  [
+    "🙆",
+    0,
+    "gesture hand ok person gesturing ok person gesturing ok",
+    "باشه اوکی تأیید دست ژست",
+    ["🙆🏻", "🙆🏼", "🙆🏽", "🙆🏾", "🙆🏿"]
+  ],
+  [
+    "🙆‍♂️",
+    0,
+    "gesture hand man man gesturing ok man gesturing ok ok",
+    "مرد می‌پذیرد اوکی باشه تأیید درست ژشت موافقت",
+    ["🙆🏻‍♂️", "🙆🏼‍♂️", "🙆🏽‍♂️", "🙆🏾‍♂️", "🙆🏿‍♂️"]
+  ],
+  [
+    "🙆‍♀️",
+    0,
+    "gesture hand ok woman woman gesturing ok woman gesturing ok",
+    "زن می‌پذیرد اوکی باشه تأیید درست ژشت موافقت",
+    ["🙆🏻‍♀️", "🙆🏼‍♀️", "🙆🏽‍♀️", "🙆🏾‍♀️", "🙆🏿‍♀️"]
+  ],
+  [
+    "💁",
+    0,
+    "hand help information person tipping hand sassy tipping",
+    "آماده کمک اطلاعات دست سرزنده کمک",
+    ["💁🏻", "💁🏼", "💁🏽", "💁🏾", "💁🏿"]
+  ],
+  [
+    "💁‍♂️",
+    0,
+    "man man tipping hand sassy tipping hand",
+    "مرد کمک می‌کند انعام دادن انعام گرفتن رو کردن کمک کردن مرد دستش را رو می‌کند",
+    ["💁🏻‍♂️", "💁🏼‍♂️", "💁🏽‍♂️", "💁🏾‍♂️", "💁🏿‍♂️"]
+  ],
+  [
+    "💁‍♀️",
+    0,
+    "sassy tipping hand woman woman tipping hand",
+    "زن کمک می‌کند انعام دادن انعام گرفتن رو کردن زن دستش را رو می‌کند کمک کردن",
+    ["💁🏻‍♀️", "💁🏼‍♀️", "💁🏽‍♀️", "💁🏾‍♀️", "💁🏿‍♀️"]
+  ],
+  [
+    "🙋",
+    0,
+    "gesture hand happy person raising hand raised",
+    "ای ول بالا دست ژست شاد",
+    ["🙋🏻", "🙋🏼", "🙋🏽", "🙋🏾", "🙋🏿"]
+  ],
+  [
+    "🙋‍♂️",
+    0,
+    "gesture man man raising hand raising hand",
+    "مرد دستش را بالا می‌برد احترام سلام دادن سلام کردن",
+    ["🙋🏻‍♂️", "🙋🏼‍♂️", "🙋🏽‍♂️", "🙋🏾‍♂️", "🙋🏿‍♂️"]
+  ],
+  [
+    "🙋‍♀️",
+    0,
+    "gesture raising hand woman woman raising hand",
+    "زن دستش را بالا می‌برد احترام سلام دادن سلام کردن",
+    ["🙋🏻‍♀️", "🙋🏼‍♀️", "🙋🏽‍♀️", "🙋🏾‍♀️", "🙋🏿‍♀️"]
+  ],
+  [
+    "🧏",
+    0,
+    "accessibility deaf deaf person ear hear",
+    "آدم ناشنوا دسترس‌پذیری شنیدن گوش ناشنوا",
+    ["🧏🏻", "🧏🏼", "🧏🏽", "🧏🏾", "🧏🏿"]
+  ],
+  ["🧏‍♂️", 0, "deaf deaf man man", "مرد ناشنوا مرد ناشنوا", ["🧏🏻‍♂️", "🧏🏼‍♂️", "🧏🏽‍♂️", "🧏🏾‍♂️", "🧏🏿‍♂️"]],
+  ["🧏‍♀️", 0, "deaf deaf woman woman", "زن ناشنوا زن ناشنوا", ["🧏🏻‍♀️", "🧏🏼‍♀️", "🧏🏽‍♀️", "🧏🏾‍♀️", "🧏🏿‍♀️"]],
+  [
+    "🙇",
+    0,
+    "apology bow gesture person bowing sorry",
+    "عذرخواهی تعظیم ژست شرمنده متأسف",
+    ["🙇🏻", "🙇🏼", "🙇🏽", "🙇🏾", "🙇🏿"]
+  ],
+  [
+    "🙇‍♂️",
+    0,
+    "apology bowing favor gesture man man bowing sorry",
+    "مرد تعظیم می‌کند خواهش داشتن درخواست کردن عذرخواهی عذرخواهی کردن متأسف",
+    ["🙇🏻‍♂️", "🙇🏼‍♂️", "🙇🏽‍♂️", "🙇🏾‍♂️", "🙇🏿‍♂️"]
+  ],
+  [
+    "🙇‍♀️",
+    0,
+    "apology bowing favor gesture sorry woman woman bowing",
+    "زن تعظیم می‌کند خواهش داشتن درخواست کردن عذرخواهی عذرخواهی کردن متأسف",
+    ["🙇🏻‍♀️", "🙇🏼‍♀️", "🙇🏽‍♀️", "🙇🏾‍♀️", "🙇🏿‍♀️"]
+  ],
+  [
+    "🤦",
+    0,
+    "disbelief exasperation face palm person facepalming",
+    "با کف دست به پیشانی زدن رنجش صورت کف دست ناباوری",
+    ["🤦🏻", "🤦🏼", "🤦🏽", "🤦🏾", "🤦🏿"]
+  ],
+  [
+    "🤦‍♂️",
+    0,
+    "disbelief exasperation facepalm man man facepalming",
+    "مرد با کف دست به پیشانی می‌زند افتضاح ای وای باورم نمی‌شود خجالت دارد مرد مستأصل",
+    ["🤦🏻‍♂️", "🤦🏼‍♂️", "🤦🏽‍♂️", "🤦🏾‍♂️", "🤦🏿‍♂️"]
+  ],
+  [
+    "🤦‍♀️",
+    0,
+    "disbelief exasperation facepalm woman woman facepalming",
+    "زن با کف دست به پیشانی می‌زند افتضاح ای وای باورم نمی‌شود خجالت دارد زن مستأصل",
+    ["🤦🏻‍♀️", "🤦🏼‍♀️", "🤦🏽‍♀️", "🤦🏾‍♀️", "🤦🏿‍♀️"]
+  ],
+  [
+    "🤷",
+    0,
+    "doubt ignorance indifference person shrugging shrug",
+    "شانه بالا انداختن به من چه ندانستن نمی‌دانم",
+    ["🤷🏻", "🤷🏼", "🤷🏽", "🤷🏾", "🤷🏿"]
+  ],
+  [
+    "🤷‍♂️",
+    0,
+    "doubt ignorance indifference man man shrugging shrug",
+    "مرد شانه بالا می‌اندازد به من چه بی‌تفاوتی مطمئن نبودن ندانستن نمی‌دانم",
+    ["🤷🏻‍♂️", "🤷🏼‍♂️", "🤷🏽‍♂️", "🤷🏾‍♂️", "🤷🏿‍♂️"]
+  ],
+  [
+    "🤷‍♀️",
+    0,
+    "doubt ignorance indifference shrug woman woman shrugging",
+    "زن شانه بالا می‌اندازد به من چه بی‌تفاوتی مطمئن نبودن ندانستن نمی‌دانم",
+    ["🤷🏻‍♀️", "🤷🏼‍♀️", "🤷🏽‍♀️", "🤷🏾‍♀️", "🤷🏿‍♀️"]
+  ],
+  [
+    "🧑‍⚕️",
+    0,
+    "doctor health worker healthcare nurse therapist",
+    "مأمور بهداشت پرستار پزشک درمانگر مراقبت بهداشتی",
+    ["🧑🏻‍⚕️", "🧑🏼‍⚕️", "🧑🏽‍⚕️", "🧑🏾‍⚕️", "🧑🏿‍⚕️"]
+  ],
+  [
+    "👨‍⚕️",
+    0,
+    "doctor healthcare man man health worker nurse therapist",
+    "مددکار بهداشت مرد مددکار مددکار بهداشت مددکار بهداشت آقا",
+    ["👨🏻‍⚕️", "👨🏼‍⚕️", "👨🏽‍⚕️", "👨🏾‍⚕️", "👨🏿‍⚕️"]
+  ],
+  [
+    "👩‍⚕️",
+    0,
+    "doctor healthcare nurse therapist woman woman health worker",
+    "مددکار بهداشت زن مددکار مددکار بهداشت مددکار بهداشت خانم",
+    ["👩🏻‍⚕️", "👩🏼‍⚕️", "👩🏽‍⚕️", "👩🏾‍⚕️", "👩🏿‍⚕️"]
+  ],
+  ["🧑‍🎓", 0, "graduate student", "دانش‌آموز دانشجو فارغ‌التحصیل", ["🧑🏻‍🎓", "🧑🏼‍🎓", "🧑🏽‍🎓", "🧑🏾‍🎓", "🧑🏿‍🎓"]],
+  [
+    "👨‍🎓",
+    0,
+    "graduate man man student student",
+    "دانشجوی مرد دانش‌آموز دانشجو شاگرد فارغ‌التحصیل محصل",
+    ["👨🏻‍🎓", "👨🏼‍🎓", "👨🏽‍🎓", "👨🏾‍🎓", "👨🏿‍🎓"]
+  ],
+  [
+    "👩‍🎓",
+    0,
+    "graduate student woman woman student",
+    "دانشجوی زن دانش‌آموز دانشجو شاگرد فارغ‌التحصیل محصل",
+    ["👩🏻‍🎓", "👩🏼‍🎓", "👩🏽‍🎓", "👩🏾‍🎓", "👩🏿‍🎓"]
+  ],
+  [
+    "🧑‍🏫",
+    0,
+    "instructor lecturer professor teacher",
+    "معلم استاد مربی",
+    ["🧑🏻‍🏫", "🧑🏼‍🏫", "🧑🏽‍🏫", "🧑🏾‍🏫", "🧑🏿‍🏫"]
+  ],
+  [
+    "👨‍🏫",
+    0,
+    "instructor lecturer man man teacher professor teacher",
+    "آموزگار مرد آقای معلم استاد دبیر مدرس معلم",
+    ["👨🏻‍🏫", "👨🏼‍🏫", "👨🏽‍🏫", "👨🏾‍🏫", "👨🏿‍🏫"]
+  ],
+  [
+    "👩‍🏫",
+    0,
+    "instructor lecturer professor teacher woman woman teacher",
+    "آموزگار زن استاد خانم معلم دبیر مدرس معلم",
+    ["👩🏻‍🏫", "👩🏼‍🏫", "👩🏽‍🏫", "👩🏾‍🏫", "👩🏿‍🏫"]
+  ],
+  ["🧑‍⚖️", 0, "judge justice law scales", "قاضی ترازو", ["🧑🏻‍⚖️", "🧑🏼‍⚖️", "🧑🏽‍⚖️", "🧑🏾‍⚖️", "🧑🏿‍⚖️"]],
+  [
+    "👨‍⚖️",
+    0,
+    "judge justice law man man judge scales",
+    "قاضی مرد آقای قاضی آقای وکیل دادرس دادستان دادگاه وکیل",
+    ["👨🏻‍⚖️", "👨🏼‍⚖️", "👨🏽‍⚖️", "👨🏾‍⚖️", "👨🏿‍⚖️"]
+  ],
+  [
+    "👩‍⚖️",
+    0,
+    "judge justice law scales woman woman judge",
+    "قاضی زن خانم قاضی خانم وکیل دادرس دادگاه وکیل",
+    ["👩🏻‍⚖️", "👩🏼‍⚖️", "👩🏽‍⚖️", "👩🏾‍⚖️", "👩🏿‍⚖️"]
+  ],
+  ["🧑‍🌾", 0, "farmer gardener rancher", "کشاورز باغبان مزرعه‌دار", ["🧑🏻‍🌾", "🧑🏼‍🌾", "🧑🏽‍🌾", "🧑🏾‍🌾", "🧑🏿‍🌾"]],
+  [
+    "👨‍🌾",
+    0,
+    "farmer gardener man man farmer rancher",
+    "کشاورز مرد برزگر خوشه برنج دهقان زارع کشت",
+    ["👨🏻‍🌾", "👨🏼‍🌾", "👨🏽‍🌾", "👨🏾‍🌾", "👨🏿‍🌾"]
+  ],
+  [
+    "👩‍🌾",
+    0,
+    "farmer gardener rancher woman woman farmer",
+    "کشاورز زن برزگر خوشه برنج دهقان زارع کشت",
+    ["👩🏻‍🌾", "👩🏼‍🌾", "👩🏽‍🌾", "👩🏾‍🌾", "👩🏿‍🌾"]
+  ],
+  ["🧑‍🍳", 0, "chef cook", "آشپز سرآشپز", ["🧑🏻‍🍳", "🧑🏼‍🍳", "🧑🏽‍🍳", "🧑🏾‍🍳", "🧑🏿‍🍳"]],
+  [
+    "👨‍🍳",
+    0,
+    "chef cook man man cook",
+    "آشپز مرد آشپزی پخت و پز سرآشپز شف",
+    ["👨🏻‍🍳", "👨🏼‍🍳", "👨🏽‍🍳", "👨🏾‍🍳", "👨🏿‍🍳"]
+  ],
+  [
+    "👩‍🍳",
+    0,
+    "chef cook woman woman cook",
+    "آشپز زن آشپزی پخت و پز سرآشپز شف",
+    ["👩🏻‍🍳", "👩🏼‍🍳", "👩🏽‍🍳", "👩🏾‍🍳", "👩🏿‍🍳"]
+  ],
+  [
+    "🧑‍🔧",
+    0,
+    "electrician mechanic plumber tradesperson",
+    "مکانیک برق‌کار لوله‌کش",
+    ["🧑🏻‍🔧", "🧑🏼‍🔧", "🧑🏽‍🔧", "🧑🏾‍🔧", "🧑🏿‍🔧"]
+  ],
+  [
+    "👨‍🔧",
+    0,
+    "electrician man man mechanic mechanic plumber tradesperson",
+    "تعمیرکار مرد برق‌کار کارگر لوله‌کش مکانیک",
+    ["👨🏻‍🔧", "👨🏼‍🔧", "👨🏽‍🔧", "👨🏾‍🔧", "👨🏿‍🔧"]
+  ],
+  [
+    "👩‍🔧",
+    0,
+    "electrician mechanic plumber tradesperson woman woman mechanic",
+    "تعمیرکار زن برق‌کار کارگر لوله‌کش مکانیک",
+    ["👩🏻‍🔧", "👩🏼‍🔧", "👩🏽‍🔧", "👩🏾‍🔧", "👩🏿‍🔧"]
+  ],
+  [
+    "🧑‍🏭",
+    0,
+    "assembly factory factory worker industrial worker",
+    "کارگر کارخانه صنعتی کارخانه کارگر مونتاژ",
+    ["🧑🏻‍🏭", "🧑🏼‍🏭", "🧑🏽‍🏭", "🧑🏾‍🏭", "🧑🏿‍🏭"]
+  ],
+  [
+    "👨‍🏭",
+    0,
+    "assembly factory industrial man man factory worker worker",
+    "کارگر کارخانه مرد عمله کارگر کارگر کارخانه",
+    ["👨🏻‍🏭", "👨🏼‍🏭", "👨🏽‍🏭", "👨🏾‍🏭", "👨🏿‍🏭"]
+  ],
+  [
+    "👩‍🏭",
+    0,
+    "assembly factory industrial woman woman factory worker worker",
+    "کارگر کارخانه زن عمله کارگر کارگر کارخانه",
+    ["👩🏻‍🏭", "👩🏼‍🏭", "👩🏽‍🏭", "👩🏾‍🏭", "👩🏿‍🏭"]
+  ],
+  [
+    "🧑‍💼",
+    0,
+    "architect business manager office worker white-collar",
+    "کارمند کارمند اداری کسب و کار مدیر معمار",
+    ["🧑🏻‍💼", "🧑🏼‍💼", "🧑🏽‍💼", "🧑🏾‍💼", "🧑🏿‍💼"]
+  ],
+  [
+    "👨‍💼",
+    0,
+    "architect business man man office worker manager white-collar",
+    "کارمند مرد تاجر کارمند اداری مدیر مهندس",
+    ["👨🏻‍💼", "👨🏼‍💼", "👨🏽‍💼", "👨🏾‍💼", "👨🏿‍💼"]
+  ],
+  [
+    "👩‍💼",
+    0,
+    "architect business manager white-collar woman woman office worker",
+    "کارمند زن تاجر کارمند اداری مدیر مهندس",
+    ["👩🏻‍💼", "👩🏼‍💼", "👩🏽‍💼", "👩🏾‍💼", "👩🏿‍💼"]
+  ],
+  [
+    "🧑‍🔬",
+    0,
+    "biologist chemist engineer physicist scientist",
+    "دانشمند زیست‌شناس شیمی‌دان فیزیک‌دان مهندس",
+    ["🧑🏻‍🔬", "🧑🏼‍🔬", "🧑🏽‍🔬", "🧑🏾‍🔬", "🧑🏿‍🔬"]
+  ],
+  [
+    "👨‍🔬",
+    0,
+    "biologist chemist engineer man man scientist physicist scientist",
+    "دانشمند مرد زیست‌شناس شیمی‌دان فیزیک‌دان محقق میکروب‌شناس",
+    ["👨🏻‍🔬", "👨🏼‍🔬", "👨🏽‍🔬", "👨🏾‍🔬", "👨🏿‍🔬"]
+  ],
+  [
+    "👩‍🔬",
+    0,
+    "biologist chemist engineer physicist scientist woman woman scientist",
+    "دانشمند زن زیست‌شناس شیمی‌دان فیزیک‌دان محقق میکروب‌شناس",
+    ["👩🏻‍🔬", "👩🏼‍🔬", "👩🏽‍🔬", "👩🏾‍🔬", "👩🏿‍🔬"]
+  ],
+  [
+    "🧑‍💻",
+    0,
+    "coder developer inventor software technologist",
+    "متخصص برنامه‌نویس کدنویس مخترع نرم‌افزار",
+    ["🧑🏻‍💻", "🧑🏼‍💻", "🧑🏽‍💻", "🧑🏾‍💻", "🧑🏿‍💻"]
+  ],
+  [
+    "👨‍💻",
+    0,
+    "coder developer inventor man man technologist software technologist",
+    "کارشناس فناوری مرد برنامه‌نویس پی‌سی رایانه کامپیوتر نرم‌افزار",
+    ["👨🏻‍💻", "👨🏼‍💻", "👨🏽‍💻", "👨🏾‍💻", "👨🏿‍💻"]
+  ],
+  [
+    "👩‍💻",
+    0,
+    "coder developer inventor software technologist woman woman technologist",
+    "کارشناس فناوری زن برنامه‌نویس پی‌سی رایانه کامپیوتر نرم‌افزار",
+    ["👩🏻‍💻", "👩🏼‍💻", "👩🏽‍💻", "👩🏾‍💻", "👩🏿‍💻"]
+  ],
+  [
+    "🧑‍🎤",
+    0,
+    "actor entertainer rock singer star",
+    "خواننده بازیگر راک ستاره هنرپیشه",
+    ["🧑🏻‍🎤", "🧑🏼‍🎤", "🧑🏽‍🎤", "🧑🏾‍🎤", "🧑🏿‍🎤"]
+  ],
+  [
+    "👨‍🎤",
+    0,
+    "actor entertainer man man singer rock singer star",
+    "خواننده مرد خواننده ستاره میکروفن هنرمند",
+    ["👨🏻‍🎤", "👨🏼‍🎤", "👨🏽‍🎤", "👨🏾‍🎤", "👨🏿‍🎤"]
+  ],
+  [
+    "👩‍🎤",
+    0,
+    "actor entertainer rock singer star woman woman singer",
+    "خواننده زن خواننده ستاره میکروفن هنرمند",
+    ["👩🏻‍🎤", "👩🏼‍🎤", "👩🏽‍🎤", "👩🏾‍🎤", "👩🏿‍🎤"]
+  ],
+  ["🧑‍🎨", 0, "artist palette", "هنرمند پالت رنگ", ["🧑🏻‍🎨", "🧑🏼‍🎨", "🧑🏽‍🎨", "🧑🏾‍🎨", "🧑🏿‍🎨"]],
+  [
+    "👨‍🎨",
+    0,
+    "artist man man artist palette",
+    "هنرمند مرد آرتیست تخته‌رنگ نقاش نقاش مرد",
+    ["👨🏻‍🎨", "👨🏼‍🎨", "👨🏽‍🎨", "👨🏾‍🎨", "👨🏿‍🎨"]
+  ],
+  [
+    "👩‍🎨",
+    0,
+    "artist palette woman woman artist",
+    "هنرمند زن آرتیست تخته‌رنگ نقاش نقاش زن",
+    ["👩🏻‍🎨", "👩🏼‍🎨", "👩🏽‍🎨", "👩🏾‍🎨", "👩🏿‍🎨"]
+  ],
+  ["🧑‍✈️", 0, "pilot plane", "خلبان هواپیما", ["🧑🏻‍✈️", "🧑🏼‍✈️", "🧑🏽‍✈️", "🧑🏾‍✈️", "🧑🏿‍✈️"]],
+  [
+    "👨‍✈️",
+    0,
+    "man man pilot pilot plane",
+    "خلبان مرد خلبان هواپیما مهماندار مرد هواپیما هوانورد",
+    ["👨🏻‍✈️", "👨🏼‍✈️", "👨🏽‍✈️", "👨🏾‍✈️", "👨🏿‍✈️"]
+  ],
+  [
+    "👩‍✈️",
+    0,
+    "pilot plane woman woman pilot",
+    "خلبان زن خلبان هواپیما مهماندار زن هواپیما هوانورد",
+    ["👩🏻‍✈️", "👩🏼‍✈️", "👩🏽‍✈️", "👩🏾‍✈️", "👩🏿‍✈️"]
+  ],
+  ["🧑‍🚀", 0, "astronaut rocket", "فضانورد موشک", ["🧑🏻‍🚀", "🧑🏼‍🚀", "🧑🏽‍🚀", "🧑🏾‍🚀", "🧑🏿‍🚀"]],
+  [
+    "👨‍🚀",
+    0,
+    "astronaut man man astronaut rocket",
+    "فضانورد مرد فضا فضانوردی کیهان‌نورد",
+    ["👨🏻‍🚀", "👨🏼‍🚀", "👨🏽‍🚀", "👨🏾‍🚀", "👨🏿‍🚀"]
+  ],
+  [
+    "👩‍🚀",
+    0,
+    "astronaut rocket woman woman astronaut",
+    "فضانورد زن فضا فضانوردی کیهان‌نورد",
+    ["👩🏻‍🚀", "👩🏼‍🚀", "👩🏽‍🚀", "👩🏾‍🚀", "👩🏿‍🚀"]
+  ],
+  [
+    "🧑‍🚒",
+    0,
+    "fire firefighter firetruck",
+    "مأمور آتش‌نشانی ماشین آتش‌نشانی",
+    ["🧑🏻‍🚒", "🧑🏼‍🚒", "🧑🏽‍🚒", "🧑🏾‍🚒", "🧑🏿‍🚒"]
+  ],
+  [
+    "👨‍🚒",
+    0,
+    "firefighter firetruck man man firefighter",
+    "آتش‌نشان مرد آتش‌نشانی مأمور آتش‌نشانی ماشین آتش‌نشانی",
+    ["👨🏻‍🚒", "👨🏼‍🚒", "👨🏽‍🚒", "👨🏾‍🚒", "👨🏿‍🚒"]
+  ],
+  [
+    "👩‍🚒",
+    0,
+    "firefighter firetruck woman woman firefighter",
+    "آتش‌نشان زن آتش‌نشانی مأمور آتش‌نشانی ماشین آتش‌نشانی",
+    ["👩🏻‍🚒", "👩🏼‍🚒", "👩🏽‍🚒", "👩🏾‍🚒", "👩🏿‍🚒"]
+  ],
+  ["👮", 0, "cop officer police police officer", "پلیس افسر", ["👮🏻", "👮🏼", "👮🏽", "👮🏾", "👮🏿"]],
+  [
+    "👮‍♂️",
+    0,
+    "cop man man police officer officer police",
+    "پلیس مرد افسر پلیس افسر پلیس مرد پلیس مأمور پلیس مرد",
+    ["👮🏻‍♂️", "👮🏼‍♂️", "👮🏽‍♂️", "👮🏾‍♂️", "👮🏿‍♂️"]
+  ],
+  [
+    "👮‍♀️",
+    0,
+    "cop officer police woman woman police officer",
+    "پلیس زن افسر پلیس افسر پلیس زن پلیس مأمور پلیس زن",
+    ["👮🏻‍♀️", "👮🏼‍♀️", "👮🏽‍♀️", "👮🏾‍♀️", "👮🏿‍♀️"]
+  ],
+  ["🕵️", 0, "detective sleuth spy", "کارآگاه جاسوس", ["🕵🏻", "🕵🏼", "🕵🏽", "🕵🏾", "🕵🏿"]],
+  [
+    "🕵️‍♂️",
+    0,
+    "detective man man detective sleuth spy",
+    "کارآگاه مرد جاسوس کارآگاه کارآگاهی کردن مأمور آگاهی",
+    ["🕵🏻‍♂️", "🕵🏼‍♂️", "🕵🏽‍♂️", "🕵🏾‍♂️", "🕵🏿‍♂️"]
+  ],
+  [
+    "🕵️‍♀️",
+    0,
+    "detective sleuth spy woman woman detective",
+    "کارآگاه زن جاسوس کارآگاه کارآگاهی کردن مأمور آگاهی",
+    ["🕵🏻‍♀️", "🕵🏼‍♀️", "🕵🏽‍♀️", "🕵🏾‍♀️", "🕵🏿‍♀️"]
+  ],
+  ["💂", 0, "guard", "گارد نظامی سرباز هنگ گارد", ["💂🏻", "💂🏼", "💂🏽", "💂🏾", "💂🏿"]],
+  [
+    "💂‍♂️",
+    0,
+    "guard man man guard",
+    "گارد مرد سرباز هنگ گارد نظامی گارد نظامی مرد",
+    ["💂🏻‍♂️", "💂🏼‍♂️", "💂🏽‍♂️", "💂🏾‍♂️", "💂🏿‍♂️"]
+  ],
+  [
+    "💂‍♀️",
+    0,
+    "guard woman woman guard",
+    "گارد زن سرباز هنگ گارد نظامی گارد نظامی زن",
+    ["💂🏻‍♀️", "💂🏼‍♀️", "💂🏽‍♀️", "💂🏾‍♀️", "💂🏿‍♀️"]
+  ],
+  [
+    "🥷",
+    0,
+    "fighter hidden ninja stealth",
+    "نینجا جنگجو دزدکی مخفی",
+    ["🥷🏻", "🥷🏼", "🥷🏽", "🥷🏾", "🥷🏿"]
+  ],
+  [
+    "👷",
+    0,
+    "construction construction worker hat worker",
+    "کارگر ساخت‌وساز کلاه",
+    ["👷🏻", "👷🏼", "👷🏽", "👷🏾", "👷🏿"]
+  ],
+  [
+    "👷‍♂️",
+    0,
+    "construction man man construction worker worker",
+    "کارگر ساختمانی مرد ساختمان‌سازی ساخت‌و‌ساز کارگر مرد کلاه ایمنی",
+    ["👷🏻‍♂️", "👷🏼‍♂️", "👷🏽‍♂️", "👷🏾‍♂️", "👷🏿‍♂️"]
+  ],
+  [
+    "👷‍♀️",
+    0,
+    "construction woman woman construction worker worker",
+    "کارگر ساختمانی زن ساختمان‌سازی ساخت‌و‌ساز کارگر مرد کلاه ایمنی",
+    ["👷🏻‍♀️", "👷🏼‍♀️", "👷🏽‍♀️", "👷🏾‍♀️", "👷🏿‍♀️"]
+  ],
+  [
+    "🫅",
+    0,
+    "monarch noble person with crown regal royalty",
+    "آدم تاج‌دار اشراف پادشاه سلطنتی شاهانه",
+    ["🫅🏻", "🫅🏼", "🫅🏽", "🫅🏾", "🫅🏿"]
+  ],
+  ["🤴", 0, "prince", "شاهزاده آقازاده تاج به سر شهزاده", ["🤴🏻", "🤴🏼", "🤴🏽", "🤴🏾", "🤴🏿"]],
+  [
+    "👸",
+    0,
+    "fairy tale fantasy princess",
+    "شاهزاده خانم افسانه جن و پری شاهدخت فانتزی",
+    ["👸🏻", "👸🏼", "👸🏽", "👸🏾", "👸🏿"]
+  ],
+  [
+    "👳",
+    0,
+    "person wearing turban turban",
+    "مرد عمامه‌دار عمامه مرد",
+    ["👳🏻", "👳🏼", "👳🏽", "👳🏾", "👳🏿"]
+  ],
+  [
+    "👳‍♂️",
+    0,
+    "man man wearing turban turban",
+    "مرد با دستار دستار عمامه مرد توربان به سر مرد دستار بر سر",
+    ["👳🏻‍♂️", "👳🏼‍♂️", "👳🏽‍♂️", "👳🏾‍♂️", "👳🏿‍♂️"]
+  ],
+  [
+    "👳‍♀️",
+    0,
+    "turban woman woman wearing turban",
+    "زن با دستار دستار زن توربان به سر عمامه مرد دستار بر سر",
+    ["👳🏻‍♀️", "👳🏼‍♀️", "👳🏽‍♀️", "👳🏾‍♀️", "👳🏿‍♀️"]
+  ],
+  [
+    "👲",
+    0,
+    "cap gua pi mao hat person person with skullcap skullcap",
+    "مرد با کلاه چینی کلاه کلاه ژاپنی مرد",
+    ["👲🏻", "👲🏼", "👲🏽", "👲🏾", "👲🏿"]
+  ],
+  [
+    "🧕",
+    0,
+    "headscarf hijab mantilla tichel woman with headscarf",
+    "زن با روسری پوشش سر زنان تخل حجاب روسری مانتیلا",
+    ["🧕🏻", "🧕🏼", "🧕🏽", "🧕🏾", "🧕🏿"]
+  ],
+  [
+    "🤵",
+    0,
+    "groom person person in tuxedo tuxedo",
+    "شخص با کت و شلوار و پاپیون داماد شخص کت و شلوار و پاپیون",
+    ["🤵🏻", "🤵🏼", "🤵🏽", "🤵🏾", "🤵🏿"]
+  ],
+  [
+    "🤵‍♂️",
+    0,
+    "man man in tuxedo tuxedo",
+    "مرد با کت و شلوار و پاپیون کت و شلوار و پاپیون مرد",
+    ["🤵🏻‍♂️", "🤵🏼‍♂️", "🤵🏽‍♂️", "🤵🏾‍♂️", "🤵🏿‍♂️"]
+  ],
+  [
+    "🤵‍♀️",
+    0,
+    "tuxedo woman woman in tuxedo",
+    "زن با کت و شلوار و پاپیون زن کت و شلوار و پاپیون",
+    ["🤵🏻‍♀️", "🤵🏼‍♀️", "🤵🏽‍♀️", "🤵🏾‍♀️", "🤵🏿‍♀️"]
+  ],
+  [
+    "👰",
+    0,
+    "bride person person with veil veil wedding",
+    "شخص با تور عروس ازدواج تور عروس شخص عروس",
+    ["👰🏻", "👰🏼", "👰🏽", "👰🏾", "👰🏿"]
+  ],
+  [
+    "👰‍♂️",
+    0,
+    "man man with veil veil",
+    "مرد با تور عروس تور عروس مرد",
+    ["👰🏻‍♂️", "👰🏼‍♂️", "👰🏽‍♂️", "👰🏾‍♂️", "👰🏿‍♂️"]
+  ],
+  [
+    "👰‍♀️",
+    0,
+    "veil woman woman with veil",
+    "زن با تور عروس تور عروس زن",
+    ["👰🏻‍♀️", "👰🏼‍♀️", "👰🏽‍♀️", "👰🏾‍♀️", "👰🏿‍♀️"]
+  ],
+  [
+    "🤰",
+    0,
+    "pregnant pregnant woman woman",
+    "زن باردار باردار بچه در شکم حامله زن شکم شیکم",
+    ["🤰🏻", "🤰🏼", "🤰🏽", "🤰🏾", "🤰🏿"]
+  ],
+  [
+    "🫃",
+    0,
+    "belly bloated full pregnant pregnant man",
+    "مرد باردار باد کرده باردار پر شکم",
+    ["🫃🏻", "🫃🏼", "🫃🏽", "🫃🏾", "🫃🏿"]
+  ],
+  [
+    "🫄",
+    0,
+    "belly bloated full pregnant pregnant person",
+    "آدم باردار باد کرده باردار پر شکم",
+    ["🫄🏻", "🫄🏼", "🫄🏽", "🫄🏾", "🫄🏿"]
+  ],
+  [
+    "🤱",
+    0,
+    "baby breast breast-feeding nursing",
+    "تغذیه با شیر مادر تغذیه شیر مادر شیردهی طفل",
+    ["🤱🏻", "🤱🏼", "🤱🏽", "🤱🏾", "🤱🏿"]
+  ],
+  [
+    "👩‍🍼",
+    0,
+    "baby feeding nursing woman woman feeding baby",
+    "زنی که به بچه شیر می‌دهد بچه زن شیر دادن غذا دادن مراقبت",
+    ["👩🏻‍🍼", "👩🏼‍🍼", "👩🏽‍🍼", "👩🏾‍🍼", "👩🏿‍🍼"]
+  ],
+  [
+    "👨‍🍼",
+    0,
+    "baby feeding man man feeding baby nursing",
+    "مردی که به بچه شیر می‌دهد بچه شیر دادن غذا دادن مراقبت مرد",
+    ["👨🏻‍🍼", "👨🏼‍🍼", "👨🏽‍🍼", "👨🏾‍🍼", "👨🏿‍🍼"]
+  ],
+  [
+    "🧑‍🍼",
+    0,
+    "baby feeding nursing person person feeding baby",
+    "شخصی که به بچه شیر می‌دهد بچه شخص شخصی که به بچه غذا می‌دهد شیر غذا دادن مراقبت",
+    ["🧑🏻‍🍼", "🧑🏼‍🍼", "🧑🏽‍🍼", "🧑🏾‍🍼", "🧑🏿‍🍼"]
+  ],
+  [
+    "👼",
+    0,
+    "angel baby baby angel face fairy tale fantasy",
+    "فرشته کوچولو بچه پری صورت فانتزی فرشته کودک",
+    ["👼🏻", "👼🏼", "👼🏽", "👼🏾", "👼🏿"]
+  ],
+  [
+    "🎅",
+    0,
+    "celebration christmas claus father santa santa claus",
+    "بابا نوئل پدر جشن جن و پری سانتا فانتزی کریسمس",
+    ["🎅🏻", "🎅🏼", "🎅🏽", "🎅🏾", "🎅🏿"]
+  ],
+  [
+    "🤶",
+    0,
+    "celebration christmas claus mother mrs. mrs. claus",
+    "مامان نوئل پیرزن خاله ریزه کریسمس مادربزرگ مامان بزرگ",
+    ["🤶🏻", "🤶🏼", "🤶🏽", "🤶🏾", "🤶🏿"]
+  ],
+  ["🧑‍🎄", 0, "christmas claus mx claus", "نوئل نوئل، کریسمس", ["🧑🏻‍🎄", "🧑🏼‍🎄", "🧑🏽‍🎄", "🧑🏾‍🎄", "🧑🏿‍🎄"]],
+  [
+    "🦸",
+    0,
+    "good hero heroine superhero superpower",
+    "ابرقهرمان ابرقدرت خوب دلاور شیرزن شیرمرد قهرمان",
+    ["🦸🏻", "🦸🏼", "🦸🏽", "🦸🏾", "🦸🏿"]
+  ],
+  [
+    "🦸‍♂️",
+    0,
+    "good hero man man superhero superpower",
+    "ابرقهرمان مرد ابرقدرت ابرقهرمان خوب دلاور شیرمرد قهرمان",
+    ["🦸🏻‍♂️", "🦸🏼‍♂️", "🦸🏽‍♂️", "🦸🏾‍♂️", "🦸🏿‍♂️"]
+  ],
+  [
+    "🦸‍♀️",
+    0,
+    "good hero heroine superpower woman woman superhero",
+    "ابرقهرمان زن ابرقدرت ابرقهرمان خوب دلاور شیرزن قهرمان",
+    ["🦸🏻‍♀️", "🦸🏼‍♀️", "🦸🏽‍♀️", "🦸🏾‍♀️", "🦸🏿‍♀️"]
+  ],
+  [
+    "🦹",
+    0,
+    "criminal evil superpower supervillain villain",
+    "ابرشرور آدم شرور ابرقدرت اهریمن تبهکار شرور بزرگ مجرم",
+    ["🦹🏻", "🦹🏼", "🦹🏽", "🦹🏾", "🦹🏿"]
+  ],
+  [
+    "🦹‍♂️",
+    0,
+    "criminal evil man man supervillain superpower villain",
+    "ابرشرور مرد آدم شرور ابرقدرت اهریمن تبهکار مرد",
+    ["🦹🏻‍♂️", "🦹🏼‍♂️", "🦹🏽‍♂️", "🦹🏾‍♂️", "🦹🏿‍♂️"]
+  ],
+  [
+    "🦹‍♀️",
+    0,
+    "criminal evil superpower villain woman woman supervillain",
+    "ابرشرور زن آدم شرور ابرقدرت اهریمن تبهکار زن",
+    ["🦹🏻‍♀️", "🦹🏼‍♀️", "🦹🏽‍♀️", "🦹🏾‍♀️", "🦹🏿‍♀️"]
+  ],
+  [
+    "🧙",
+    0,
+    "mage sorcerer sorceress witch wizard",
+    "ساحر افسونگر جادوگر جادوگر زن ساحره",
+    ["🧙🏻", "🧙🏼", "🧙🏽", "🧙🏾", "🧙🏿"]
+  ],
+  [
+    "🧙‍♂️",
+    0,
+    "man mage sorcerer wizard",
+    "ساحر مرد ساحر طلسم‌گر مرد مرد جادوگر",
+    ["🧙🏻‍♂️", "🧙🏼‍♂️", "🧙🏽‍♂️", "🧙🏾‍♂️", "🧙🏿‍♂️"]
+  ],
+  [
+    "🧙‍♀️",
+    0,
+    "sorceress witch woman mage",
+    "ساحر زن افسونگر جادوگر زن زن جادوگر ساحره",
+    ["🧙🏻‍♀️", "🧙🏼‍♀️", "🧙🏽‍♀️", "🧙🏾‍♀️", "🧙🏿‍♀️"]
+  ],
+  [
+    "🧚",
+    0,
+    "fairy oberon puck titania",
+    "پری ابرون پادشاه پریان تیتانیا جن و پری ملکه پریان هاب‌گابلین",
+    ["🧚🏻", "🧚🏼", "🧚🏽", "🧚🏾", "🧚🏿"]
+  ],
+  [
+    "🧚‍♂️",
+    0,
+    "man fairy oberon puck",
+    "پری مرد ابرون پادشاه پریان جن و پری لولو هاب‌گابلین",
+    ["🧚🏻‍♂️", "🧚🏼‍♂️", "🧚🏽‍♂️", "🧚🏾‍♂️", "🧚🏿‍♂️"]
+  ],
+  ["🧚‍♀️", 0, "titania woman fairy", "پری زن تیتانیا ملکه پریان", ["🧚🏻‍♀️", "🧚🏼‍♀️", "🧚🏽‍♀️", "🧚🏾‍♀️", "🧚🏿‍♀️"]],
+  [
+    "🧛",
+    0,
+    "dracula undead vampire",
+    "خون‌آشام دراکولا مرده متحرک",
+    ["🧛🏻", "🧛🏼", "🧛🏽", "🧛🏾", "🧛🏿"]
+  ],
+  [
+    "🧛‍♂️",
+    0,
+    "dracula man vampire undead",
+    "خون‌آشام مرد دراکولا مرده متحرک",
+    ["🧛🏻‍♂️", "🧛🏼‍♂️", "🧛🏽‍♂️", "🧛🏾‍♂️", "🧛🏿‍♂️"]
+  ],
+  [
+    "🧛‍♀️",
+    0,
+    "undead woman vampire",
+    "دراکولای زن زن دراکولا مرده متحرک",
+    ["🧛🏻‍♀️", "🧛🏼‍♀️", "🧛🏽‍♀️", "🧛🏾‍♀️", "🧛🏿‍♀️"]
+  ],
+  [
+    "🧜",
+    0,
+    "mermaid merman merperson merwoman",
+    "دریامردمان بالاتنه انسان پایین‌تنه ماهی پری دریایی دریازن",
+    ["🧜🏻", "🧜🏼", "🧜🏽", "🧜🏾", "🧜🏿"]
+  ],
+  ["🧜‍♂️", 0, "merman triton", "دریامرد تریتون", ["🧜🏻‍♂️", "🧜🏼‍♂️", "🧜🏽‍♂️", "🧜🏾‍♂️", "🧜🏿‍♂️"]],
+  ["🧜‍♀️", 0, "mermaid merwoman", "پری دریایی دریازن", ["🧜🏻‍♀️", "🧜🏼‍♀️", "🧜🏽‍♀️", "🧜🏾‍♀️", "🧜🏿‍♀️"]],
+  ["🧝", 0, "elf magical", "اِلف جادویی سحرآمیز", ["🧝🏻", "🧝🏼", "🧝🏽", "🧝🏾", "🧝🏿"]],
+  ["🧝‍♂️", 0, "magical man elf", "اِلف مرد جادویی سحرآمیز", ["🧝🏻‍♂️", "🧝🏼‍♂️", "🧝🏽‍♂️", "🧝🏾‍♂️", "🧝🏿‍♂️"]],
+  ["🧝‍♀️", 0, "magical woman elf", "اِلف زن جادویی سحرآمیز", ["🧝🏻‍♀️", "🧝🏼‍♀️", "🧝🏽‍♀️", "🧝🏾‍♀️", "🧝🏿‍♀️"]],
+  ["🧞", 0, "djinn genie", "جن غول چراغ"],
+  ["🧞‍♂️", 0, "djinn man genie", "مرد جن جن جن مرد غول چراغ"],
+  ["🧞‍♀️", 0, "djinn woman genie", "زن جن جن جن زن غول چراغ"],
+  ["🧟", 0, "undead walking dead zombie", "مرده متحرک جسد متحرک زامبی"],
+  ["🧟‍♂️", 0, "man zombie undead walking dead", "مرده متحرک مرد جسد متحرک زامبی زن مرده متحرک زن"],
+  ["🧟‍♀️", 0, "undead walking dead woman zombie", "مرده متحرک زن جسد متحرک زامبی مرد مرده متحرک مرد"],
+  ["🧌", 0, "fairy tale fantasy monster troll", "غول افسانه تخیلی هیولا"],
+  [
+    "💆",
+    0,
+    "face massage person getting massage salon",
+    "ماساژ صورت سالن ماساژ",
+    ["💆🏻", "💆🏼", "💆🏽", "💆🏾", "💆🏿"]
+  ],
+  [
+    "💆‍♂️",
+    0,
+    "face man man getting massage massage",
+    "ماساژ صورت مرد سالن ماساژ ماساژ ماساژ صورت برای آقایان",
+    ["💆🏻‍♂️", "💆🏼‍♂️", "💆🏽‍♂️", "💆🏾‍♂️", "💆🏿‍♂️"]
+  ],
+  [
+    "💆‍♀️",
+    0,
+    "face massage woman woman getting massage",
+    "ماساژ صورت زن سالن ماساژ ماساژ ماساژ صورت برای خانم‌ها",
+    ["💆🏻‍♀️", "💆🏼‍♀️", "💆🏽‍♀️", "💆🏾‍♀️", "💆🏿‍♀️"]
+  ],
+  [
+    "💇",
+    0,
+    "barber beauty haircut parlor person getting haircut",
+    "آرایشگاه آرایشگر زیبایی",
+    ["💇🏻", "💇🏼", "💇🏽", "💇🏾", "💇🏿"]
+  ],
+  [
+    "💇‍♂️",
+    0,
+    "haircut man man getting haircut",
+    "مرد مو کوتاه می‌کند آرایشگاه آرایشگر کوتاه کردن مو مو",
+    ["💇🏻‍♂️", "💇🏼‍♂️", "💇🏽‍♂️", "💇🏾‍♂️", "💇🏿‍♂️"]
+  ],
+  [
+    "💇‍♀️",
+    0,
+    "haircut woman woman getting haircut",
+    "زن مو کوتاه می‌کند آرایشگاه آرایشگر کوتاه کردن مو مو",
+    ["💇🏻‍♀️", "💇🏼‍♀️", "💇🏽‍♀️", "💇🏾‍♀️", "💇🏿‍♀️"]
+  ],
+  [
+    "🚶",
+    0,
+    "hike person walking walk walking",
+    "عابر پیاده پیاده پیاده‌روی پیاده‌گردی راه رفتن",
+    ["🚶🏻", "🚶🏼", "🚶🏽", "🚶🏾", "🚶🏿"]
+  ],
+  [
+    "🚶‍♂️",
+    0,
+    "hike man man walking walk",
+    "مرد پیاده‌روی می‌کند پیاده گشتن پیاده‌روی راه رفتن راه‌پیمایی",
+    ["🚶🏻‍♂️", "🚶🏼‍♂️", "🚶🏽‍♂️", "🚶🏾‍♂️", "🚶🏿‍♂️"]
+  ],
+  [
+    "🚶‍♀️",
+    0,
+    "hike walk woman woman walking",
+    "زن پیاده‌روی می‌کند پیاده گشتن پیاده‌روی راه رفتن راه‌پیمایی",
+    ["🚶🏻‍♀️", "🚶🏼‍♀️", "🚶🏽‍♀️", "🚶🏾‍♀️", "🚶🏿‍♀️"]
+  ],
+  [
+    "🚶‍➡️",
+    0,
+    "hike person walking person walking facing right walk walking",
+    "",
+    ["🚶🏻‍➡️", "🚶🏼‍➡️", "🚶🏽‍➡️", "🚶🏾‍➡️", "🚶🏿‍➡️"]
+  ],
+  [
+    "🚶‍♀️‍➡️",
+    0,
+    "hike walk woman woman walking woman walking facing right",
+    "",
+    ["🚶🏻‍♀️‍➡️", "🚶🏼‍♀️‍➡️", "🚶🏽‍♀️‍➡️", "🚶🏾‍♀️‍➡️", "🚶🏿‍♀️‍➡️"]
+  ],
+  [
+    "🚶‍♂️‍➡️",
+    0,
+    "hike man man walking man walking facing right walk",
+    "",
+    ["🚶🏻‍♂️‍➡️", "🚶🏼‍♂️‍➡️", "🚶🏽‍♂️‍➡️", "🚶🏾‍♂️‍➡️", "🚶🏿‍♂️‍➡️"]
+  ],
+  [
+    "🧍",
+    0,
+    "person standing stand standing",
+    "آدم ایستاده ایستادن ایستاده",
+    ["🧍🏻", "🧍🏼", "🧍🏽", "🧍🏾", "🧍🏿"]
+  ],
+  ["🧍‍♂️", 0, "man man standing standing", "مرد ایستاده ایستاده مرد", ["🧍🏻‍♂️", "🧍🏼‍♂️", "🧍🏽‍♂️", "🧍🏾‍♂️", "🧍🏿‍♂️"]],
+  [
+    "🧍‍♀️",
+    0,
+    "standing woman woman standing",
+    "زن ایستاده ایستاده زن",
+    ["🧍🏻‍♀️", "🧍🏼‍♀️", "🧍🏽‍♀️", "🧍🏾‍♀️", "🧍🏿‍♀️"]
+  ],
+  [
+    "🧎",
+    0,
+    "kneel kneeling person kneeling",
+    "آدم زانوزده زانو زدن زانوزده",
+    ["🧎🏻", "🧎🏼", "🧎🏽", "🧎🏾", "🧎🏿"]
+  ],
+  ["🧎‍♂️", 0, "kneeling man man kneeling", "مرد زانوزده زانوزده مرد", ["🧎🏻‍♂️", "🧎🏼‍♂️", "🧎🏽‍♂️", "🧎🏾‍♂️", "🧎🏿‍♂️"]],
+  [
+    "🧎‍♀️",
+    0,
+    "kneeling woman woman kneeling",
+    "زن زانوزده زانوزده زن",
+    ["🧎🏻‍♀️", "🧎🏼‍♀️", "🧎🏽‍♀️", "🧎🏾‍♀️", "🧎🏿‍♀️"]
+  ],
+  [
+    "🧎‍➡️",
+    0,
+    "kneel kneeling person kneeling person kneeling facing right",
+    "",
+    ["🧎🏻‍➡️", "🧎🏼‍➡️", "🧎🏽‍➡️", "🧎🏾‍➡️", "🧎🏿‍➡️"]
+  ],
+  ["🧎‍♀️‍➡️", 0, "kneeling woman woman kneeling facing right", "", ["🧎🏻‍♀️‍➡️", "🧎🏼‍♀️‍➡️", "🧎🏽‍♀️‍➡️", "🧎🏾‍♀️‍➡️", "🧎🏿‍♀️‍➡️"]],
+  ["🧎‍♂️‍➡️", 0, "kneeling man man kneeling facing right", "", ["🧎🏻‍♂️‍➡️", "🧎🏼‍♂️‍➡️", "🧎🏽‍♂️‍➡️", "🧎🏾‍♂️‍➡️", "🧎🏿‍♂️‍➡️"]],
+  [
+    "🧑‍🦯",
+    0,
+    "accessibility blind person with white cane",
+    "شخصی با عصای راهنما دسترس‌پذیری شخصی با عصای سفید نابینا",
+    ["🧑🏻‍🦯", "🧑🏼‍🦯", "🧑🏽‍🦯", "🧑🏾‍🦯", "🧑🏿‍🦯"]
+  ],
+  [
+    "🧑‍🦯‍➡️",
+    0,
+    "accessibility blind person with white cane person with white cane facing right",
+    "",
+    ["🧑🏻‍🦯‍➡️", "🧑🏼‍🦯‍➡️", "🧑🏽‍🦯‍➡️", "🧑🏾‍🦯‍➡️", "🧑🏿‍🦯‍➡️"]
+  ],
+  [
+    "👨‍🦯",
+    0,
+    "accessibility blind man man with white cane",
+    "مرد با عصای سفید دسترس‌پذیری مرد نابینا",
+    ["👨🏻‍🦯", "👨🏼‍🦯", "👨🏽‍🦯", "👨🏾‍🦯", "👨🏿‍🦯"]
+  ],
+  [
+    "👨‍🦯‍➡️",
+    0,
+    "accessibility blind man man with white cane man with white cane facing right",
+    "",
+    ["👨🏻‍🦯‍➡️", "👨🏼‍🦯‍➡️", "👨🏽‍🦯‍➡️", "👨🏾‍🦯‍➡️", "👨🏿‍🦯‍➡️"]
+  ],
+  [
+    "👩‍🦯",
+    0,
+    "accessibility blind woman woman with white cane",
+    "زن با عصای سفید دسترس‌پذیری زن نابینا",
+    ["👩🏻‍🦯", "👩🏼‍🦯", "👩🏽‍🦯", "👩🏾‍🦯", "👩🏿‍🦯"]
+  ],
+  [
+    "👩‍🦯‍➡️",
+    0,
+    "accessibility blind woman woman with white cane woman with white cane facing right",
+    "",
+    ["👩🏻‍🦯‍➡️", "👩🏼‍🦯‍➡️", "👩🏽‍🦯‍➡️", "👩🏾‍🦯‍➡️", "👩🏿‍🦯‍➡️"]
+  ],
+  [
+    "🧑‍🦼",
+    0,
+    "accessibility person in motorized wheelchair wheelchair",
+    "شخصی با صندلی چرخ‌دار موتوری دسترس‌پذیری صندلی چرخ‌دار",
+    ["🧑🏻‍🦼", "🧑🏼‍🦼", "🧑🏽‍🦼", "🧑🏾‍🦼", "🧑🏿‍🦼"]
+  ],
+  [
+    "🧑‍🦼‍➡️",
+    0,
+    "accessibility person in motorized wheelchair person in motorized wheelchair facing right wheelchair",
+    "",
+    ["🧑🏻‍🦼‍➡️", "🧑🏼‍🦼‍➡️", "🧑🏽‍🦼‍➡️", "🧑🏾‍🦼‍➡️", "🧑🏿‍🦼‍➡️"]
+  ],
+  [
+    "👨‍🦼",
+    0,
+    "accessibility man man in motorized wheelchair wheelchair",
+    "مرد در صندلی چرخ‌دار برقی دسترس‌پذیری صندلی چرخ‌دار مرد",
+    ["👨🏻‍🦼", "👨🏼‍🦼", "👨🏽‍🦼", "👨🏾‍🦼", "👨🏿‍🦼"]
+  ],
+  [
+    "👨‍🦼‍➡️",
+    0,
+    "accessibility man man in motorized wheelchair man in motorized wheelchair facing right wheelchair",
+    "",
+    ["👨🏻‍🦼‍➡️", "👨🏼‍🦼‍➡️", "👨🏽‍🦼‍➡️", "👨🏾‍🦼‍➡️", "👨🏿‍🦼‍➡️"]
+  ],
+  [
+    "👩‍🦼",
+    0,
+    "accessibility wheelchair woman woman in motorized wheelchair",
+    "زن در صندلی چرخ‌دار برقی دسترس‌پذیری زن صندلی چرخ‌دار",
+    ["👩🏻‍🦼", "👩🏼‍🦼", "👩🏽‍🦼", "👩🏾‍🦼", "👩🏿‍🦼"]
+  ],
+  [
+    "👩‍🦼‍➡️",
+    0,
+    "accessibility wheelchair woman woman in motorized wheelchair woman in motorized wheelchair facing right",
+    "",
+    ["👩🏻‍🦼‍➡️", "👩🏼‍🦼‍➡️", "👩🏽‍🦼‍➡️", "👩🏾‍🦼‍➡️", "👩🏿‍🦼‍➡️"]
+  ],
+  [
+    "🧑‍🦽",
+    0,
+    "accessibility person in manual wheelchair wheelchair",
+    "شخصی با صندلی چرخ‌دار دستی دسترس‌پذیری صندلی چرخ‌دار",
+    ["🧑🏻‍🦽", "🧑🏼‍🦽", "🧑🏽‍🦽", "🧑🏾‍🦽", "🧑🏿‍🦽"]
+  ],
+  [
+    "🧑‍🦽‍➡️",
+    0,
+    "accessibility person in manual wheelchair person in manual wheelchair facing right wheelchair",
+    "",
+    ["🧑🏻‍🦽‍➡️", "🧑🏼‍🦽‍➡️", "🧑🏽‍🦽‍➡️", "🧑🏾‍🦽‍➡️", "🧑🏿‍🦽‍➡️"]
+  ],
+  [
+    "👨‍🦽",
+    0,
+    "accessibility man man in manual wheelchair wheelchair",
+    "مرد در صندلی چرخ‌دار دستی دسترس‌پذیری صندلی چرخ‌دار مرد",
+    ["👨🏻‍🦽", "👨🏼‍🦽", "👨🏽‍🦽", "👨🏾‍🦽", "👨🏿‍🦽"]
+  ],
+  [
+    "👨‍🦽‍➡️",
+    0,
+    "accessibility man man in manual wheelchair man in manual wheelchair facing right wheelchair",
+    "",
+    ["👨🏻‍🦽‍➡️", "👨🏼‍🦽‍➡️", "👨🏽‍🦽‍➡️", "👨🏾‍🦽‍➡️", "👨🏿‍🦽‍➡️"]
+  ],
+  [
+    "👩‍🦽",
+    0,
+    "accessibility wheelchair woman woman in manual wheelchair",
+    "زن در صندلی چرخ‌دار دستی دسترس‌پذیری زن صندلی چرخ‌دار",
+    ["👩🏻‍🦽", "👩🏼‍🦽", "👩🏽‍🦽", "👩🏾‍🦽", "👩🏿‍🦽"]
+  ],
+  [
+    "👩‍🦽‍➡️",
+    0,
+    "accessibility wheelchair woman woman in manual wheelchair woman in manual wheelchair facing right",
+    "",
+    ["👩🏻‍🦽‍➡️", "👩🏼‍🦽‍➡️", "👩🏽‍🦽‍➡️", "👩🏾‍🦽‍➡️", "👩🏿‍🦽‍➡️"]
+  ],
+  [
+    "🏃",
+    0,
+    "marathon person running running",
+    "دونده استقامت دو دویدن ماراتن",
+    ["🏃🏻", "🏃🏼", "🏃🏽", "🏃🏾", "🏃🏿"]
+  ],
+  [
+    "🏃‍♂️",
+    0,
+    "man man running marathon racing running",
+    "مرد دونده دونده مرد دویدن ماراتن مرد می‌دود مسابقه دو",
+    ["🏃🏻‍♂️", "🏃🏼‍♂️", "🏃🏽‍♂️", "🏃🏾‍♂️", "🏃🏿‍♂️"]
+  ],
+  [
+    "🏃‍♀️",
+    0,
+    "marathon racing running woman woman running",
+    "زن دونده دونده زن دویدن زن می‌دود ماراتن مسابقه دو",
+    ["🏃🏻‍♀️", "🏃🏼‍♀️", "🏃🏽‍♀️", "🏃🏾‍♀️", "🏃🏿‍♀️"]
+  ],
+  [
+    "🏃‍➡️",
+    0,
+    "marathon person running person running facing right running",
+    "",
+    ["🏃🏻‍➡️", "🏃🏼‍➡️", "🏃🏽‍➡️", "🏃🏾‍➡️", "🏃🏿‍➡️"]
+  ],
+  [
+    "🏃‍♀️‍➡️",
+    0,
+    "marathon racing running woman woman running facing right",
+    "",
+    ["🏃🏻‍♀️‍➡️", "🏃🏼‍♀️‍➡️", "🏃🏽‍♀️‍➡️", "🏃🏾‍♀️‍➡️", "🏃🏿‍♀️‍➡️"]
+  ],
+  [
+    "🏃‍♂️‍➡️",
+    0,
+    "man man running facing right marathon racing running",
+    "",
+    ["🏃🏻‍♂️‍➡️", "🏃🏼‍♂️‍➡️", "🏃🏽‍♂️‍➡️", "🏃🏾‍♂️‍➡️", "🏃🏿‍♂️‍➡️"]
+  ],
+  ["💃", 0, "dance dancing woman woman dancing", "رقاص رقصیدن", ["💃🏻", "💃🏼", "💃🏽", "💃🏾", "💃🏿"]],
+  [
+    "🕺",
+    0,
+    "dance dancing man man dancing",
+    "مرد درحال رقص رقص شیک مرد",
+    ["🕺🏻", "🕺🏼", "🕺🏽", "🕺🏾", "🕺🏿"]
+  ],
+  [
+    "🕴️",
+    0,
+    "business person person in suit levitating suit",
+    "پرواز مرد با لباس رسمی شغل آزاد کت و شلوار کسب‌وکار لباس رسمی مرد",
+    ["🕴🏻", "🕴🏼", "🕴🏽", "🕴🏾", "🕴🏿"]
+  ],
+  ["👯", 0, "bunny ear dancer partying people with bunny ears", "رقص بانی خرگوش دختر رقاص زن گوش"],
+  [
+    "👯‍♂️",
+    0,
+    "bunny ear dancer men men with bunny ears partying",
+    "مردان در پارتی پارتی پارتی دادن مهمانی دادن مهمانی رفتن"
+  ],
+  [
+    "👯‍♀️",
+    0,
+    "bunny ear dancer partying women women with bunny ears",
+    "زنان در پارتی پارتی پارتی دادن مهمانی دادن مهمانی رفتن"
+  ],
+  [
+    "🧖",
+    0,
+    "person in steamy room sauna steam room",
+    "فردی در حمام بخار اتاق بخار حمام بخار سونا",
+    ["🧖🏻", "🧖🏼", "🧖🏽", "🧖🏾", "🧖🏿"]
+  ],
+  [
+    "🧖‍♂️",
+    0,
+    "man in steamy room sauna steam room",
+    "مرد در حمام بخار اتاق بخار حمام بخار سونا",
+    ["🧖🏻‍♂️", "🧖🏼‍♂️", "🧖🏽‍♂️", "🧖🏾‍♂️", "🧖🏿‍♂️"]
+  ],
+  [
+    "🧖‍♀️",
+    0,
+    "sauna steam room woman in steamy room",
+    "زن در حمام بخار اتاق بخار حمام بخار سونا",
+    ["🧖🏻‍♀️", "🧖🏼‍♀️", "🧖🏽‍♀️", "🧖🏾‍♀️", "🧖🏿‍♀️"]
+  ],
+  [
+    "🧗",
+    0,
+    "climber person climbing",
+    "فردی کوه‌نوردی می‌کند کوه‌پیما کوه‌نورد",
+    ["🧗🏻", "🧗🏼", "🧗🏽", "🧗🏾", "🧗🏿"]
+  ],
+  [
+    "🧗‍♂️",
+    0,
+    "climber man climbing",
+    "مرد کوه‌نوردی می‌کند مرد کوه‌پیما مرد کوه‌نورد",
+    ["🧗🏻‍♂️", "🧗🏼‍♂️", "🧗🏽‍♂️", "🧗🏾‍♂️", "🧗🏿‍♂️"]
+  ],
+  [
+    "🧗‍♀️",
+    0,
+    "climber woman climbing",
+    "زن کوه‌نوردی می‌کند زن کوه‌پیما زن کوه‌نورد",
+    ["🧗🏻‍♀️", "🧗🏼‍♀️", "🧗🏽‍♀️", "🧗🏾‍♀️", "🧗🏿‍♀️"]
+  ],
+  ["🤺", 0, "fencer fencing person fencing sword", "شمشیربازی رزمی ورزش"],
+  [
+    "🏇",
+    0,
+    "horse horse racing jockey racehorse racing",
+    "مسابقه اسب‌سواری اسب اسب‌سواری مسابقه",
+    ["🏇🏻", "🏇🏼", "🏇🏽", "🏇🏾", "🏇🏿"]
+  ],
+  ["⛷️", 0, "ski skier snow", "اسکی‌سوار اسکی برف"],
+  ["🏂️", 0, "ski snow snowboard snowboarder", "اسنوبرد اسکی برف", ["🏂🏻", "🏂🏼", "🏂🏽", "🏂🏾", "🏂🏿"]],
+  ["🏌️", 0, "ball golf person golfing", "گلف‌باز توپ گلف", ["🏌🏻", "🏌🏼", "🏌🏽", "🏌🏾", "🏌🏿"]],
+  [
+    "🏌️‍♂️",
+    0,
+    "golf man man golfing",
+    "گلف‌باز مرد بازی گلف گلف گلف‌بازی گلف‌بازی کردن",
+    ["🏌🏻‍♂️", "🏌🏼‍♂️", "🏌🏽‍♂️", "🏌🏾‍♂️", "🏌🏿‍♂️"]
+  ],
+  [
+    "🏌️‍♀️",
+    0,
+    "golf woman woman golfing",
+    "گلف‌باز زن بازی گلف گلف گلف‌بازی گلف‌بازی کردن",
+    ["🏌🏻‍♀️", "🏌🏼‍♀️", "🏌🏽‍♀️", "🏌🏾‍♀️", "🏌🏿‍♀️"]
+  ],
+  ["🏄️", 0, "person surfing surfing", "موج‌سوار موج‌سواری", ["🏄🏻", "🏄🏼", "🏄🏽", "🏄🏾", "🏄🏿"]],
+  [
+    "🏄‍♂️",
+    0,
+    "man man surfing surfing",
+    "موج‌سوار مرد موج موج‌سواری موج‌سواری کردن",
+    ["🏄🏻‍♂️", "🏄🏼‍♂️", "🏄🏽‍♂️", "🏄🏾‍♂️", "🏄🏿‍♂️"]
+  ],
+  [
+    "🏄‍♀️",
+    0,
+    "surfing woman woman surfing",
+    "موج‌سوار زن موج موج‌سواری موج‌سواری کردن",
+    ["🏄🏻‍♀️", "🏄🏼‍♀️", "🏄🏽‍♀️", "🏄🏾‍♀️", "🏄🏿‍♀️"]
+  ],
+  [
+    "🚣",
+    0,
+    "boat person rowing boat rowboat",
+    "قایق پارویی قایق وسیله نقلیه",
+    ["🚣🏻", "🚣🏼", "🚣🏽", "🚣🏾", "🚣🏿"]
+  ],
+  [
+    "🚣‍♂️",
+    0,
+    "boat man man rowing boat rowboat",
+    "پاروزن مرد پارو پارو زدن پاروزنی مرد پاروزن",
+    ["🚣🏻‍♂️", "🚣🏼‍♂️", "🚣🏽‍♂️", "🚣🏾‍♂️", "🚣🏿‍♂️"]
+  ],
+  [
+    "🚣‍♀️",
+    0,
+    "boat rowboat woman woman rowing boat",
+    "پاروزن زن پارو پارو زدن پاروزنی زن پاروزن",
+    ["🚣🏻‍♀️", "🚣🏼‍♀️", "🚣🏽‍♀️", "🚣🏾‍♀️", "🚣🏿‍♀️"]
+  ],
+  ["🏊️", 0, "person swimming swim", "شناگر شنا", ["🏊🏻", "🏊🏼", "🏊🏽", "🏊🏾", "🏊🏿"]],
+  [
+    "🏊‍♂️",
+    0,
+    "man man swimming swim",
+    "شناگر مرد آب‌تنی شنا شنا کردن شناگر",
+    ["🏊🏻‍♂️", "🏊🏼‍♂️", "🏊🏽‍♂️", "🏊🏾‍♂️", "🏊🏿‍♂️"]
+  ],
+  [
+    "🏊‍♀️",
+    0,
+    "swim woman woman swimming",
+    "شناگر زن آب‌تنی شنا شنا کردن شناگر",
+    ["🏊🏻‍♀️", "🏊🏼‍♀️", "🏊🏽‍♀️", "🏊🏾‍♀️", "🏊🏿‍♀️"]
+  ],
+  ["⛹️", 0, "ball person bouncing ball", "شخص با توپ توپ", ["⛹🏻", "⛹🏼", "⛹🏽", "⛹🏾", "⛹🏿"]],
+  [
+    "⛹️‍♂️",
+    0,
+    "ball man man bouncing ball",
+    "مرد و توپ بسکتبال توپ توپ‌بازی توپ‌بازی کردن",
+    ["⛹🏻‍♂️", "⛹🏼‍♂️", "⛹🏽‍♂️", "⛹🏾‍♂️", "⛹🏿‍♂️"]
+  ],
+  [
+    "⛹️‍♀️",
+    0,
+    "ball woman woman bouncing ball",
+    "زن و توپ بسکتبال توپ توپ‌بازی توپ‌بازی کردن",
+    ["⛹🏻‍♀️", "⛹🏼‍♀️", "⛹🏽‍♀️", "⛹🏾‍♀️", "⛹🏿‍♀️"]
+  ],
+  [
+    "🏋️",
+    0,
+    "lifter person lifting weights weight",
+    "وزنه‌بردار بلند کردن وزنه",
+    ["🏋🏻", "🏋🏼", "🏋🏽", "🏋🏾", "🏋🏿"]
+  ],
+  [
+    "🏋️‍♂️",
+    0,
+    "man man lifting weights weight lifter",
+    "وزنه‌بردار مرد بلند کردن وزنه وزنه‌برداری",
+    ["🏋🏻‍♂️", "🏋🏼‍♂️", "🏋🏽‍♂️", "🏋🏾‍♂️", "🏋🏿‍♂️"]
+  ],
+  [
+    "🏋️‍♀️",
+    0,
+    "weight lifter woman woman lifting weights",
+    "وزنه‌بردار زن بلند کردن وزنه وزنه‌برداری",
+    ["🏋🏻‍♀️", "🏋🏼‍♀️", "🏋🏽‍♀️", "🏋🏾‍♀️", "🏋🏿‍♀️"]
+  ],
+  [
+    "🚴",
+    0,
+    "bicycle biking cyclist person biking",
+    "دوچرخه‌سوار دوچرخه",
+    ["🚴🏻", "🚴🏼", "🚴🏽", "🚴🏾", "🚴🏿"]
+  ],
+  [
+    "🚴‍♂️",
+    0,
+    "bicycle biking cyclist man man biking",
+    "دوچرخه‌سوار مرد دوچرخه دوچرخه‌سواری رکاب زدن",
+    ["🚴🏻‍♂️", "🚴🏼‍♂️", "🚴🏽‍♂️", "🚴🏾‍♂️", "🚴🏿‍♂️"]
+  ],
+  [
+    "🚴‍♀️",
+    0,
+    "bicycle biking cyclist woman woman biking",
+    "دوچرخه‌سوار زن دوچرخه دوچرخه‌سواری رکاب زدن",
+    ["🚴🏻‍♀️", "🚴🏼‍♀️", "🚴🏽‍♀️", "🚴🏾‍♀️", "🚴🏿‍♀️"]
+  ],
+  [
+    "🚵",
+    0,
+    "bicycle bicyclist bike cyclist mountain person mountain biking",
+    "دوچرخه کوهستان دوچرخه دوچرخه‌سوار کوهستان",
+    ["🚵🏻", "🚵🏼", "🚵🏽", "🚵🏾", "🚵🏿"]
+  ],
+  [
+    "🚵‍♂️",
+    0,
+    "bicycle bike cyclist man man mountain biking mountain",
+    "مرد و دوچرخه‌سواری کوهستان دوچرخه‌سوار کوهستان دوچرخه‌سواری مردان کوهستان",
+    ["🚵🏻‍♂️", "🚵🏼‍♂️", "🚵🏽‍♂️", "🚵🏾‍♂️", "🚵🏿‍♂️"]
+  ],
+  [
+    "🚵‍♀️",
+    0,
+    "bicycle bike biking cyclist mountain woman woman mountain biking",
+    "زن و دوچرخه‌سواری کوهستان دوچرخه‌سوار کوهستان دوچرخه‌سواری زنان کوهستان",
+    ["🚵🏻‍♀️", "🚵🏼‍♀️", "🚵🏽‍♀️", "🚵🏾‍♀️", "🚵🏿‍♀️"]
+  ],
+  [
+    "🤸",
+    0,
+    "cartwheel gymnastics person cartwheeling",
+    "حرکت چرخ و فلک چرخ و فلک ژیمناستیک کله ملق ورزش",
+    ["🤸🏻", "🤸🏼", "🤸🏽", "🤸🏾", "🤸🏿"]
+  ],
+  [
+    "🤸‍♂️",
+    0,
+    "cartwheel gymnastics man man cartwheeling",
+    "مردِ چرخ‌وفلک‌زن چرخ‌وفلک حرکت چرخ‌وفلک مردان کله معلق مرد حرکت چرخ‌وفلک می‌زند",
+    ["🤸🏻‍♂️", "🤸🏼‍♂️", "🤸🏽‍♂️", "🤸🏾‍♂️", "🤸🏿‍♂️"]
+  ],
+  [
+    "🤸‍♀️",
+    0,
+    "cartwheel gymnastics woman woman cartwheeling",
+    "زنِ چرخ‌وفلک‌زن چرخ‌وفلک حرکت چرخ‌وفلک زنان زن حرکت چرخ‌وفلک می‌زند کله معلق",
+    ["🤸🏻‍♀️", "🤸🏼‍♀️", "🤸🏽‍♀️", "🤸🏾‍♀️", "🤸🏿‍♀️"]
+  ],
+  [
+    "🤼",
+    0,
+    "people wrestling wrestle wrestler",
+    "کُشتی‌گیران رقابت کشتی کُشتی کُشتی‌گیر مبارزه ورزش"
+  ],
+  ["🤼‍♂️", 0, "men men wrestling wrestle", "کُشتی‌گیر مرد زورآزمایی کشتی کُشتی کُشتی گرفتن کشتی‌گیر"],
+  [
+    "🤼‍♀️",
+    0,
+    "women women wrestling wrestle",
+    "کُشتی‌گیر زن زورآزمایی کشتی کُشتی کُشتی گرفتن کشتی‌گیر"
+  ],
+  [
+    "🤽",
+    0,
+    "person playing water polo polo water",
+    "واترپلو ورزش ورزش آبی",
+    ["🤽🏻", "🤽🏼", "🤽🏽", "🤽🏾", "🤽🏿"]
+  ],
+  [
+    "🤽‍♂️",
+    0,
+    "man man playing water polo water polo",
+    "واترپلو مردان واترپلو واترپلو بازی کردن ورزش آبی",
+    ["🤽🏻‍♂️", "🤽🏼‍♂️", "🤽🏽‍♂️", "🤽🏾‍♂️", "🤽🏿‍♂️"]
+  ],
+  [
+    "🤽‍♀️",
+    0,
+    "water polo woman woman playing water polo",
+    "واترپلو زنان واترپلو واترپلو بازی کردن ورزش آبی",
+    ["🤽🏻‍♀️", "🤽🏼‍♀️", "🤽🏽‍♀️", "🤽🏾‍♀️", "🤽🏿‍♀️"]
+  ],
+  [
+    "🤾",
+    0,
+    "ball handball person playing handball",
+    "هندبال مسابقه ورزش ورزش تیمی",
+    ["🤾🏻", "🤾🏼", "🤾🏽", "🤾🏾", "🤾🏿"]
+  ],
+  [
+    "🤾‍♂️",
+    0,
+    "handball man man playing handball",
+    "هندبالیست مرد هندبال هندبال بازی کردن هندبالیست",
+    ["🤾🏻‍♂️", "🤾🏼‍♂️", "🤾🏽‍♂️", "🤾🏾‍♂️", "🤾🏿‍♂️"]
+  ],
+  [
+    "🤾‍♀️",
+    0,
+    "handball woman woman playing handball",
+    "هندبالیست زن هندبال هندبال بازی کردن هندبالیست",
+    ["🤾🏻‍♀️", "🤾🏼‍♀️", "🤾🏽‍♀️", "🤾🏾‍♀️", "🤾🏿‍♀️"]
+  ],
+  [
+    "🤹",
+    0,
+    "balance juggle multitask person juggling skill",
+    "ژانگولربازی بالانس چندکاره حرکت نمایشی شعبده‌باز شعبده‌بازی مهارت",
+    ["🤹🏻", "🤹🏼", "🤹🏽", "🤹🏾", "🤹🏿"]
+  ],
+  [
+    "🤹‍♂️",
+    0,
+    "juggling man man juggling multitask",
+    "مرد ژانگولربازی می‌کند تردست مرد تردستی ژانگولر شعبده‌بازی",
+    ["🤹🏻‍♂️", "🤹🏼‍♂️", "🤹🏽‍♂️", "🤹🏾‍♂️", "🤹🏿‍♂️"]
+  ],
+  [
+    "🤹‍♀️",
+    0,
+    "juggling multitask woman woman juggling",
+    "زن ژانگولربازی می‌کند تردست زن تردستی ژانگولر شعبده‌بازی",
+    ["🤹🏻‍♀️", "🤹🏼‍♀️", "🤹🏽‍♀️", "🤹🏾‍♀️", "🤹🏿‍♀️"]
+  ],
+  [
+    "🧘",
+    0,
+    "meditation person in lotus position yoga",
+    "فرد در حالت خلسه خلسه مکاشفه یوگا",
+    ["🧘🏻", "🧘🏼", "🧘🏽", "🧘🏾", "🧘🏿"]
+  ],
+  [
+    "🧘‍♂️",
+    0,
+    "man in lotus position meditation yoga",
+    "مرد در حالت خلسه خلسه مکاشفه یوگا",
+    ["🧘🏻‍♂️", "🧘🏼‍♂️", "🧘🏽‍♂️", "🧘🏾‍♂️", "🧘🏿‍♂️"]
+  ],
+  [
+    "🧘‍♀️",
+    0,
+    "meditation woman in lotus position yoga",
+    "زن در حالت خلسه خلسه مکاشفه یوگا",
+    ["🧘🏻‍♀️", "🧘🏼‍♀️", "🧘🏽‍♀️", "🧘🏾‍♀️", "🧘🏿‍♀️"]
+  ],
+  [
+    "🛀",
+    0,
+    "bath bathtub person taking bath",
+    "فرد در وان حمام وان حمام",
+    ["🛀🏻", "🛀🏼", "🛀🏽", "🛀🏾", "🛀🏿"]
+  ],
+  [
+    "🛌",
+    0,
+    "good night hotel person in bed sleep",
+    "فرد در تختخواب خوابیدن هتل",
+    ["🛌🏻", "🛌🏼", "🛌🏽", "🛌🏾", "🛌🏿"]
+  ],
+  [
+    "🧑‍🤝‍🧑",
+    0,
+    "couple hand hold holding hands people holding hands person",
+    "اشخاصی دست در دست هم دست دست در دست زوج شخص",
+    ["🧑🏻‍🤝‍🧑🏻", "🧑🏻‍🤝‍🧑🏼", "🧑🏻‍🤝‍🧑🏽", "🧑🏻‍🤝‍🧑🏾", "🧑🏻‍🤝‍🧑🏿"]
+  ],
+  [
+    "👭",
+    0,
+    "couple hand holding hands women women holding hands",
+    "دو زن دست در دست دست دست در دست زن زوج همجنس‌گرا",
+    ["👭🏻", "👭🏼", "👭🏽", "👭🏾", "👭🏿"]
+  ],
+  [
+    "👫",
+    0,
+    "couple hand hold holding hands man woman woman and man holding hands",
+    "زن و مرد دست در‌ دست دست دست در دست زن زوج مرد",
+    ["👫🏻", "👫🏼", "👫🏽", "👫🏾", "👫🏿"]
+  ],
+  [
+    "👬",
+    0,
+    "couple gemini holding hands man men men holding hands twins zodiac",
+    "دو مرد دست در دست جوزا دست در دست دو مرد دوپیکر دوقلو زوج",
+    ["👬🏻", "👬🏼", "👬🏽", "👬🏾", "👬🏿"]
+  ],
+  ["💏", 0, "couple kiss", "بوسه داستان عاشقانه زوج عشق", ["💏🏻", "💏🏼", "💏🏽", "💏🏾", "💏🏿"]],
+  ["👩‍❤️‍💋‍👨", 0, "couple kiss kiss: woman, man man woman", "", ["👩🏻‍❤️‍💋‍👨🏻", "👩🏻‍❤️‍💋‍👨🏼", "👩🏻‍❤️‍💋‍👨🏽", "👩🏻‍❤️‍💋‍👨🏾", "👩🏻‍❤️‍💋‍👨🏿"]],
+  ["👨‍❤️‍💋‍👨", 0, "couple kiss kiss: man, man man", "", ["👨🏻‍❤️‍💋‍👨🏻", "👨🏻‍❤️‍💋‍👨🏼", "👨🏻‍❤️‍💋‍👨🏽", "👨🏻‍❤️‍💋‍👨🏾", "👨🏻‍❤️‍💋‍👨🏿"]],
+  ["👩‍❤️‍💋‍👩", 0, "couple kiss kiss: woman, woman woman", "", ["👩🏻‍❤️‍💋‍👩🏻", "👩🏻‍❤️‍💋‍👩🏼", "👩🏻‍❤️‍💋‍👩🏽", "👩🏻‍❤️‍💋‍👩🏾", "👩🏻‍❤️‍💋‍👩🏿"]],
+  [
+    "💑",
+    0,
+    "couple couple with heart love",
+    "زوج عاشق داستان عاشقانه زوج عشق قلب",
+    ["💑🏻", "💑🏼", "💑🏽", "💑🏾", "💑🏿"]
+  ],
+  [
+    "👩‍❤️‍👨",
+    0,
+    "couple couple with heart couple with heart: woman, man love man woman",
+    "",
+    ["👩🏻‍❤️‍👨🏻", "👩🏻‍❤️‍👨🏼", "👩🏻‍❤️‍👨🏽", "👩🏻‍❤️‍👨🏾", "👩🏻‍❤️‍👨🏿"]
+  ],
+  [
+    "👨‍❤️‍👨",
+    0,
+    "couple couple with heart couple with heart: man, man love man",
+    "",
+    ["👨🏻‍❤️‍👨🏻", "👨🏻‍❤️‍👨🏼", "👨🏻‍❤️‍👨🏽", "👨🏻‍❤️‍👨🏾", "👨🏻‍❤️‍👨🏿"]
+  ],
+  [
+    "👩‍❤️‍👩",
+    0,
+    "couple couple with heart couple with heart: woman, woman love woman",
+    "",
+    ["👩🏻‍❤️‍👩🏻", "👩🏻‍❤️‍👩🏼", "👩🏻‍❤️‍👩🏽", "👩🏻‍❤️‍👩🏾", "👩🏻‍❤️‍👩🏿"]
+  ],
+  ["👨‍👩‍👦", 0, "boy family family: man, woman, boy man woman", ""],
+  ["👨‍👩‍👧", 0, "family family: man, woman, girl girl man woman", ""],
+  ["👨‍👩‍👧‍👦", 0, "boy family family: man, woman, girl, boy girl man woman", ""],
+  ["👨‍👩‍👦‍👦", 0, "boy family family: man, woman, boy, boy man woman", ""],
+  ["👨‍👩‍👧‍👧", 0, "family family: man, woman, girl, girl girl man woman", ""],
+  ["👨‍👨‍👦", 0, "boy family family: man, man, boy man", ""],
+  ["👨‍👨‍👧", 0, "family family: man, man, girl girl man", ""],
+  ["👨‍👨‍👧‍👦", 0, "boy family family: man, man, girl, boy girl man", ""],
+  ["👨‍👨‍👦‍👦", 0, "boy family family: man, man, boy, boy man", ""],
+  ["👨‍👨‍👧‍👧", 0, "family family: man, man, girl, girl girl man", ""],
+  ["👩‍👩‍👦", 0, "boy family family: woman, woman, boy woman", ""],
+  ["👩‍👩‍👧", 0, "family family: woman, woman, girl girl woman", ""],
+  ["👩‍👩‍👧‍👦", 0, "boy family family: woman, woman, girl, boy girl woman", ""],
+  ["👩‍👩‍👦‍👦", 0, "boy family family: woman, woman, boy, boy woman", ""],
+  ["👩‍👩‍👧‍👧", 0, "family family: woman, woman, girl, girl girl woman", ""],
+  ["👨‍👦", 0, "boy family family: man, boy man", ""],
+  ["👨‍👦‍👦", 0, "boy family family: man, boy, boy man", ""],
+  ["👨‍👧", 0, "family family: man, girl girl man", ""],
+  ["👨‍👧‍👦", 0, "boy family family: man, girl, boy girl man", ""],
+  ["👨‍👧‍👧", 0, "family family: man, girl, girl girl man", ""],
+  ["👩‍👦", 0, "boy family family: woman, boy woman", ""],
+  ["👩‍👦‍👦", 0, "boy family family: woman, boy, boy woman", ""],
+  ["👩‍👧", 0, "family family: woman, girl girl woman", ""],
+  ["👩‍👧‍👦", 0, "boy family family: woman, girl, boy girl woman", ""],
+  ["👩‍👧‍👧", 0, "family family: woman, girl, girl girl woman", ""],
+  [
+    "🗣️",
+    0,
+    "face head silhouette speak speaking speaking head",
+    "درحال صحبت کردن سایه‌نما سر صحبت صحبت کردن صورت"
+  ],
+  [
+    "👤",
+    0,
+    "bust bust in silhouette silhouette",
+    "تندیس سایه‌نما تندیس سایه‌نما سیاه‌نما سیلوئت نیم‌چهره‌نما"
+  ],
+  [
+    "👥",
+    0,
+    "bust busts in silhouette silhouette",
+    "تندیس‌های سایه‌نما تندیس سایه‌نما سیاه‌نما سیلوئت نیم‌چهره‌نما"
+  ],
+  ["🫂", 0, "goodbye hello hug people hugging thanks", "درآغوش گرفتن تشکر خداحافظ روبوسی سلام"],
+  ["👪️", 0, "family", "خانواده خانه‌وار عائله فامیل"],
+  ["🧑‍🧑‍🧒", 0, "family: adult, adult, child", "خانواده: بزرگسال، بالغ، کودک"],
+  ["🧑‍🧑‍🧒‍🧒", 0, "family: adult, adult, child, child", "خانواده: بزرگسال، بالغ، کودک، فرزند"],
+  ["🧑‍🧒", 0, "family: adult, child", "خانواده: بزرگسال، کودک"],
+  ["🧑‍🧒‍🧒", 0, "family: adult, child, child", "خانواده: بزرگسال، کودک، فرزند"],
+  ["👣", 0, "clothing footprint footprints print", "رد پا اثر بدن پوشاک جای پا"],
+  ["🐵", 1, "face monkey monkey face", "صورت میمون صورت میمون"],
+  ["🐒", 1, "monkey", "میمون"],
+  ["🦍", 1, "gorilla", "گوریل جانور حیوان"],
+  ["🦧", 1, "ape orangutan", "اورانگوتان کپی"],
+  ["🐶", 1, "dog dog face face pet", "صورت سگ حیوان خانگی سگ صورت"],
+  ["🐕️", 1, "dog pet", "سگ حیوان خانگی"],
+  ["🦮", 1, "accessibility blind guide guide dog", "سگ راهنما دسترس‌پذیری راهنما نابینا"],
+  ["🐕‍🦺", 1, "accessibility assistance dog service service dog", "سگ کمکی دسترس‌پذیری سگ کمک کمکی"],
+  ["🐩", 1, "dog poodle", "پودل سگ"],
+  ["🐺", 1, "face wolf", "گرگ صورت"],
+  ["🦊", 1, "face fox", "روباه صورت"],
+  ["🦝", 1, "curious raccoon sly", "راکون باهوش ماهر"],
+  ["🐱", 1, "cat cat face face pet", "صورت گربه حیوان خانگی صورت گربه"],
+  ["🐈️", 1, "cat pet", "گربه حیوان خانگی"],
+  ["🐈‍⬛", 1, "black black cat cat unlucky", "گربه سیاه بدشانس سیاه گربه"],
+  ["🦁", 1, "face leo lion zodiac", "شیر برج فلکی زودیاک شیر جنگل صورت"],
+  ["🐯", 1, "face tiger tiger face", "صورت ببر ببر صورت"],
+  ["🐅", 1, "tiger", "ببر"],
+  ["🐆", 1, "leopard", "پلنگ"],
+  ["🐴", 1, "face horse horse face", "صورت اسب اسب صورت"],
+  ["🫎", 1, "animal antlers elk mammal moose", "موس"],
+  ["🫏", 1, "animal ass burro donkey mammal mule stubborn", "الاغ"],
+  ["🐎", 1, "equestrian horse racehorse racing", "اسب اسب‌سواری مسابقه"],
+  ["🦄", 1, "face unicorn", "تک‌شاخ صورت"],
+  ["🦓", 1, "stripe zebra", "گورخر حیوان راه‌راه راه‌راه گور"],
+  ["🦌", 1, "deer", "گوزن حیوان"],
+  ["🦬", 1, "bison buffalo herd wisent", "گاومیش بایسون بوفالو گله ویسنت"],
+  ["🐮", 1, "cow cow face face", "صورت گاو صورت گاو"],
+  ["🐂", 1, "bull ox taurus zodiac", "گاو نر برج ثور برج فلکی زودیاک"],
+  ["🐃", 1, "buffalo water water buffalo", "بوفالوی آبی آب بوفالو"],
+  ["🐄", 1, "cow", "گاو ماده گاو"],
+  ["🐷", 1, "face pig pig face", "صورت خوک خوک صورت"],
+  ["🐖", 1, "pig sow", "خوک ماده خوک"],
+  ["🐗", 1, "boar pig", "گراز نر خوک نر"],
+  ["🐽", 1, "face nose pig pig nose", "دماغ خوک خوک دماغ صورت"],
+  ["🐏", 1, "aries male ram sheep zodiac", "قوچ برج حمل برج فلکی زودیاک گوسفند"],
+  ["🐑", 1, "ewe female sheep", "میش گوسفند"],
+  ["🐐", 1, "capricorn goat zodiac", "بز برج جدی برج فلکی بزغاله زودیاک"],
+  ["🐪", 1, "camel dromedary hump", "شتر قوز کوهان"],
+  ["🐫", 1, "bactrian camel hump two-hump camel", "شتر دو کوهان باختری شتر کوهان"],
+  [
+    "🦙",
+    1,
+    "alpaca guanaco llama vicuña wool",
+    "لاما آلپاکا پشم شتر لاما گواناکو لامای وحشی وایکونا"
+  ],
+  ["🦒", 1, "giraffe spots", "زرافه خال خال‌خالی لکه‌لکه نقطه‌نقطه"],
+  ["🐘", 1, "elephant", "فیل"],
+  ["🦣", 1, "extinction large mammoth tusk woolly", "ماموت انقراض انهدام بزرگ پشمالو عاج"],
+  ["🦏", 1, "rhinoceros", "کرگدن حیوان"],
+  ["🦛", 1, "hippo hippopotamus", "اسب آبی اسب‌آبی"],
+  ["🐭", 1, "face mouse mouse face", "صورت موش صورت موش"],
+  ["🐁", 1, "mouse", "موش"],
+  ["🐀", 1, "rat", "موش صحرایی خرموش موش"],
+  ["🐹", 1, "face hamster pet", "همستر حیوان خانگی صورت"],
+  ["🐰", 1, "bunny face pet rabbit rabbit face", "صورت خرگوش بانی حیوان خانگی خرگوش صورت"],
+  ["🐇", 1, "bunny pet rabbit", "خرگوش بانی حیوان خانگی"],
+  ["🐿️", 1, "chipmunk squirrel", "سنجاب راه‌راه سنجاب سنجاب بلوچی سنجاب راه‌راه بلوچی"],
+  ["🦫", 1, "beaver dam", "بیدستر سد"],
+  ["🦔", 1, "hedgehog spiny", "جوجه‌تیغی پرخار تیغ‌دار خارپشت خارخاری خاردار"],
+  ["🦇", 1, "bat vampire", "خفاش حیوان خون‌آشام خوناشام"],
+  ["🐻", 1, "bear face", "خرس صورت"],
+  ["🐻‍❄️", 1, "arctic bear polar bear white", "خرس قطبی خرس سفید قطبی"],
+  ["🐨", 1, "face koala marsupial", "کوآلا کوالا"],
+  ["🐼", 1, "face panda", "پاندا صورت"],
+  ["🦥", 1, "lazy sloth slow", "تنبل کند"],
+  ["🦦", 1, "fishing otter playful", "سمور آبی بازی‌گوش ماهی‌گیری"],
+  ["🦨", 1, "skunk stink", "راسو بوی گند"],
+  [
+    "🦘",
+    1,
+    "joey jump kangaroo marsupial",
+    "کانگورو استرالیا بچه کانگورو پرش حیوان کیسه‌دار کیسه‌دار"
+  ],
+  ["🦡", 1, "badger honey badger pester", "گورکن رودک گورکن عسل‌خوار"],
+  ["🐾", 1, "feet paw paw prints print", "رد پنجه اثر پا پنجه رد"],
+  ["🦃", 1, "bird turkey", "بوقلمون گوشت بوقلمون"],
+  ["🐔", 1, "bird chicken", "مرغ جوجه"],
+  ["🐓", 1, "bird rooster", "خروس"],
+  [
+    "🐣",
+    1,
+    "baby bird chick hatching hatching chick",
+    "جوجه ازتخم‌بیرون‌آمده از تخم بیرون آمدن تولد جوجه نوزاد"
+  ],
+  ["🐤", 1, "baby baby chick bird chick", "جوجه نوزاد"],
+  ["🐥", 1, "baby bird chick front-facing baby chick", "جوجه از روبرو جوجه نوزاد"],
+  ["🐦️", 1, "bird", "پرنده"],
+  ["🐧", 1, "bird penguin", "پنگوئن"],
+  ["🕊️", 1, "bird dove fly peace", "کبوتر پرنده پریدن صلح"],
+  ["🦅", 1, "bird eagle", "عقاب پرنده"],
+  ["🦆", 1, "bird duck", "مرغابی پرنده"],
+  ["🦢", 1, "bird cygnet swan ugly duckling", "قو بچه قو پرنده جوجه اردک زشت جوجهٔ قو قوبچه"],
+  ["🦉", 1, "bird owl wise", "جغد بیدار پرنده خردمند شب زنده دار"],
+  ["🦤", 1, "dodo extinction large mauritius", "دودو انقراض انهدام بزرگ جزیره موریس"],
+  ["🪶", 1, "bird feather flight light plumage", "پَر بال و پَر پرنده پرواز سَبُک"],
+  ["🦩", 1, "flamboyant flamingo tropical", "فلامینگو براق گرمسیر"],
+  [
+    "🦚",
+    1,
+    "bird ostentatious peacock peahen proud",
+    "طاووس پرنده تظاهر خودنمایی طاووس ماده فخرفروشی مغرور"
+  ],
+  ["🦜", 1, "bird parrot pirate talk", "طوطی پرنده حرف زدن دزدان دریایی یاوه‌گویی"],
+  ["🪽", 1, "angelic aviation bird flying mythology wing", "بال"],
+  ["🐦‍⬛", 1, "bird black black bird crow raven rook", "پرنده سیاه پرنده حقه‌باز زاغ سیاه کلاغ"],
+  ["🪿", 1, "bird fowl goose honk silly", "غاز احمق پرنده صدای غاز مرغابی"],
+  [
+    "🐦‍🔥",
+    1,
+    "fantasy firebird phoenix rebirth reincarnation",
+    "ققنوس فانتزی، پرنده آتشین، تولد دوباره، تناسخ"
+  ],
+  ["🐸", 1, "face frog", "قورباغه صورت"],
+  ["🐊", 1, "crocodile", "تمساح سوسمار کروکودیل"],
+  ["🐢", 1, "terrapin tortoise turtle", "لاک‌پشت سنگ‌پشت کاس‌پشت کاسه‌پشت"],
+  ["🦎", 1, "lizard reptile", "مارمولک خزنده"],
+  ["🐍", 1, "bearer ophiuchus serpent snake zodiac", "مار افعی اهریمن حامل زودیاک مارگیر"],
+  ["🐲", 1, "dragon dragon face face fairy tale", "صورت اژدها اژدها افسانه جن و پری صورت"],
+  ["🐉", 1, "dragon fairy tale", "اژدها افسانه جن و پری"],
+  [
+    "🦕",
+    1,
+    "brachiosaurus brontosaurus diplodocus sauropod",
+    "سوسمار برانتوسور برکیوسور دایناسور دوپا"
+  ],
+  ["🦖", 1, "t-rex t-rex tyrannosaurus rex", "تی‌رکس تیرانوسوروس مارمولک ستمگر"],
+  ["🐳", 1, "face spouting spouting whale whale", "نهنگ در حال آب‌فشانی آب‌فشانی صورت نهنگ وال"],
+  ["🐋", 1, "whale", "نهنگ وال"],
+  ["🐬", 1, "dolphin flipper", "دلفین"],
+  ["🦭", 1, "sea lion seal", "فُک شیر دریایی"],
+  ["🐟️", 1, "fish pisces zodiac", "ماهی برج فلکی حوت زودیاک"],
+  ["🐠", 1, "fish tropical tropical fish", "ماهی استوایی استوایی ماهی"],
+  ["🐡", 1, "blowfish fish", "ماهی بادکنکی ماهی"],
+  ["🦈", 1, "fish shark", "کوسه ماهی"],
+  ["🐙", 1, "octopus", "هشت‌پا اختاپوس"],
+  ["🐚", 1, "shell spiral spiral shell", "صدف مارپیچی صدف مارپیچ"],
+  ["🪸", 1, "coral ocean reef", "مرجان آبسنگ اقیانوس"],
+  [
+    "🪼",
+    1,
+    "burn invertebrate jelly jellyfish marine ouch stinger",
+    "عروس دریایی بی‌مهره جواهرنشان دریایی سوختن لزج نیش‌دار"
+  ],
+  ["🐌", 1, "snail", "حلزون لیسک"],
+  ["🦋", 1, "butterfly insect pretty", "پروانه حشره زیبا عاشق"],
+  ["🐛", 1, "bug insect", "حشره باگ"],
+  ["🐜", 1, "ant insect", "مورچه حشره ماهی"],
+  ["🐝", 1, "bee honeybee insect", "زنبور عسل حشره"],
+  ["🪲", 1, "beetle bug insect", "سوسک حشره"],
+  ["🐞", 1, "beetle insect lady beetle ladybird ladybug", "کفشدوزک حشره سوسک"],
+  ["🦗", 1, "cricket grasshopper", "جیرجیرک زنجره ملخ"],
+  ["🪳", 1, "cockroach insect pest roach", "سوسک حمام حشره سوسک"],
+  ["🕷️", 1, "insect spider", "عنکبوت حشره"],
+  ["🕸️", 1, "spider spider web web", "تار عنکبوت تار عنکبوت"],
+  ["🦂", 1, "scorpio scorpion zodiac", "عقرب برج عقرب برج فلکی زودیاک کژدم"],
+  ["🦟", 1, "disease fever malaria mosquito pest virus", "پشه بیماری تب حشره مالاریا ویروس"],
+  [
+    "🪰",
+    1,
+    "disease fly maggot pest rotting",
+    "مگس بیماری پوسیدن تسه تسه خرمگس کرم حشره مگس خانگی"
+  ],
+  ["🪱", 1, "annelid earthworm parasite worm", "کرم انگل کرم حلقوی کرم خاکی"],
+  ["🦠", 1, "amoeba bacteria microbe virus", "میکروب آمیب باکتری ویروس"],
+  ["💐", 1, "bouquet flower", "دسته گل عاشقانه گل گیاه"],
+  ["🌸", 1, "blossom cherry cherry blossom flower", "شکوفه گیلاس شکوفه گل گیاه گیلاس"],
+  ["💮", 1, "flower white flower", "گل سفید گل"],
+  ["🪷", 1, "buddhism flower hinduism lotus purity", "نیلوفر بودایی خلوص گل هند هندو ویتنام"],
+  ["🏵️", 1, "plant rosette", "گل رزت گل گیاه"],
+  ["🌹", 1, "flower rose", "رز گل گیاه"],
+  ["🥀", 1, "flower wilted wilted flower", "گل پژمرده پژمرده دل شکسته غمگین گل"],
+  ["🌺", 1, "flower hibiscus", "گل ختمی گل گل بامیه گیاه"],
+  ["🌻", 1, "flower sun sunflower", "گل آفتابگردان خورشید گل گیاه"],
+  ["🌼", 1, "blossom flower", "شکوفه گل گیاه"],
+  ["🌷", 1, "flower tulip", "لاله گل گیاه"],
+  [
+    "🪻",
+    1,
+    "bluebonnet flower hyacinth lavender lupine snapdragon",
+    "سنبل استوخودوس گل گل میمون لوپن مامیران آبی"
+  ],
+  ["🌱", 1, "seedling young", "جوانه جوان گیاه"],
+  [
+    "🪴",
+    1,
+    "boring grow house nurturing plant potted plant useless",
+    "گیاه گلدانی بی‌ثمر خانه رشد کسل‌کننده گیاه مراقبت"
+  ],
+  ["🌲", 1, "evergreen tree tree", "همیشه‌سبز درخت گیاه"],
+  ["🌳", 1, "deciduous deciduous tree shedding tree", "درخت سبز برگ‌ریز درخت گیاه"],
+  ["🌴", 1, "palm palm tree tree", "نخل درخت گیاه"],
+  ["🌵", 1, "cactus plant", "کاکتوس گیاه"],
+  ["🌾", 1, "ear grain rice sheaf of rice", "خوشه برنج برنج خوشه دسته گیاه"],
+  ["🌿", 1, "herb leaf", "گیاه دارویی برگ گیاه"],
+  ["☘️", 1, "plant shamrock", "برگ شبدر گیاه"],
+  [
+    "🍀",
+    1,
+    "4 clover four four leaf clover four-leaf clover leaf",
+    "شبدر چهاربرگ ۴ برگ چهار شبدر گیاه"
+  ],
+  ["🍁", 1, "falling leaf maple maple leaf", "برگ افرا افتادن افرا برگ برگ‌ریز پاییز گیاه"],
+  ["🍂", 1, "fallen leaf falling leaf", "برگ‌ریزان افتادن برگ پاییز گیاه"],
+  [
+    "🍃",
+    1,
+    "blow flutter leaf leaf fluttering in wind wind",
+    "رقص برگ در باد باد برگ حرکت در باد گیاه وزیدن"
+  ],
+  ["🪹", 1, "empty nest nesting", "آشیانه خالی لانه کردن"],
+  ["🪺", 1, "nest with eggs nesting", "آشیانه با تخم لانه کردن"],
+  ["🍄", 1, "mushroom toadstool", "قارچ گیاه"],
+  ["🍇", 2, "fruit grape grapes", "انگور گیاه میوه"],
+  ["🍈", 2, "fruit melon", "طالبی گیاه میوه"],
+  ["🍉", 2, "fruit watermelon", "هندوانه گیاه میوه"],
+  ["🍊", 2, "fruit orange tangerine", "نارنگی گیاه میوه نارنجی"],
+  ["🍋", 2, "citrus fruit lemon", "لیمو ترش گیاه مرکبات میوه"],
+  ["🍋‍🟩", 2, "citrus fruit lime tropical", "لیمو لیمو ترش مرکبات، میوه، گرمسیری"],
+  ["🍌", 2, "banana fruit", "موز گیاه میوه"],
+  ["🍍", 2, "fruit pineapple", "آناناس گیاه میوه"],
+  ["🥭", 2, "fruit mango tropical", "انبه گرمسیری مانگو منگو میوه"],
+  ["🍎", 2, "apple fruit red red apple", "سیب سرخ سیب قرمز گیاه میوه"],
+  ["🍏", 2, "apple fruit green green apple", "سیب سبز سبز سیب گیاه میوه"],
+  ["🍐", 2, "fruit pear", "گلابی گیاه میوه"],
+  ["🍑", 2, "fruit peach", "هلو گیاه میوه"],
+  ["🍒", 2, "berries cherries cherry fruit red", "گیلاس گیاه میوه"],
+  ["🍓", 2, "berry fruit strawberry", "توت‌فرنگی توت گیاه میوه"],
+  ["🫐", 2, "berry bilberry blue blueberries blueberry", "توت آبی آبی توت توت‌آبی قره‌گیله"],
+  ["🥝", 2, "food fruit kiwi kiwi fruit", "کیوی خوراکی غذا میوه"],
+  ["🍅", 2, "fruit tomato vegetable", "گوجه‌فرنگی سبزیجات گیاه"],
+  ["🫒", 2, "food olive", "زیتون غذا"],
+  ["🥥", 2, "coconut palm piña colada", "نارگیل پیناکولادا نخل"],
+  ["🥑", 2, "avocado food fruit", "آووکادو خوراکی غذا میوه"],
+  ["🍆", 2, "aubergine eggplant vegetable", "بادمجان سبزیجات گیاه"],
+  ["🥔", 2, "food potato vegetable", "سیب زمینی سبزیجات سیب‌زمینی غذا"],
+  ["🥕", 2, "carrot food vegetable", "هویج سبزیجات غذا"],
+  ["🌽", 2, "corn ear ear of corn maize maze", "بلال ذرت بلال دانه ذرت ذرت گیاه"],
+  ["🌶️", 2, "hot hot pepper pepper", "فلفل قرمز تند داغ فلفل گیاه"],
+  ["🫑", 2, "bell pepper capsicum pepper vegetable", "فلفل دلمه‌ای سبزیجات فلفل"],
+  ["🥒", 2, "cucumber food pickle vegetable", "خیار خیارشور سبزیجات غذا"],
+  ["🥬", 2, "bok choy cabbage kale leafy green lettuce", "برگ‌سبز کاهو کلم کلم برگ کلم بروکلی"],
+  ["🥦", 2, "broccoli wild cabbage", "بروکلی کلم"],
+  ["🧄", 2, "flavoring garlic", "سیر چاشنی"],
+  ["🧅", 2, "flavoring onion", "پیاز طعم‌دهنده"],
+  ["🥜", 2, "food nut peanut peanuts vegetable", "بادام زمینی بادام بادم زمینی بادوم"],
+  ["🫘", 2, "beans food kidney legume", "لوبیا حبوبات غذا کلیه"],
+  ["🌰", 2, "chestnut plant", "فندق گیاه"],
+  ["🫚", 2, "beer ginger root root spice", "زنجبیل آبجو ادویه ریشه"],
+  [
+    "🫛",
+    2,
+    "beans edamame legume pea pea pod pod vegetable",
+    "نخودفرنگی دولپه‌ای سبزیجات سویای سبز غلاف لوبیا نخود"
+  ],
+  [
+    "🍄‍🟫",
+    2,
+    "brown mushroom food fungus nature vegetable",
+    "قارچ قهوه‌ای غذا، قارچ، طبیعت، سبزیجات"
+  ],
+  ["🍞", 2, "bread loaf", "نان تکه قرص لقمه"],
+  ["🥐", 2, "bread breakfast croissant food french roll", "کرواسان پیراشکی کروسان نان نون"],
+  ["🥖", 2, "baguette baguette bread bread food french", "نان باگت باگت نان نون"],
+  ["🫓", 2, "arepa flatbread lavash naan pita", "نان مسطح آره‌پا پیتا لواش نان"],
+  ["🥨", 2, "pretzel twisted", "چوب‌شور نان پیچانده"],
+  ["🥯", 2, "bagel bakery breakfast schmear", "نان بیگل مالیدن نانوایی"],
+  ["🥞", 2, "breakfast crêpe food hotcake pancake pancakes", "پنکیک کیک کیک تابه‌ای"],
+  ["🧇", 2, "breakfast indecisive iron waffle", "وافل آهن مردد"],
+  ["🧀", 2, "cheese cheese wedge", "قاچ پنیر پنیر"],
+  ["🍖", 2, "bone meat meat on bone", "گوشت با استخوان استخوان گوشت"],
+  [
+    "🍗",
+    2,
+    "bone chicken drumstick leg poultry poultry leg",
+    "ران ماکیان استخوان پا ران ماکیان مرغ"
+  ],
+  [
+    "🥩",
+    2,
+    "chop cut of meat lambchop porkchop steak",
+    "برش گوشت استیک کوشت با استخوان دنده کوشت با استخوان گوسفند گوشت با استخوان خوک"
+  ],
+  ["🥓", 2, "bacon breakfast food meat", "بیکن غذا گوشت گوشت خوک سوده‌شده گوشت سوده‌شده"],
+  ["🍔", 2, "burger hamburger", "همبرگر برگر چیزبرگر"],
+  ["🍟", 2, "french french fries fries", "سیب‌زمینی سرخ‌کرده سرخ‌کرده سیب‌زمینی"],
+  ["🍕", 2, "cheese pizza slice", "پیتزا پنیر قاچ"],
+  ["🌭", 2, "frankfurter hot dog hotdog sausage", "هات داگ ساندویچ سوسیس"],
+  ["🥪", 2, "bread sandwich", "ساندویچ نان"],
+  ["🌮", 2, "mexican taco", "تاکو غذا مکزیکی"],
+  ["🌯", 2, "burrito mexican wrap", "بوریتو غذا مکزیکی"],
+  ["🫔", 2, "mexican tamale wrapped", "تامال لقمه مکزیکی"],
+  [
+    "🥙",
+    2,
+    "falafel flatbread food gyro kebab stuffed stuffed flatbread",
+    "لقمه جایرو غذا فلافل کباب کباب ترکی نان پیتا"
+  ],
+  ["🧆", 2, "chickpea falafel meatball", "فلافل کوفته قلقلی نخود"],
+  ["🥚", 2, "breakfast egg food", "تخم مرغ آبپز غذا"],
+  ["🍳", 2, "breakfast cooking egg frying pan", "آشپزی تابه تخم‌مرغ سرخ کردن نیمرو"],
+  [
+    "🥘",
+    2,
+    "casserole food paella pan shallow shallow pan of food",
+    "ماهیتابه غذا پلو اسپانیایی دیگ غذا ماهی‌تابه"
+  ],
+  ["🍲", 2, "pot pot of food stew", "ظرف غذا خورش"],
+  ["🫕", 2, "cheese chocolate fondue melted pot swiss", "فوندو آب شده پنیر سوییس شکلات قابلمه"],
+  [
+    "🥣",
+    2,
+    "bowl with spoon breakfast cereal congee",
+    "کاسه و قاشق آش برنج حلیم صبحانه شله صبحانه"
+  ],
+  ["🥗", 2, "food green green salad salad", "سالاد سبزیجات سالاد سبزی سبزیجات غذا"],
+  ["🍿", 2, "popcorn", "ذرت بوداده بوداده پاپ کرن ذرت"],
+  ["🧈", 2, "butter dairy", "کره لبنیات"],
+  ["🧂", 2, "condiment salt shaker", "نمک ادویه چاشنی نمک‌پاش"],
+  ["🥫", 2, "can canned food", "غذای کنسروشده قوطی کنسرو"],
+  ["🍱", 2, "bento bento box box", "جعبه بنتو بنتو جعبه ژاپنی غذا"],
+  ["🍘", 2, "cracker rice rice cracker", "تردک برنجی برنج تردک کراکر"],
+  ["🍙", 2, "ball japanese rice rice ball", "کوفته برنجی برنج توپ ژاپنی کوفته"],
+  ["🍚", 2, "cooked cooked rice rice", "برنج پخته برنج پخته"],
+  ["🍛", 2, "curry curry rice rice", "برنج با کاری برنج کاری"],
+  ["🍜", 2, "bowl noodle ramen steaming steaming bowl", "کاسه نودل بخار داغ رامن رشته کاسه نودل"],
+  ["🍝", 2, "pasta spaghetti", "اسپاگتی پاستا"],
+  [
+    "🍠",
+    2,
+    "potato roasted roasted sweet potato sweet",
+    "سیب‌زمینی شیرین کباب‌شده سیب زمینی شیرین سیب‌زمینی سیب‌زمینی شیرین کبابی"
+  ],
+  ["🍢", 2, "kebab oden seafood skewer stick", "اودن سیخ غذای دریایی کباب"],
+  ["🍣", 2, "sushi", "سوشی خوراک ژاپنی"],
+  ["🍤", 2, "fried fried shrimp prawn shrimp tempura", "میگو سوخاری تمپورا سرخ‌شده شاه میگو میگو"],
+  ["🍥", 2, "cake fish fish cake with swirl pastry swirl", "کیک ماهی پیچ شیرینی کیک ماهی"],
+  ["🥮", 2, "autumn festival moon cake yuèbǐng", "کیک ماه پاییز جشنواره یوئه‌بینگ"],
+  ["🍡", 2, "dango dessert japanese skewer stick sweet", "دانگو چوب دسر ژاپنی سیخ شیرین"],
+  [
+    "🥟",
+    2,
+    "dumpling empanada gyōza jiaozi pierogi potsticker",
+    "کوفته امپاندا پیروگی جیائوزی کوفته سرخ‌شده گیوزا"
+  ],
+  ["🥠", 2, "fortune cookie prophecy", "شیرینی شانس پیشگویی غیب‌گویی"],
+  ["🥡", 2, "oyster pail takeout box", "جعبه بردنی سطل صدف خوراکی ظرف غذای ژاپنی ظرف غذای گاغذی"],
+  ["🦀", 2, "cancer crab zodiac", "خرچنگ برج فلکی زودیاک سرطان"],
+  ["🦞", 2, "bisque claws lobster seafood", "لابستر انبرک سوپ غلیظ غذای دریایی"],
+  ["🦐", 2, "food shellfish shrimp small", "میگو جانور دریایی ماهی"],
+  ["🦑", 2, "food molusc squid", "ماهی مرکب اختاپوس جانور دریایی هشت‌پا"],
+  ["🦪", 2, "diving oyster pearl", "صدف خوراکی شیرجه مروارید"],
+  [
+    "🍦",
+    2,
+    "cream dessert ice icecream soft soft ice cream sweet",
+    "بستنی قیفی بستنی خامه دسر شیرین نرم یخ"
+  ],
+  ["🍧", 2, "dessert ice shaved shaved ice sweet", "یخ در بهشت دسر شیرین یخ"],
+  ["🍨", 2, "cream dessert ice ice cream sweet", "بستنی دسر شیرین یخ"],
+  ["🍩", 2, "breakfast dessert donut doughnut sweet", "دونات دسر شیرین"],
+  ["🍪", 2, "cookie dessert sweet", "کلوچه دسر شیرین کوکی"],
+  [
+    "🎂",
+    2,
+    "birthday birthday cake cake celebration dessert pastry sweet",
+    "کیک تولد تولد جشن دسر شیرین شیرینی کیک"
+  ],
+  ["🍰", 2, "cake dessert pastry shortcake slice sweet", "شُرت‌کیک دسر شیرین شیرینی قاچ کیک"],
+  ["🧁", 2, "bakery cupcake sweet", "کیک فنجانی شیرینی نانوایی"],
+  ["🥧", 2, "filling pastry pie", "پای خمیر شیرینی کیک کیک شیرینی مواد روی کیک"],
+  ["🍫", 2, "bar chocolate chocolate bar dessert sweet", "تخته شکلات تکه دسر شکلات شیرین کاکائو"],
+  ["🍬", 2, "candy dessert sweet", "آب‌نبات‌ دسر شیرین"],
+  ["🍭", 2, "candy dessert lollipop sweet", "آب‌نبات‌چوبی آب‌نبات خروس‌قندی دسر شیرین"],
+  ["🍮", 2, "custard dessert pudding sweet", "کاستارد پودینگ دسر شیرین"],
+  ["🍯", 2, "honey honey pot honeypot pot sweet", "ظرف عسل انگبین شیرین ظرف عسل عسلی"],
+  ["🍼", 2, "baby baby bottle bottle drink milk", "شیشه شیر بچه بطری شیر نوزاد نوشیدن"],
+  ["🥛", 2, "drink glass glass of milk milk", "لیوان شیر شیر لیوان نوشیدن"],
+  [
+    "☕️",
+    2,
+    "beverage coffee drink hot hot beverage steaming tea",
+    "نوشیدنی گرم بخار چای داغ قهوه نوشیدن نوشیدنی"
+  ],
+  ["🫖", 2, "drink pot tea teapot", "قوری چای قوریِ‌چای نوشیدن"],
+  [
+    "🍵",
+    2,
+    "beverage cup drink tea teacup teacup without handle",
+    "فنجان چای بدون دسته چای فنجان چای لیوان نوشیدن نوشیدنی"
+  ],
+  [
+    "🍶",
+    2,
+    "bar beverage bottle cup drink sake",
+    "ساکی بار بطری لیوان میخانه نوشیدن نوشیدنی الکلی"
+  ],
+  [
+    "🍾",
+    2,
+    "bar bottle bottle with popping cork cork drink popping",
+    "شامپاین جوشان بار بطری بطری با چوب‌پنبه پراندن چوب‌پنبه نوشیدنی الکلی"
+  ],
+  [
+    "🍷",
+    2,
+    "bar beverage drink glass wine wine glass",
+    "جام شراب بار شراب میخانه نوشیدن نوشیدنی الکلی"
+  ],
+  ["🍸️", 2, "bar cocktail cocktail glass drink glass", "جام کوکتل بار جام کوکتل میخانه نوشیدن"],
+  ["🍹", 2, "bar drink tropical tropical drink", "نوشیدنی استوایی استوایی بار میخانه نوشیدن"],
+  ["🍺", 2, "bar beer beer mug drink mug", "لیوان آب‌جو آبجو بار لیوان ماگ میخانه نوشیدن"],
+  [
+    "🍻",
+    2,
+    "bar beer clink clinking beer mugs drink mug",
+    "لیوان‌های آبجو را به‌هم زدن آبجو بار به هم زدن به‌هم زدن لیوان‌های آبجو لیوان آبجو نوشیدن"
+  ],
+  [
+    "🥂",
+    2,
+    "celebrate clink clinking glasses drink glass",
+    "صدای به‌هم خوردن پیاله‌ها به سلامتی پیاله جشن جلینگ مشروب نوشیدن"
+  ],
+  [
+    "🥃",
+    2,
+    "glass liquor shot tumbler tumbler glass whisky",
+    "لیوان ته‌گنبدی بی‌دسته جرعه قُلُپ لیوان نوشابه الکلی ویسکی"
+  ],
+  ["🫗", 2, "drink empty glass pouring liquid spill", "ریختن مایع خالی کردن ریختن لیوان نوشابه"],
+  ["🥤", 2, "cup with straw juice soda", "فنجان با نی آب‌میوه افشره سودا لیموناد نوشابهٔ گازدار"],
+  ["🧋", 2, "bubble bubble tea milk pearl tea", "چای حُبابی چای حباب شیر مروارید"],
+  ["🧃", 2, "beverage beverage box box juice straw sweet", "پاکت نوشیدنی پاکت آب‌میوه"],
+  ["🧉", 2, "drink mate", "ماته نوشیدنی"],
+  ["🧊", 2, "cold ice ice cube iceberg", "قالب یخ سرد کوه یخی"],
+  ["🥢", 2, "chopsticks hashi", "چاپ‌استیک چوب‌های غذا هاشی"],
+  [
+    "🍽️",
+    2,
+    "cooking fork fork and knife with plate knife plate",
+    "بشقاب و کارد و چنگال آشپزی بشقاب چنگال کارد"
+  ],
+  ["🍴", 2, "cooking cutlery fork fork and knife knife", "کارد و چنگال آشپزی چنگال کارد"],
+  ["🥄", 2, "spoon tableware", "قاشق اسباب سفره ظروف میز غذا قاشق غذاخوری"],
+  [
+    "🔪",
+    2,
+    "cooking hocho kitchen knife knife tool weapon",
+    "چاقوی آشپزخانه آشپزی ابزار اسلحه چاقو ساطور هوچو"
+  ],
+  ["🫙", 2, "condiment container empty jar sauce store", "شیشه دهان‌گشاد ادویه خالی سس قوطی مغازه"],
+  ["🏺", 2, "amphora aquarius cooking drink jug zodiac", "سبو آشپزی دلو زودیاک کوزه نوشیدنی"],
+  [
+    "🌍️",
+    3,
+    "africa earth europe globe globe showing europe-africa globe showing europe-africa world",
+    "نقشهٔ اروپا-افریقا روی کره اروپا افریقا زمین کرهٔ جغرافیایی کرهٔ زمین"
+  ],
+  [
+    "🌎️",
+    3,
+    "americas earth globe globe showing americas globe showing americas world",
+    "نقشهٔ قارهٔ امریکا روی کره امریکای شمالی و جنوبی جهان دنیا زمین کرهٔ جغرافیایی کرهٔ زمین"
+  ],
+  [
+    "🌏️",
+    3,
+    "asia australia earth globe globe showing asia-australia globe showing asia-australia world",
+    "نقشهٔ آسیا-اقیانوسیه روی کره آسیا استرالیا جهان زمین کرهٔ جغرافیایی کرهٔ زمین"
+  ],
+  [
+    "🌐",
+    3,
+    "earth globe globe with meridians meridians world",
+    "کره با نصف‌النهارها جهان دنیا زمین کرهٔ جغرافیایی کرهٔ زمین نصف‌النهار"
+  ],
+  ["🗺️", 3, "map world world map", "نقشهٔ جهان دنیا نقشه"],
+  ["🗾", 3, "japan map map of japan map of japan", "نقشهٔ ژاپن ژاپن نقشه"],
+  [
+    "🧭",
+    3,
+    "compass magnetic navigation orienteering",
+    "قطب‌نما رهیابی مسابقٔ دوصحرایی به‌کمک قطب‌نما مسیریابی مغناطیس مغناطیسی"
+  ],
+  ["🏔️", 3, "cold mountain snow snow-capped mountain", "قلهٔ برفی برف سرد کوه"],
+  ["⛰️", 3, "mountain", "کوه کوهستان"],
+  ["🌋", 3, "eruption mountain volcano", "آتشفشان آب‌وهوا فوران کوه کوهستان"],
+  ["🗻", 3, "fuji mount fuji mountain", "کوه فوجی فوجی کوه"],
+  ["🏕️", 3, "camping", "چادرزنی اردو چادر زدن کمپینگ"],
+  ["🏖️", 3, "beach beach with umbrella umbrella", "ساحل و سایبان چتر ساحل سایه‌بان"],
+  ["🏜️", 3, "desert", "بیابان کویر"],
+  ["🏝️", 3, "desert desert island island", "جزیرهٔ خالی از سکنه بدون سکنه جزیره متروکه"],
+  ["🏞️", 3, "national park park", "پارک ملی پارک"],
+  ["🏟️", 3, "stadium", "ورزشگاه استادیوم"],
+  ["🏛️", 3, "classical classical building", "ساختمان باستانی ساختمان قدیمی کلاسیک"],
+  ["🏗️", 3, "building construction construction", "ساخت‌وساز ساختمانی احداث بنا ساختمان ساخت‌وساز"],
+  ["🧱", 3, "brick bricks clay mortar wall", "دیوار آجری آجر آجری دیوار ساروج ملاط"],
+  ["🪨", 3, "boulder heavy rock solid stone", "صخره تخته سنگ جامد سنگ سنگین"],
+  ["🪵", 3, "log lumber timber wood", "چوب الوار تیر کنده"],
+  ["🛖", 3, "house hut roundhouse yurt", "کلبه خانه خیمه کلبه جنگلی"],
+  ["🏘️", 3, "houses", "منازل ‌خانه‌ها ساختمان‌ها"],
+  ["🏚️", 3, "derelict derelict house house", "خانهٔ متروکه خانه ساختمان متروک"],
+  ["🏠️", 3, "home house", "خانه ساختمان منزل"],
+  ["🏡", 3, "garden home house house with garden", "خانهٔ حیاط‌دار باغ حیاط خانه ساختمان منزل"],
+  ["🏢", 3, "building office building", "ساختمان اداری ساختمان"],
+  [
+    "🏣",
+    3,
+    "japanese japanese post office japanese post office post",
+    "پست‌خانهٔ ژاپنی پست ژاپنی ساختمان"
+  ],
+  ["🏤", 3, "european post post office", "ادارهٔ پست اروپایی پست پست‌خانه ساختمان"],
+  ["🏥", 3, "doctor hospital medicine", "بیمارستان پزشک دارو دکتر ساختمان"],
+  ["🏦", 3, "bank building", "بانک ساختمان"],
+  ["🏨", 3, "building hotel", "هتل ساختمان"],
+  ["🏩", 3, "hotel love love hotel", "هتل عشق‌ورزی ساختمان عشق عشق‌بازی هتل"],
+  ["🏪", 3, "convenience convenience store store", "بقالی ساختمان فروشگاه"],
+  ["🏫", 3, "building school", "مدرسه ساختمان"],
+  ["🏬", 3, "department department store store", "فروشگاه بزرگ بزرگ ساختمان فروشگاه"],
+  ["🏭️", 3, "building factory", "کارخانه ساختمان"],
+  ["🏯", 3, "castle japanese japanese castle", "قلعهٔ ژاپنی ژاپنی ساختمان قلعه"],
+  ["🏰", 3, "castle european", "قلعه اروپایی دژ قصر"],
+  ["💒", 3, "chapel romance wedding", "ازدواج عاشقانه عروسی کلیسا"],
+  ["🗼", 3, "tokyo tokyo tower tower", "برج توکیو برج توکیو دکل"],
+  ["🗽", 3, "liberty statue statue of liberty statue of liberty", "مجسمهٔ آزادی آزادی مجسمه"],
+  ["⛪️", 3, "christian church cross religion", "کلیسا دین ساختمان صلیب مذهب مسیحیت"],
+  ["🕌", 3, "islam mosque muslim religion", "مسجد اسلام دین مسلمان"],
+  ["🛕", 3, "hindu hindu temple temple", "معبد هندو معبد هندو"],
+  ["🕍", 3, "jew jewish religion synagogue temple", "کنیسه دین مذهب معبد یهود یهودی"],
+  ["⛩️", 3, "religion shinto shinto shrine shrine", "معبد شینتو شینتو مذهب معبد"],
+  ["🕋", 3, "islam kaaba muslim religion", "کعبه اسلام حج دین مسلمان مکه"],
+  ["⛲️", 3, "fountain", "فواره آب‌فشان حوض و فواره فشانه"],
+  ["⛺️", 3, "camping tent", "چادر چادر زدن چادرزنی خیمه کمپینگ"],
+  ["🌁", 3, "fog foggy", "مه‌آلود آب‌وهوا مه"],
+  ["🌃", 3, "night night with stars star", "شب پرستاره آسمان شب ستاره شب"],
+  ["🏙️", 3, "city cityscape", "نمای شهر شهر شهری منظره نما"],
+  [
+    "🌄",
+    3,
+    "morning mountain sun sunrise sunrise over mountains",
+    "طلوع در کوهستان بامداد خورشید صبح طلوع کوه کوهستان"
+  ],
+  ["🌅", 3, "morning sun sunrise", "طلوع آفتاب بامداد خورشید صبح صبح زود"],
+  [
+    "🌆",
+    3,
+    "city cityscape at dusk dusk evening landscape sunset",
+    "نمای شهر هنگام غروب چشم‌انداز خورشید شهر عصر غروب منظره"
+  ],
+  ["🌇", 3, "dusk sun sunset", "غروب چشم‌انداز خورشید غروب آفتاب گرگ‌ومیش منظره"],
+  ["🌉", 3, "bridge bridge at night night", "پل در شب پل روی پل شب"],
+  [
+    "♨️",
+    3,
+    "hot hot springs hotsprings springs steaming",
+    "چشمهٔ آب گرم بخار چشمه چشمه آب گرم داغ گرم"
+  ],
+  ["🎠", 3, "carousel carousel horse horse", "چرخ‌وفلک اسبی اسب چرخ‌وفلک"],
+  ["🛝", 3, "amusement park play playground slide theme park", "سرسره بازی پارک بازی"],
+  [
+    "🎡",
+    3,
+    "amusement park ferris ferris wheel theme park wheel",
+    "چرخ‌وفلک چرخ چرخ و فلک شهر بازی"
+  ],
+  ["🎢", 3, "amusement park coaster roller roller coaster theme park", "ترن هوایی رولر شهر بازی"],
+  [
+    "💈",
+    3,
+    "barber barber pole haircut pole",
+    "چراغ سلمانی آرایشگر چراغ سلمانی کوتاه کردن مو نماد"
+  ],
+  ["🎪", 3, "circus circus tent tent", "چادر سیرک چادر سیرک"],
+  ["🚂", 3, "engine locomotive railway steam train", "لوکوموتیو بخار ریل قطار موتور وسیلهٔ نقلیه"],
+  [
+    "🚃",
+    3,
+    "car electric railway railway car train tram trolleybus",
+    "واگن ریلی الکتریکی تراموا ریل قطار واگن وسیله نقلیه"
+  ],
+  [
+    "🚄",
+    3,
+    "high-speed train railway shinkansen speed train",
+    "قطار سریع‌السیر ریل سرعت سریع‌السیر شینکانسن قطار وسیلهٔ نقلیه"
+  ],
+  [
+    "🚅",
+    3,
+    "bullet bullet train railway shinkansen speed train",
+    "قطار تندرو ریل سرعت سریع‌السیر شینکانسن قطار گلوله"
+  ],
+  ["🚆", 3, "railway train", "قطار راه‌آهن ریل وسیلهٔ نقلیه"],
+  ["🚇️", 3, "metro subway", "قطار شهری راه‌آهن زیرزمینی مترو وسیلهٔ نقلیه"],
+  ["🚈", 3, "light rail railway", "قطار سبک شهری راه‌آهن ریل وسیلهٔ نقلیه"],
+  ["🚉", 3, "railway station train", "ایستگاه قطار راه‌آهن ریل قطار وسیلهٔ نقلیه"],
+  ["🚊", 3, "tram trolleybus", "تراموا اتوبوس برقی وسیلهٔ نقلیه"],
+  ["🚝", 3, "monorail vehicle", "تک‌ریل راه‌آهن تک‌ریلی مونوریل وسیلهٔ نقلیه"],
+  [
+    "🚞",
+    3,
+    "car mountain mountain railway railway",
+    "ریل کوهستانی خودرو راه‌آهن ریل کوه کوهستان وسیلهٔ نقلیه"
+  ],
+  ["🚋", 3, "car tram tram car trolleybus", "قطار خیابانی تراموا خودرو واگن وسیلهٔ نقلیه"],
+  ["🚌", 3, "bus vehicle", "اتوبوس وسیلهٔ نقلیه"],
+  [
+    "🚍️",
+    3,
+    "bus oncoming oncoming bus",
+    "اتوبوس روبه‌جلو اتوبوس درحال آمدن نزدیک‌شونده وسیلهٔ نقلیه"
+  ],
+  ["🚎", 3, "bus tram trolley trolleybus", "اتوبوس برقی اتوبوس برقی تراموا وسیلهٔ نقلیه"],
+  ["🚐", 3, "bus minibus", "مینی‌بوس اتوبوس وسیلهٔ نقلیه"],
+  ["🚑️", 3, "ambulance vehicle", "آمبولانس وسیلهٔ نقلیه"],
+  ["🚒", 3, "engine fire fire engine truck", "ماشین آتش‌نشانی آتش کامیون موتور وسیلهٔ نقلیه"],
+  ["🚓", 3, "car patrol police police car", "ماشین پلیس پاترول پلیس خودرو وسیلهٔ نقلیه"],
+  [
+    "🚔️",
+    3,
+    "car oncoming oncoming police car police",
+    "ماشین پلیسی که نزدیک می‌شود پلیس خودرو درحال آمدن نزدیک‌شونده وسیلهٔ نقلیه"
+  ],
+  ["🚕", 3, "taxi vehicle", "تاکسی وسیلهٔ نقلیه"],
+  [
+    "🚖",
+    3,
+    "oncoming oncoming taxi taxi",
+    "تاکسی‌ای که نزدیک می‌شود تاکسی درحال آمدن نزدیک‌شونده وسیلهٔ نقلیه"
+  ],
+  ["🚗", 3, "automobile car", "خودرو خودروی سواری ماشین وسیلهٔ نقلیه"],
+  [
+    "🚘️",
+    3,
+    "automobile car oncoming oncoming automobile",
+    "خودرویی که نزدیک می‌شود اتوموبیل خودرو درحال آمدن ماشین نزدیک‌شونده وسیلهٔ نقلیه"
+  ],
+  [
+    "🚙",
+    3,
+    "recreational sport utility sport utility vehicle",
+    "خودروی شاسی‌بلند اس‌یووی تفریحی خودروی بیابان خودروی خانواده شاسی‌بلند وسیله تفریحی"
+  ],
+  ["🛻", 3, "pick-up pickup pickup truck truck", "وانت کامیون ماشین باری"],
+  ["🚚", 3, "delivery delivery truck truck", "کامیون پخش تحویل حمل‌ونقل کامیون وسیلهٔ نقلیه"],
+  [
+    "🚛",
+    3,
+    "articulated lorry lorry semi truck",
+    "کامیون مفصلی کامیون باری کامیون دوتکه ماشین باری ماشین سنگین مفصل مفصلی"
+  ],
+  ["🚜", 3, "tractor vehicle", "تراکتور وسیلهٔ نقلیه یدک‌کش"],
+  ["🏎️", 3, "car racing racing car", "ماشین مسابقه خودرو مسابقه"],
+  ["🏍️", 3, "motorcycle racing", "موتورسیکلت مسابقه"],
+  [
+    "🛵",
+    3,
+    "motor motor scooter scooter",
+    "اسکوتر اسکوتر موتوری چرخ پایی برقی روروک روروک موتوری موتور"
+  ],
+  ["🦽", 3, "accessibility manual wheelchair", "صندلی چرخ‌دار دستی دسترس‌پذیری"],
+  ["🦼", 3, "accessibility motorized wheelchair", "صندلی چرخ‌دار برقی دسترس‌پذیری"],
+  ["🛺", 3, "auto rickshaw tuk tuk", "اتوریکشا"],
+  ["🚲️", 3, "bicycle bike", "دوچرخه وسیلهٔ نقلیه"],
+  ["🛴", 3, "kick kick scooter scooter", "چرخ پایی اسباب‌بازی اسکوتر بازی روروک"],
+  ["🛹", 3, "board skateboard", "تختهٔ اسکیت اسکیت‌بورد اسکیت‌سواری تخته"],
+  ["🛼", 3, "roller roller skate skate", "کفش اسکیت اسکیت غلتک"],
+  ["🚏", 3, "bus bus stop stop", "ایستگاه اتوبوس اتوبوس ایستگاه توقف"],
+  ["🛣️", 3, "highway motorway road", "بزرگراه اتوبان جاده شاهراه"],
+  ["🛤️", 3, "railway railway track train", "ریل قطار راه‌آهن ریل قطار"],
+  ["🛢️", 3, "drum oil oil drum", "بشکه نفت بشکه نفت"],
+  [
+    "⛽️",
+    3,
+    "diesel fuel fuel pump fuelpump gas pump station",
+    "پمپ بنزین ایستگاه بنزین پمپ سوخت گاز گازوئیل"
+  ],
+  ["🛞", 3, "circle tire turn wheel", "چرخ تایر حلقه دور لاستیک"],
+  [
+    "🚨",
+    3,
+    "beacon car light police police car light revolving",
+    "چراغ ماشین پلیس آژیر پلیس چراغ خودرو وسیلهٔ نقلیه"
+  ],
+  [
+    "🚥",
+    3,
+    "horizontal traffic light light signal traffic",
+    "چراغ راهنمایی افقی ترافیک چراغ علامت"
+  ],
+  ["🚦", 3, "light signal traffic vertical traffic light", "چراغ راهنمایی عمودی ترافیک چراغ علامت"],
+  [
+    "🛑",
+    3,
+    "octagonal sign stop stop sign",
+    "علامت ایست ایست توقف علامت هشت ضلعی هشت‌ضلعی هشت‌وجهی"
+  ],
+  ["🚧", 3, "barrier construction", "ساخت‌وساز راه‌بند مانع"],
+  ["⚓️", 3, "anchor ship tool", "لنگر ابزار کشتی"],
+  [
+    "🛟",
+    3,
+    "float life preserver life saver rescue ring buoy safety",
+    "حلقه نجات ایمنی شناور محافظ نجات نجات‌بخش"
+  ],
+  ["⛵️", 3, "boat resort sailboat sea yacht", "قایق بادبانی تفریح تفریحی دریا قایق کشتی شخصی"],
+  ["🛶", 3, "boat canoe", "بلم پارو زورق قایق قایقرانی کانو"],
+  ["🚤", 3, "boat speedboat", "قایق تندرو قایق قایق سرعتی"],
+  ["🛳️", 3, "passenger passenger ship ship", "کشتی مسافربری کشتی مسافر مسافربری مسافرتی"],
+  ["⛴️", 3, "boat ferry passenger", "فرابر سرنشین قایق مسافر"],
+  ["🛥️", 3, "boat motor boat motorboat", "قایق موتوری قایق قایق‌موتوری لتکا"],
+  ["🚢", 3, "boat passenger ship", "کشتی سرنشین قایق مسافر وسیهٔ نقلیه"],
+  ["✈️", 3, "aeroplane airplane", "هواپیما طیاره وسیلهٔ نقلیه"],
+  ["🛩️", 3, "aeroplane airplane small airplane", "هواپیمای کوچک طیاره هواپیما وسیلهٔ نقلیه"],
+  [
+    "🛫",
+    3,
+    "aeroplane airplane airplane departure check-in departure departures",
+    "زمان حرکت هواپیما اعلام ورود حرکت خروج زمان حرکت هواپیما"
+  ],
+  [
+    "🛬",
+    3,
+    "aeroplane airplane airplane arrival arrivals arriving landing",
+    "زمان ورود هواپیما به‌زمین نشستن رسیدن فرود نشستن هواپیما ورود"
+  ],
+  ["🪂", 3, "hang-glide parachute parasail skydive", "چتر نجات پاراسیلینگ چتربازی کایت‌سواری"],
+  ["💺", 3, "chair seat", "جایگاه جا جای صندلی نشستن"],
+  ["🚁", 3, "helicopter vehicle", "هلیکوپتر وسیلهٔ نقلیه"],
+  ["🚟", 3, "railway suspension suspension railway", "قطار معلق ریل قطار هوایی معلق وسیلهٔ نقلیه"],
+  [
+    "🚠",
+    3,
+    "cable gondola mountain mountain cableway",
+    "تله‌کابین کوهستانی تله‌اسکی کابل کابین کوهستان وسیلهٔ نقلیه"
+  ],
+  [
+    "🚡",
+    3,
+    "aerial aerial tramway cable car gondola tramway",
+    "تراموای هوایی تراموا تله‌کابین طناب نقاله کابل هوایی وسیلهٔ نقلیه"
+  ],
+  ["🛰️", 3, "satellite space", "ماهواره فضا وسیلهٔ فضایی"],
+  ["🚀", 3, "rocket space", "موشک فضا موشک فضایی وسیلهٔ فضایی"],
+  ["🛸", 3, "flying saucer ufo", "بشقاب‌پرنده شیء پرندهٔ ناشناس یو اف او یواف‌اُ"],
+  ["🛎️", 3, "bell bellhop bellhop bell hotel", "زنگ میز پذیرش پذیرش زنگ لابی هتل"],
+  ["🧳", 3, "luggage packing travel", "چمدان بار بستن بستن جامه‌دان مسافرت"],
+  ["⌛️", 3, "hourglass done sand timer", "ساعت شنی تایمر زمان‌سنج شن"],
+  [
+    "⏳️",
+    3,
+    "hourglass hourglass not done sand timer",
+    "ساعت شنی با شن روان تایمر زمان‌سنج ساعت شنی شن"
+  ],
+  ["⌚️", 3, "clock watch", "ساعت مچی ساعت"],
+  ["⏰️", 3, "alarm alarm clock clock", "ساعت رومیزی زنگ ساعت ساعت ساعت زنگ‌دار"],
+  ["⏱️", 3, "clock stopwatch", "کرنومتر زمان‌سنج ساعت ساعت وقت‌نگه‌دار"],
+  ["⏲️", 3, "clock timer timer clock", "تایمر زمان‌سنج ساعت"],
+  ["🕰️", 3, "clock mantelpiece clock", "ساعت طاقچه‌ای ساعت"],
+  [
+    "🕛️",
+    3,
+    "00 12 12:00 clock o’clock twelve twelve o’clock",
+    "ساعت دوازده ۰۰ ۱۲ ۱۲:۰۰ دوازده ساعت"
+  ],
+  [
+    "🕧️",
+    3,
+    "12 12:30 clock thirty twelve twelve-thirty",
+    "ساعت دوازده و نیم ۱۲ ۱۲:۳۰ ۳۰ دوازده ساعت نیم"
+  ],
+  ["🕐️", 3, "00 1 1:00 clock one one o’clock o’clock", "ساعت یک ۰۰ ۱ ۱:۰۰ ساعت یک"],
+  ["🕜️", 3, "1 1:30 clock one one-thirty thirty", "ساعت یک و نیم ۱ ۱:۳۰ ۳۰ ساعت نیم یک"],
+  ["🕑️", 3, "00 2 2:00 clock o’clock two two o’clock", "ساعت دو ۰۰ ۲ ۲:۰۰ دو ساعت"],
+  ["🕝️", 3, "2 2:30 clock thirty two two-thirty", "ساعت دو و نیم ۲ ۲:۳۰ ۳۰ دو ساعت نیم"],
+  ["🕒️", 3, "00 3 3:00 clock o’clock three three o’clock", "ساعت سه ۰۰ ۳ ۳:۰۰ ساعت سه"],
+  ["🕞️", 3, "3 3:30 clock thirty three three-thirty", "ساعت سه و نیم ۳ ۳:۳۰ ۳۰ ساعت سه نیم"],
+  ["🕓️", 3, "00 4 4:00 clock four four o’clock o’clock", "ساعت چهار ۰۰ ۴ ۴:۰۰ چهار ساعت"],
+  ["🕟️", 3, "4 4:30 clock four four-thirty thirty", "ساعت چهار و نیم ۳۰ ۴ ۴:۳۰ چهار ساعت نیم"],
+  ["🕔️", 3, "00 5 5:00 clock five five o’clock o’clock", "ساعت پنج ۰۰ ۵ ۵:۰۰ پنج ساعت"],
+  ["🕠️", 3, "5 5:30 clock five five-thirty thirty", "ساعت پنج و نیم ۳۰ ۵ ۵:۳۰ پنج ساعت نیم"],
+  ["🕕️", 3, "00 6 6:00 clock o’clock six six o’clock", "ساعت شش ۰۰ ۶ ۶:۰۰ ساعت شش"],
+  ["🕡️", 3, "6 6:30 clock six six-thirty thirty", "ساعت شش و نیم ۳۰ ۶ ۶:۳۰ ساعت شش نیم"],
+  ["🕖️", 3, "00 7 7:00 clock o’clock seven seven o’clock", "ساعت هفت ۰۰ ۷ ۷:۰۰ ساعت هفت"],
+  ["🕢️", 3, "7 7:30 clock seven seven-thirty thirty", "ساعت هفت و نیم ۳۰ ۷ ۷:۳۰ ساعت نیم هفت"],
+  ["🕗️", 3, "00 8 8:00 clock eight eight o’clock o’clock", "ساعت هشت ۰۰ ۸ ۸:۰۰ ساعت هشت"],
+  ["🕣️", 3, "8 8:30 clock eight eight-thirty thirty", "ساعت هشت و نیم ۳۰ ۸ ۸:۰۰ ساعت نیم هشت"],
+  ["🕘️", 3, "00 9 9:00 clock nine nine o’clock o’clock", "ساعت نه ۰۰ ۹ ۹:۰۰ ساعت نه"],
+  ["🕤️", 3, "9 9:30 clock nine nine-thirty thirty", "ساعت نه و نیم ۳۰ ۹ ۹:۳۰ ساعت نه نیم"],
+  ["🕙️", 3, "00 10 10:00 clock o’clock ten ten o’clock", "ساعت ده ۰۰ ۱۰ ۱۰:۰۰ ده ساعت"],
+  ["🕥️", 3, "10 10:30 clock ten ten-thirty thirty", "ساعت ده و نیم ۱۰ ۱۰:۳۰ ۳۰ ده ساعت نیم"],
+  ["🕚️", 3, "00 11 11:00 clock eleven eleven o’clock o’clock", "ساعت یازده ۰۰ ۱۱ ۱۱:۰۰ ساعت یازده"],
+  [
+    "🕦️",
+    3,
+    "11 11:30 clock eleven eleven-thirty thirty",
+    "ساعت یازده و نیم ۱۱ ۱۱:۳۰ ۳۰ ساعت نیم یازده"
+  ],
+  ["🌑", 3, "dark moon new moon", "ماه نو آب‌وهوا تاریک فضا ماه"],
+  [
+    "🌒",
+    3,
+    "crescent moon waxing waxing crescent moon",
+    "هلال فزاینده ماه آب‌وهوا رو به بدر سوی ماه تمام فضا ماه هلال"
+  ],
+  ["🌓", 3, "first quarter moon moon quarter", "یک‌چهارم نخست آب‌وهوا اول تربیع فضا نخست یک‌چهارم"],
+  [
+    "🌔",
+    3,
+    "gibbous moon waxing waxing gibbous moon",
+    "کوژماه افزاینده آب‌وهوا بدر تحدب رو به زمین فضا ماه"
+  ],
+  ["🌕️", 3, "full full moon moon", "ماه کامل آب‌وهوا بدر فضا ماه ماه تمام"],
+  [
+    "🌖",
+    3,
+    "gibbous moon waning waning gibbous moon",
+    "کوژماه کاهنده افول تحدب فضا ماه محاق محدب کاهنده"
+  ],
+  [
+    "🌗",
+    3,
+    "last quarter moon moon quarter",
+    "یک‌چهارم پایان آب‌وهوا آخر انتها تربیع فضا یک‌چهارم آخر"
+  ],
+  [
+    "🌘",
+    3,
+    "crescent moon waning waning crescent moon",
+    "هلال کاهنده ماه آب‌وهوا داس ماه فضا ماه مه‌داس هلال"
+  ],
+  ["🌙", 3, "crescent crescent moon moon", "هلال ماه آب‌وهوا داس ماه فضا ماه مه‌داس هلال"],
+  ["🌚", 3, "face moon new moon face", "صورت ماه نو آب‌وهوا صورت فضا ماه"],
+  [
+    "🌛",
+    3,
+    "face first quarter moon face moon quarter",
+    "صورت یک‌چهارم اول آب‌وهوا اول تربیع صورت فضا نخست یک‌چهارم"
+  ],
+  [
+    "🌜️",
+    3,
+    "face last quarter moon face moon quarter",
+    "صورت یک‌چهارم آخر آب‌وهوا آفتابی اشعه پرنور روشن فضا"
+  ],
+  ["🌡️", 3, "thermometer weather", "دماسنج آب‌وهوا دما هوا"],
+  ["☀️", 3, "bright rays sun sunny", "خورشید آب‌وهوا آفتابی اشعه پرنور روشن فضا"],
+  ["🌝", 3, "bright face full full moon face moon", "صورت ماه کامل آب‌وهوا تمام روشن صورت فضا ماه"],
+  ["🌞", 3, "bright face sun sun with face", "صورت خورشید آب‌وهوا خورشید روشن صورت فضا"],
+  ["🪐", 3, "ringed planet saturn saturnine", "سیاره حلقه‌دار دلگیر زحل"],
+  ["⭐️", 3, "star", "ستاره سفید ستاره"],
+  [
+    "🌟",
+    3,
+    "glittery glow glowing star shining sparkle star",
+    "ستاره درخشان جرقه درخشان ستاره فروزان"
+  ],
+  ["🌠", 3, "falling shooting shooting star star", "ستاره ثاقب افتادن دنباله‌دار ستاره سریع فضا"],
+  ["🌌", 3, "milky way space", "راه شیری آسمان سپهر فضا"],
+  ["☁️", 3, "cloud weather", "ابر آب‌وهوا"],
+  ["⛅️", 3, "cloud sun sun behind cloud", "خورشید پشت ابر آب‌وهوا ابر خورشید"],
+  [
+    "⛈️",
+    3,
+    "cloud cloud with lightning and rain rain thunder",
+    "ابر با رعدوبرق و باران آب‌وهوا ابر باران رعدوبرق"
+  ],
+  ["🌤️", 3, "cloud sun sun behind small cloud", "خورشید پشت ابر کوچک آب‌وهوا ابر خورشید"],
+  ["🌥️", 3, "cloud sun sun behind large cloud", "خورشید پشت ابر بزرگ آب‌وهوا ابر خورشید"],
+  [
+    "🌦️",
+    3,
+    "cloud rain sun sun behind rain cloud",
+    "خورشید پشت ابر بارانی آب‌وهوا ابر باران خورشید"
+  ],
+  ["🌧️", 3, "cloud cloud with rain rain", "ابر بارانی آب‌وهوا ابر باران"],
+  ["🌨️", 3, "cloud cloud with snow cold snow", "ابر برفی آب‌وهوا ابر برف سرما"],
+  ["🌩️", 3, "cloud cloud with lightning lightning", "ابر با برق آب‌وهوا ابر رعدوبرق"],
+  ["🌪️", 3, "cloud tornado whirlwind", "گردباد آب‌وهوا ابر تورنادو چرخ‌باد"],
+  ["🌫️", 3, "cloud fog", "مه آب‌وهوا ابر"],
+  ["🌬️", 3, "blow cloud face wind wind face", "صورت باد آب‌وهوا ابر باد صورت وزیدن"],
+  ["🌀", 3, "cyclone dizzy hurricane twister typhoon", "چرخند آب‌وهوا پیچند چرخ‌باد طوفان موسمی"],
+  ["🌈", 3, "rain rainbow", "رنگین کمان آب‌وهوا باران"],
+  ["🌂", 3, "closed umbrella clothing rain umbrella", "چتر بسته آب‌وهوا باران پوشاک چتر"],
+  ["☂️", 3, "clothing rain umbrella", "چتر آب‌وهوا باران پوشاک"],
+  [
+    "☔️",
+    3,
+    "clothing drop rain umbrella umbrella with rain drops",
+    "چتر خیس آب‌وهوا باران پوشاک چتر قطره باران"
+  ],
+  ["⛱️", 3, "rain sun umbrella umbrella on ground", "چتر روی زمین آب‌وهوا باران چتر خورشید"],
+  [
+    "⚡️",
+    3,
+    "danger electric high voltage lightning voltage zap",
+    "ولتاژ بالا الکتریسیته الکتریکی برق بنگ خطر ولتاژ"
+  ],
+  ["❄️", 3, "cold snow snowflake", "برف‌دانه آب‌وهوا برف سرما"],
+  ["☃️", 3, "cold snow snowman", "آدم برفی آب‌وهوا برف سرما"],
+  [
+    "⛄️",
+    3,
+    "cold snow snowman snowman without snow",
+    "آدم برفی بدون برف آب‌وهوا آدم برفی برف سرما"
+  ],
+  ["☄️", 3, "comet space", "ستاره دنباله‌دار فضا"],
+  ["🔥", 3, "fire flame tool", "آتش ابزار شعله"],
+  ["💧", 3, "cold comic drop droplet sweat", "قطره آب‌وهوا سرما عرق کمیک مصور"],
+  ["🌊", 3, "ocean water water wave wave", "موج آب آب آب‌وهوا اقیانوس موج"],
+  [
+    "🎃",
+    4,
+    "celebration halloween jack jack-o-lantern lantern",
+    "فانوس کدو تنبل جشن فانوس هالووین"
+  ],
+  ["🎄", 4, "celebration christmas christmas tree tree", "درخت کریسمس جشن درخت کریسمس"],
+  ["🎆", 4, "celebration fireworks", "آتش‌بازی بزرگداشت جشن عید"],
+  ["🎇", 4, "celebration fireworks sparkle sparkler", "فشفشه آتش‌بازی بزرگداشت جشن عید"],
+  ["🧨", 4, "dynamite explosive firecracker fireworks", "ترقه آتش‌بازی دینامیت مواد منفجره"],
+  ["✨️", 4, "* sparkle sparkles star", "درخشش جرقه ستاره"],
+  ["🎈", 4, "balloon celebration", "بادکنک بزرگداشت جشن عید"],
+  [
+    "🎉",
+    4,
+    "celebration party party popper popper tada",
+    "بمب کاغذ رنگی بزرگداشت جشن عید کاغذ رنگی مهمانی"
+  ],
+  ["🎊", 4, "ball celebration confetti confetti ball", "توپ پولکی پولک توپ جشن"],
+  [
+    "🎋",
+    4,
+    "banner celebration japanese tanabata tree tree",
+    "درخت تاناباتا بنر جشن جشنواره درخت ژاپنی"
+  ],
+  [
+    "🎍",
+    4,
+    "bamboo celebration japanese pine pine decoration",
+    "تزئین کاج بامبو جشن جشنواره ژاپنی کاج گیاه"
+  ],
+  [
+    "🎎",
+    4,
+    "celebration doll festival japanese japanese dolls japanese dolls",
+    "عروسک‌های ژاپنی جشن جشنواره ژاپنی عروسک فستیوال"
+  ],
+  [
+    "🎏",
+    4,
+    "carp carp streamer celebration streamer",
+    "پرچم‌های ماهی در باد بادنمای ماهی‌شکل پرچم جشن ماهی"
+  ],
+  ["🎐", 4, "bell celebration chime wind wind chime", "باد سِنج باد بادزنگ توپ جشن جشنواره"],
+  [
+    "🎑",
+    4,
+    "celebration ceremony moon moon viewing ceremony",
+    "آئین مشاهدهٔ ماه کامل جشن ماه مراسم مراسم رؤیت ماه"
+  ],
+  [
+    "🧧",
+    4,
+    "gift good luck hóngbāo lai see money red envelope",
+    "پاکت سرخ پول لای‌سی هدیه هونگ بائو"
+  ],
+  ["🎀", 4, "celebration ribbon", "روبان بزرگداشت جشن عید"],
+  [
+    "🎁",
+    4,
+    "box celebration gift present wrapped wrapped gift",
+    "هدیهٔ کادوشده جشن جعبه کادو هدیه"
+  ],
+  ["🎗️", 4, "celebration reminder reminder ribbon ribbon", "روبان یادآوری جشن روبان یادآوری"],
+  ["🎟️", 4, "admission admission tickets ticket", "بلیت ورود بلیت بلیط ورود ورودی ورودیه"],
+  ["🎫", 4, "admission ticket", "بلیت جواز حواله رسید"],
+  ["🎖️", 4, "celebration medal military military medal", "مدال ارتشی جشن مدال نظامی"],
+  ["🏆️", 4, "prize trophy", "جام ورزشی جایزه جایزه ورزشی"],
+  ["🏅", 4, "medal sports medal", "مدال ورزشی مدال"],
+  [
+    "🥇",
+    4,
+    "1st place medal first gold medal",
+    "مدال طلا اول جایگاه اول سکوی اول طلا مدال نخست نفر اول"
+  ],
+  ["🥈", 4, "2nd place medal medal second silver", "مدال نقره جایگاه دوم دوم مدال نفر دوم"],
+  [
+    "🥉",
+    4,
+    "3rd place medal bronze medal third",
+    "مدال برنز برنز جایگاه سوم سکوی سوم سوم مدال نفر سوم"
+  ],
+  ["⚽️", 4, "ball football soccer soccer ball", "توپ فوتبال توپ فوتبال"],
+  ["⚾️", 4, "ball baseball", "بیسبال توپ"],
+  ["🥎", 4, "ball glove softball underarm", "سافت‌بال توپ دستکش ضربه پایین‌دست"],
+  ["🏀", 4, "ball basketball hoop", "بسکتبال توپ"],
+  ["🏐", 4, "ball game volleyball", "والیبال بازی توپ"],
+  ["🏈", 4, "american american football ball football", "فوتبال امریکایی امریکایی توپ فوتبال"],
+  ["🏉", 4, "ball football rugby rugby football", "راگبی توپ فوتبال"],
+  ["🎾", 4, "ball racquet tennis", "تنیس توپ راکت"],
+  ["🥏", 4, "flying disc ultimate", "فریزبی بازی با فریزبی بازی بشقاب‌پرنده دیسک"],
+  ["🎳", 4, "ball bowling game", "بولینگ بازی توپ"],
+  ["🏏", 4, "ball bat cricket game game", "کریکت بازی توپ چوگان دسته"],
+  ["🏑", 4, "ball field field hockey game hockey stick", "هاکی روی چمن بازی توپ چمن دسته هاکی"],
+  ["🏒", 4, "game hockey ice ice hockey puck stick", "هاکی روی یخ بازی دسته هاکی یخ"],
+  ["🥍", 4, "ball goal lacrosse stick", "لاکراس توپ چوب بلند دروازه گل"],
+  ["🏓", 4, "ball bat game paddle ping pong table tennis", "پینگ‌پونگ تنیس توپ دسته راکت میز"],
+  ["🏸", 4, "badminton birdie game racquet shuttlecock", "بدمینتون بازی پرتاب عالی راکت گوی پردار"],
+  ["🥊", 4, "boxing boxing glove glove", "دست‌کش بوکس بوکس دستکش"],
+  [
+    "🥋",
+    4,
+    "judo karate martial arts martial arts uniform taekwondo uniform",
+    "لباس هنرهای رزمی تکواندو جودو رزمی کاراته هنرهای رزمی یونیفورم"
+  ],
+  ["🥅", 4, "goal goal net net", "دروازه گل"],
+  ["⛳️", 4, "flag in hole golf hole", "پرچم در سوراخ سوراخ گلف"],
+  ["⛸️", 4, "ice ice skate skate", "اسکی روی یخ اسکی یخ"],
+  ["🎣", 4, "fish fishing pole pole", "چوب ماهیگیری چوب ماهی"],
+  ["🤿", 4, "diving diving mask scuba snorkeling", "ماسک غواصی غواصی غواصی اسکوبا غواصی سطحی"],
+  ["🎽", 4, "athletics running running shirt sash shirt", "لباس دو تی‌شرت دویدن ورزشی"],
+  ["🎿", 4, "ski skis snow", "چوب اسکی اسکی برف"],
+  ["🛷", 4, "sled sledge sleigh", "سورتمه سورتمه اسبی سورتمه بزرگ"],
+  ["🥌", 4, "curling stone game rock", "سنگ کرلینگ بازی سنگ سنگ خارا شطرنج یخی"],
+  [
+    "🎯",
+    4,
+    "bullseye dart direct hit game hit target",
+    "پیکان در قلب هدف بازی برخورد دارت ضربه مستقیم هدف وسط هدف"
+  ],
+  ["🪀", 4, "fluctuate toy yo-yo", "یویو اسباب‌بازی نوسان"],
+  ["🪁", 4, "fly kite soar", "بادبادک اوج گرفتن"],
+  [
+    "🔫",
+    4,
+    "gun handgun pistol revolver tool water water pistol weapon",
+    "تفنگ آب‌پاش ابزار اسلحه تفنگ رولور"
+  ],
+  ["🎱", 4, "8 ball billiard eight game pool 8 ball", "بیلیارد ۸ ۸ توپ بازی بال هشت"],
+  [
+    "🔮",
+    4,
+    "ball crystal crystal ball fairy tale fantasy fortune tool",
+    "گوی ابزار بخت و اقبال تخیلی جن و پری کریستال"
+  ],
+  ["🪄", 4, "magic magic wand witch wizard", "عصای سحرآمیز جادو جادوگر سحرآمیز"],
+  ["🎮️", 4, "controller game video game", "بازی ویدیویی بازی دسته کنترل‌کننده"],
+  ["🕹️", 4, "game joystick video game", "دسته بازی بازی بازی ویدیویی"],
+  ["🎰", 4, "game slot slot machine", "ماشین پولی اسلات بازی قمار کازینو ماشین"],
+  ["🎲", 4, "dice die game game die", "تاس بازی بازی تاس"],
+  [
+    "🧩",
+    4,
+    "clue interlocking jigsaw piece puzzle puzzle piece",
+    "قطعه پازل پازل جورچین چسب چفت کردن قطعه"
+  ],
+  ["🧸", 4, "plaything plush stuffed teddy bear toy", "تدی خرسه اسباب‌بازی بازیچه مخملی نرم"],
+  ["🪅", 4, "celebration party piñata", "پینیاتا جشن مهمانی"],
+  ["🪩", 4, "dance disco glitter mirror ball party", "توپ آینه‌ای درخشش دیسکو رقص مهمانی"],
+  ["🪆", 4, "doll nesting nesting dolls russia", "عروسک تودرتو تودرتو روسیه عروسک"],
+  ["♠️", 4, "card game spade suit", "خال پیک بازی پیک خال کارت"],
+  ["♥️", 4, "card game heart suit", "خال دل بازی خال دل کارت"],
+  ["♦️", 4, "card diamond suit game", "خال خشت بازی خال خشت کارت"],
+  ["♣️", 4, "card club suit game", "خال گشنیز بازی خال کارت گشنیز"],
+  ["♟️", 4, "chess chess pawn dupe expendable", "پیاده شطرنج شطرنج فداکردنی فریب‌خورده"],
+  ["🃏", 4, "card game joker wildcard", "جوکر بازی شیطان کارت"],
+  ["🀄️", 4, "game mahjong mahjong red dragon red", "ماژونگ اژدهای قرمز بازی قرمز ماژونگ"],
+  [
+    "🎴",
+    4,
+    "card flower flower playing cards game japanese playing",
+    "کارت بازی گل‌دار بازی بازی کردن ژاپنی کارت گل"
+  ],
+  [
+    "🎭️",
+    4,
+    "art mask performing performing arts theater theatre",
+    "هنرهای نمایشی تئاتر سالن تئاتر ماسک نقاب نمایش هنر"
+  ],
+  [
+    "🖼️",
+    4,
+    "art frame framed picture museum painting picture",
+    "عکس در قاب تصویر قاب عکس موزه نقاشی هنر"
+  ],
+  [
+    "🎨",
+    4,
+    "art artist palette museum painting palette",
+    "پالت نقاشی پالت شستی نقاشی موزه نقاشی هنر"
+  ],
+  ["🧵", 4, "needle sewing spool string thread", "نخ خیاطی سوزن قرقره ماسوره"],
+  [
+    "🪡",
+    4,
+    "embroidery needle sewing sewing needle stitches sutures tailoring",
+    "سوزن خیاطی بخیه خیاطی دوختن سوزن کوک گل‌دوزی"
+  ],
+  ["🧶", 4, "ball crochet knit yarn", "نخ بافندگی بافتنی بافندگی توپ ریسمان قلاب‌بافی"],
+  ["🪢", 4, "knot rope tangled tie twine twist", "گره پیچاندن دوقلو طناب"],
+  ["👓️", 5, "clothing eye eyeglasses eyewear glasses", "عینک طبی پوشاک چشم عینک"],
+  ["🕶️", 5, "dark eye eyewear glasses sunglasses", "عینک آفتابی تیره چشم"],
+  ["🥽", 5, "eye protection goggles swimming welding", "عینک ایمنی جوشکاری شنا محافظ چشم"],
+  ["🥼", 5, "doctor experiment lab coat scientist", "روپوش آزمایشگاه آزمایش دانشمند دکتر"],
+  ["🦺", 5, "emergency safety safety vest vest", "جلیقه ایمنی اورژانس ایمنی جلیقه"],
+  ["👔", 5, "clothing necktie tie", "کراوات پوشاک"],
+  ["👕", 5, "clothing shirt t-shirt tshirt", "تی‌شرت بلوز پوشاک"],
+  ["👖", 5, "clothing jeans pants trousers", "شلوار جین پوشاک جین شلوار"],
+  ["🧣", 5, "neck scarf", "روسری گردن"],
+  ["🧤", 5, "gloves hand", "دستکش دست"],
+  ["🧥", 5, "coat jacket", "پالتو کت"],
+  ["🧦", 5, "socks stocking", "جوراب جوراب ساق بلند"],
+  ["👗", 5, "clothing dress", "پیراهن زنانه پوشاک زنانه مجلسی"],
+  ["👘", 5, "clothing kimono", "کیمونو پوشاک ژاپنی"],
+  ["🥻", 5, "clothing dress sari", "ساری پیراهن زنانه لباس"],
+  ["🩱", 5, "bathing suit one-piece swimsuit", "مایو یک‌تکه مایو"],
+  ["🩲", 5, "bathing suit briefs one-piece swimsuit underwear", "شورت اسلیپ لباس زیر مایو یک‌تکه"],
+  ["🩳", 5, "bathing suit pants shorts underwear", "شلوارک شلوار لباس زیر مایو"],
+  ["👙", 5, "bikini clothing swim", "بیکینی پوشاک شنا مایو"],
+  ["👚", 5, "clothing woman woman’s clothes", "لباس زنانه پوشاک زنانه"],
+  [
+    "🪭",
+    5,
+    "cooling dance fan flutter folding hand fan hot shy",
+    "بادبزن خجالتی خنک کردن رقص گرم لرزش"
+  ],
+  ["👛", 5, "clothing coin purse", "کیف دستی پوشاک سکه کیف"],
+  ["👜", 5, "bag clothing handbag purse", "کیف دوشی پوشاک کیف"],
+  ["👝", 5, "bag clothing clutch bag pouch", "کیف بدون تسمه زنانه پوشاک کیسه کوچک کیف کیف پول"],
+  ["🛍️", 5, "bag hotel shopping shopping bags", "کیف خرید خرید کیف هتل"],
+  ["🎒", 5, "backpack bag rucksack satchel school", "کوله‌پشتی کولی کیف مدرسه"],
+  [
+    "🩴",
+    5,
+    "beach sandals sandals thong sandal thong sandals thongs zōri",
+    "دمپایی لاانگشتی دمپایی چوبی لاانگشتی دمپایی ساحلی صندل"
+  ],
+  ["👞", 5, "clothing man man’s shoe shoe", "کفش مردانه پوشاک کفش مردانه"],
+  ["👟", 5, "athletic clothing running shoe shoe sneaker", "کفش دویدن اسنیکر پوشاک کفش ورزشی"],
+  [
+    "🥾",
+    5,
+    "backpacking boot camping hiking hiking boot",
+    "چکمه راه‌پیمایی اردو زدن چکمه راه‌پیمایی کمپ کوله‌گردی"
+  ],
+  [
+    "🥿",
+    5,
+    "ballet flat flat shoe slip-on slipper",
+    "کفش بی‌پاشنه دمپایی کفش باله‌مانند کفش خانه کفش راحتی"
+  ],
+  ["👠", 5, "clothing heel high-heeled shoe shoe woman", "کفش پاشنه بلند پاشنه پوشاک زن کفش"],
+  ["👡", 5, "clothing sandal shoe woman woman’s sandal", "صندل زنانه پوشاک زن صندل کفش"],
+  ["🩰", 5, "ballet ballet shoes dance", "کفش باله باله رقص"],
+  ["👢", 5, "boot clothing shoe woman woman’s boot", "پوتین زنانه بوت پوتین پوشاک چکمه زن کفش"],
+  ["🪮", 5, "afro comb hair hair pick pick", "شانه جداکننده آفریقایی جداکردن شانه مو"],
+  ["👑", 5, "clothing crown king queen", "تاج پوشاک شاه ملکه"],
+  ["👒", 5, "clothing hat woman woman’s hat", "کلاه زنانه پوشاک زن کلاه"],
+  ["🎩", 5, "clothing hat top top hat tophat", "کلاه مردانه استوانه‌ای بالا پوشاک تاپ‌هت کلاه"],
+  [
+    "🎓️",
+    5,
+    "cap celebration clothing graduation graduation cap hat",
+    "کلاه فارغ‌التحصیلی پوشاک جشن فارغ‌التحصیلی کلاه"
+  ],
+  ["🧢", 5, "baseball cap billed cap", "کلاه لبه‌دار کلاه کلاه بیسبال نقاب"],
+  [
+    "🪖",
+    5,
+    "army helmet military military helmet soldier warrior",
+    "کلاه‌خود ارتش جنگجو سرباز نظامی"
+  ],
+  [
+    "⛑️",
+    5,
+    "aid cross face hat helmet rescue worker’s helmet",
+    "کلاه صلیب سرخ ایمنی صلیب صورت کلاه"
+  ],
+  [
+    "📿",
+    5,
+    "beads clothing necklace prayer prayer beads religion",
+    "تسبیح پوشاک دعا گردن‌بند مذهب مهره"
+  ],
+  ["💄", 5, "cosmetics lipstick makeup", "رژلب آرایش لوازم آرایش"],
+  ["💍", 5, "diamond ring", "حلقه الماس عاشقانه"],
+  ["💎", 5, "diamond gem gem stone jewel", "جواهر الماس جواهرآلات عاشقانه"],
+  [
+    "🔇",
+    5,
+    "mute muted speaker quiet silent speaker",
+    "بلندگوی خاموش آرام بلندگو بی‌صدا ساکت میزان صدا"
+  ],
+  ["🔈️", 5, "soft speaker low volume", "بلندگو با صدای کم صدای کم کم"],
+  [
+    "🔉",
+    5,
+    "medium speaker medium volume",
+    "بلندگو با صدای متعادل بلندگو صدا موج میانه نه کم نه زیاد"
+  ],
+  ["🔊", 5, "loud speaker high volume", "بلندگو با صدای بلند بالا بلند بلندگو زیاد صدا موج"],
+  ["📢", 5, "loud loudspeaker public address", "بلندگو بلند خطابه عمومی سخنرانی عمومی"],
+  ["📣", 5, "cheering megaphone", "بلندگوی دستی بلند بلندگو تشویق هلهله"],
+  ["📯", 5, "horn post postal postal horn", "شیپور پست پست پستی شیپور"],
+  ["🔔", 5, "bell", "زنگ زنگوله ناقوس"],
+  [
+    "🔕",
+    5,
+    "bell bell with slash forbidden mute quiet silent",
+    "خط قرمز روی زنگوله آرام بی‌صدا زنگوله ساکت ممنوع نه"
+  ],
+  ["🎼", 5, "music musical score score", "پارتیتور خط حامل کلید سل موسیقی نت"],
+  ["🎵", 5, "music musical note note", "نت موسیقی چنگ موسیقی نت"],
+  ["🎶", 5, "music musical notes note notes", "نت‌های موسیقی چنگ موسیقی نت"],
+  [
+    "🎙️",
+    5,
+    "mic microphone music studio studio microphone",
+    "میکروفون استودیویی استودیو موسیقی میکروفون"
+  ],
+  ["🎚️", 5, "level level slider music slider", "درجهٔ تنظیم‌کننده لغزنده موسیقی میزان"],
+  ["🎛️", 5, "control control knobs knobs music", "دسته‌های کنترل دسته کنترل موسیقی"],
+  ["🎤", 5, "karaoke mic microphone", "میکروفون کارائوکه"],
+  ["🎧️", 5, "earbud headphone", "هدفون دوگوشی گوشی"],
+  ["📻️", 5, "radio video", "رادیو رادیویی ویدئو ویدیو"],
+  ["🎷", 5, "instrument music sax saxophone", "ساکسیفون بادی برنجی ساز موسیقی"],
+  ["🪗", 5, "accordion concertina squeeze box", "آکوردئون آکاردئون ارغنون"],
+  ["🎸", 5, "guitar instrument music", "گیتار الکتریک راک ساز موسیقی"],
+  [
+    "🎹",
+    5,
+    "instrument keyboard music musical keyboard piano",
+    "کیبورد موسیقی پیانو ساز کیبورد موسیقی"
+  ],
+  ["🎺", 5, "instrument music trumpet", "ترومپت بادی برنجی ساز ساکسیفون موسیقی"],
+  ["🎻", 5, "instrument music violin", "ویولن ساز موسیقی"],
+  ["🪕", 5, "banjo music stringed", "بانجو ساز زهی موسیقی"],
+  ["🥁", 5, "drum drumsticks music", "طبل درام ساز کوبه‌ای موسیقی"],
+  ["🪘", 5, "beat conga drum long drum rhythm", "طبل بلند ریتم ضرب طبل کانگا"],
+  [
+    "🪇",
+    5,
+    "instrument maracas music percussion rattle shake",
+    "ساز جغجغه‌ای پرکاشن تکان دادن جعجغه ساز موسیقی"
+  ],
+  ["🪈", 5, "fife flute music pipe recorder woodwind", "فلوت بادی چوبی ضبط‌صوت موسیقی نی نی‌لبک"],
+  ["📱", 5, "cell mobile mobile phone phone telephone", "تلفن همراه تلفن گوشی موبایل همراه"],
+  [
+    "📲",
+    5,
+    "arrow cell mobile mobile phone with arrow phone receive",
+    "تلفن همراه با پیکان پیکان تلفن همراه دریافت گوشی"
+  ],
+  ["☎️", 5, "phone telephone", "تلفن تلفن زدن تلفن کردن دورگو گوشی"],
+  ["📞", 5, "phone receiver telephone telephone receiver", "گوشی تلفن تلفن گوشی گیرنده"],
+  ["📟️", 5, "pager", "پیجر پیج کردن پی‌جو"],
+  ["📠", 5, "fax fax machine", "دستگاه نمابر دستگاه فاکس دورنگار فاکس نمابر"],
+  ["🔋", 5, "battery", "باتری باطری شارژ شارژ کردن"],
+  ["🪫", 5, "electronic low battery low energy", "باتری ضعیف الکترونیکی انرژی ضعیف"],
+  ["🔌", 5, "electric electric plug electricity plug", "دوشاخه الکتریسیته الکتریکی برق"],
+  ["💻️", 5, "computer laptop pc personal", "رایانهٔ کیفی پی‌سی رایانه شخصی"],
+  ["🖥️", 5, "computer desktop desktop computer", "رایانهٔ میزی رایانه رومیزی"],
+  ["🖨️", 5, "computer printer", "چاپگر رایانه"],
+  ["⌨️", 5, "computer keyboard", "صفحه‌کلید رایانه"],
+  ["🖱️", 5, "computer computer mouse", "موشواره ۳ دکمه رایانه سه"],
+  ["🖲️", 5, "computer trackball", "توپک رایانه"],
+  ["💽", 5, "computer computer disk disk minidisk optical", "مینی دیسک دیسک رایانه نوری"],
+  ["💾", 5, "computer disk floppy floppy disk", "فلاپی دیسک دیسک رایانه فلاپی"],
+  [
+    "💿️",
+    5,
+    "cd computer disk optical optical disk",
+    "سی‌دی بلوری دیسک دی‌وی‌دی رایانه لوح فشرده نوری"
+  ],
+  ["📀", 5, "blu-ray computer disk dvd optical", "دی‌وی‌دی بلوری دیسک رایانه سی‌دی نوری"],
+  ["🧮", 5, "abacus calculation", "چرتکه برآورد محاسبات محاسبه"],
+  ["🎥", 5, "camera cinema movie movie camera", "دوربین سینمایی دوربین سینما فیلم"],
+  ["🎞️", 5, "cinema film film frames frames movie", "حلقهٔ فیلم سینما فریم فیلم"],
+  ["📽️", 5, "cinema film film projector movie projector video", "پروژکتور سینما فیلم ویدیو"],
+  ["🎬️", 5, "clapper clapper board movie", "کلاکت تخته‌نشان فیلم"],
+  ["📺️", 5, "television tv video", "تلویزیون ویدیو"],
+  ["📷️", 5, "camera video", "دوربین ویدیو"],
+  ["📸", 5, "camera camera with flash flash video", "دوربین با فلاش دوربین فلاش ویدیو"],
+  ["📹️", 5, "camera video video camera", "دوربین فیلم‌برداری دوربین ویدیو"],
+  ["📼", 5, "tape vhs video videocassette", "کاست ویدیویی نوار وی‌اچ‌اس ویدیو"],
+  [
+    "🔍️",
+    5,
+    "glass magnifying magnifying glass tilted left search tool",
+    "ذره‌بین روبه‌چپ ابزار جستجو ذره‌بین شیشه"
+  ],
+  [
+    "🔎",
+    5,
+    "glass magnifying magnifying glass tilted right search tool",
+    "ذره‌بین روبه‌راست ابزار جستجو ذره‌بین شیشه"
+  ],
+  ["🕯️", 5, "candle light", "شمع رمانتیک شعله نور"],
+  ["💡", 5, "bulb comic electric idea light light bulb", "لامپ الکتریسیته ایده برق حباب نور"],
+  ["🔦", 5, "electric flashlight light tool torch", "چراغ‌قوه ابزار الکتریسیته نور"],
+  [
+    "🏮",
+    5,
+    "bar lantern light red red paper lantern",
+    "فانوس کاغذی قرمز فانوس قرمز میخانه می‌فروشی"
+  ],
+  ["🪔", 5, "diya diya lamp lamp oil", "چراغ دایا چراغ دایا روغن"],
+  [
+    "📔",
+    5,
+    "book cover decorated notebook notebook with decorative cover",
+    "دفتر با جلد سخت جلد دفتر دفتر با جلد تزئینی صحافی کتاب کتاب صحافی‌شده"
+  ],
+  ["📕", 5, "book closed closed book", "کتاب بسته بسته کتاب"],
+  ["📖", 5, "book open open book", "کتاب باز باز کتاب"],
+  ["📗", 5, "book green green book", "کتاب سبز سبز کتاب"],
+  ["📘", 5, "blue blue book book", "کتاب آبی آبی کتاب"],
+  ["📙", 5, "book orange orange book", "کتاب نارنجی کتاب نارنجی"],
+  ["📚️", 5, "book books", "چند کتاب کتاب"],
+  ["📓", 5, "notebook", "دفتر یادداشت دفتر دفترچه کتابچه"],
+  ["📒", 5, "ledger notebook", "دفتر سیمی دفتر"],
+  ["📃", 5, "curl document page page with curl", "صفحهٔ تاشده تا جمع‌شده سند صفحه"],
+  ["📜", 5, "paper scroll", "طومار کاغذ ورق"],
+  ["📄", 5, "document page page facing up", "صفحهٔ روبه‌بالا سند صفحه"],
+  ["📰", 5, "news newspaper paper", "روزنامه اخبار صفحه"],
+  [
+    "🗞️",
+    5,
+    "news newspaper paper rolled rolled-up newspaper",
+    "رول روزنامه اخبار رل روزنامه روزنامهٔ لوله‌شده"
+  ],
+  [
+    "📑",
+    5,
+    "bookmark bookmark tabs mark marker tabs",
+    "برچسب‌های نشانه‌گذاری زبانه علامت علامت‌گذار نشانه"
+  ],
+  ["🔖", 5, "bookmark mark", "نشان‌گذار کتاب چوب‌الف چوق‌الف"],
+  ["🏷️", 5, "label", "برچسب اتیکت اتیکت زدن برچسب زدن علامت"],
+  ["💰️", 5, "bag dollar money money bag moneybag", "کیسهٔ پول پول دلار کیف"],
+  ["🪙", 5, "coin gold metal money silver treasure", "سکه پول طلا فلز گنجینه نقره"],
+  [
+    "💴",
+    5,
+    "banknote bill currency money note yen yen banknote",
+    "اسکناس ین ارز اسکناس بانک پول ین"
+  ],
+  [
+    "💵",
+    5,
+    "banknote bill currency dollar dollar banknote money note",
+    "اسکناس دلار ارز اسکناس بانک پول دلار"
+  ],
+  [
+    "💶",
+    5,
+    "banknote bill currency euro euro banknote money note",
+    "اسکناس یورو ارز اسکناس بانک پول یورو"
+  ],
+  [
+    "💷",
+    5,
+    "banknote bill currency money note pound pound banknote",
+    "اسکناس پوند ارز اسکناس بانک پول پوند"
+  ],
+  [
+    "💸",
+    5,
+    "banknote bill fly money money with wings wings",
+    "اسکناس بال‌دار ارز اسکناس بال بانک پول"
+  ],
+  ["💳️", 5, "card credit credit card money", "کارت اعتباری اعتبار بانک پول کارت"],
+  ["🧾", 5, "accounting bookkeeping evidence proof receipt", "رسید حسابداری دفترداری گواه مدرک"],
+  [
+    "💹",
+    5,
+    "chart chart increasing with yen graph growth money yen",
+    "نمودار صعودی با ین ارز پول رشد منحنی نمودار ین"
+  ],
+  ["✉️", 5, "email envelope letter", "پاکت نامه ایمیل"],
+  ["📧", 5, "e-mail email letter mail", "ایمیل میل نامه"],
+  [
+    "📨",
+    5,
+    "e-mail email envelope incoming incoming envelope letter receive",
+    "پاکت نامهٔ ورودی ایمیل پاکت نامه پست دریافت نامه ورودی"
+  ],
+  [
+    "📩",
+    5,
+    "arrow e-mail email envelope envelope with arrow outgoing",
+    "پاکت نامه با پیکان ارسال ایمیل پاکت نامه پیکان خروجی نامه"
+  ],
+  [
+    "📤️",
+    5,
+    "box letter mail outbox outbox tray sent tray",
+    "صندوق خروجی ارسال ایمیل پست سینی صندوق نامه"
+  ],
+  [
+    "📥️",
+    5,
+    "box inbox inbox tray letter mail receive tray",
+    "صندوق ورودی پست دریافت سینی صندوق نامه ورودی"
+  ],
+  ["📦️", 5, "box package parcel", "بسته بستهٔ پستی صندوق"],
+  [
+    "📫️",
+    5,
+    "closed closed mailbox with raised flag mail mailbox postbox",
+    "صندوق پستی بسته با پرچم بالا بسته پست صندوق پست صندوق پستی"
+  ],
+  [
+    "📪️",
+    5,
+    "closed closed mailbox with lowered flag lowered mail mailbox postbox",
+    "صندوق پستی بسته با پرچم پایین بسته پایین آمده پست صندوق پست صندوق پستی"
+  ],
+  [
+    "📬️",
+    5,
+    "mail mailbox open open mailbox with raised flag postbox",
+    "صندوق پستی باز با پرچم بالا باز پست صندوق پست صندوق پستی"
+  ],
+  [
+    "📭️",
+    5,
+    "lowered mail mailbox open open mailbox with lowered flag postbox",
+    "صندوق پستی باز با پرچم پایین باز پایین آمده پست صندوق پست صندوق پستی"
+  ],
+  ["📮", 5, "mail mailbox postbox", "صندوق پست پست صندوق پستی"],
+  ["🗳️", 5, "ballot ballot box with ballot box", "صندوق رأی انتخابات رأی رأی‌گیری صندوق"],
+  ["✏️", 5, "pencil", "مداد با مداد نوشتن مداد رنگی"],
+  ["✒️", 5, "black nib nib pen", "قلم مشکی قلم نوک"],
+  ["🖋️", 5, "fountain fountain pen pen", "خودنویس با خودنویس نوشتن قلم"],
+  ["🖊️", 5, "ballpoint pen", "خودکار با خودکار نوشتن قلم خودکار"],
+  ["🖌️", 5, "paintbrush painting", "قلم‌مو با قلم‌مو کشیدن قلم مو قلم موی نقاشی"],
+  ["🖍️", 5, "crayon", "مدادشمعی با مدادشمعی کشیدن مداد رنگی مومی مداد شمعی"],
+  ["📝", 5, "memo pencil", "یادداشت مداد"],
+  ["💼", 5, "briefcase", "کیف اسناد سامسونت"],
+  ["📁", 5, "file file folder folder", "پوشه پرونده فایل"],
+  ["📂", 5, "file folder open open file folder", "پوشهٔ باز باز پوشه فایل"],
+  ["🗂️", 5, "card card index dividers dividers index", "جداکننده راهنما کارت"],
+  ["📅", 5, "calendar date", "تقویم تاریخ"],
+  ["📆", 5, "calendar tear-off calendar", "تقویم رومیزی تقویم"],
+  ["🗒️", 5, "note pad spiral spiral notepad", "دفترچهٔ یادداشت سیمی سیمی صفحه یادداشت"],
+  ["🗓️", 5, "calendar pad spiral spiral calendar", "تقویم سیمی تقویم سیمی صفحه"],
+  ["📇", 5, "card card index index rolodex", "کارت‌های راهنما راهنما رولودکس کارت"],
+  [
+    "📈",
+    5,
+    "chart chart increasing graph growth trend upward",
+    "نمودار صعودی رشد صعودی گراف گرایش نمودار"
+  ],
+  ["📉", 5, "chart chart decreasing down graph trend", "نمودار نزولی پایین گراف گرایش نمودار"],
+  ["📊", 5, "bar bar chart chart graph", "نمودار ستونی ستون گراف نمودار"],
+  ["📋️", 5, "clipboard", "تختهٔ گیره‌دار تخته رسم تخته رسم گیره‌دار تخته زیردستی"],
+  ["📌", 5, "pin pushpin", "سنجاق پونز پین"],
+  ["📍", 5, "pin pushpin round pushpin", "سنجاق ته‌گرد پین"],
+  ["📎", 5, "paperclip", "گیرهٔ کاغذ کلیپ گیره گیره کاغذ"],
+  ["🖇️", 5, "link linked paperclips paperclip", "زنجیرهٔ گیره اتصال حلقه گیرهٔ کاغذ"],
+  ["📏", 5, "ruler straight edge straight ruler", "خط‌کش صاف"],
+  ["📐", 5, "ruler set triangle triangular ruler", "گونیا خط‌کش"],
+  ["✂️", 5, "cutting scissors tool", "قیچی ابزار ابزار بریدن"],
+  ["🗃️", 5, "box card card file box file", "جعبه نگه‌داری کارت پرونده جعبه فایل کارت"],
+  ["🗄️", 5, "cabinet file file cabinet filing", "کشوی پرونده پرونده فایل کابینت کشو"],
+  ["🗑️", 5, "wastebasket", "سطل کاغذ باطله سطل زباله"],
+  ["🔒️", 5, "closed locked", "قفل بسته"],
+  ["🔓️", 5, "lock open unlock unlocked", "قفل باز باز قفل"],
+  ["🔏", 5, "ink lock locked with pen nib pen privacy", "قفل با قلم جوهر حریم خصوصی قفل قلم"],
+  ["🔐", 5, "closed key lock locked with key secure", "قفل و کلید امن بسته قفل کلید"],
+  ["🔑", 5, "key lock password", "کلید قفل گذرواژه"],
+  ["🗝️", 5, "clue key lock old old key", "کلید قدیمی سرنخ قدیمی قفل کلید"],
+  ["🔨", 5, "hammer tool", "چکش ابزار پتک"],
+  ["🪓", 5, "axe chop hatchet split wood", "تبر تیشه جدا کردن چوب قطع کردن"],
+  ["⛏️", 5, "mining pick tool", "کلنگ ابزار"],
+  ["⚒️", 5, "hammer hammer and pick pick tool", "چکش و کلنگ ابزار چکش کلنگ"],
+  ["🛠️", 5, "hammer hammer and wrench spanner tool wrench", "چکش و آچار آچار ابزار چکش"],
+  ["🗡️", 5, "dagger knife weapon", "خنجر اسلحه چاقو"],
+  ["⚔️", 5, "crossed crossed swords swords weapon", "شمشیرهای ضرب‌دری اسلحه شمشیر صلیب متقاطع"],
+  ["💣️", 5, "bomb comic", "بمب کمیک مصور"],
+  ["🪃", 5, "boomerang rebound repercussion", "بومرنگ استرالیا کمانه واجهش"],
+  [
+    "🏹",
+    5,
+    "archer arrow bow bow and arrow sagittarius zodiac",
+    "تیر و کمان اسلحه برج فلکی پیکان تیر زودیاک کمان"
+  ],
+  ["🛡️", 5, "shield weapon", "سپر اسلحه"],
+  ["🪚", 5, "carpenter carpentry saw lumber saw tool", "اره نجاری ابزار اره چوب‌بُر نجار"],
+  ["🔧", 5, "spanner tool wrench", "آچار ابزار"],
+  ["🪛", 5, "screw screwdriver tool", "پیچ‌گوشتی ابزار پیچ"],
+  ["🔩", 5, "bolt nut nut and bolt tool", "پیچ و مهره ابزار پیچ پیچ‌مهره مهره"],
+  ["⚙️", 5, "cog cogwheel gear tool", "چرخ‌دنده ابزار"],
+  ["🗜️", 5, "clamp compress tool vice", "پرس ابزار صحافی"],
+  [
+    "⚖️",
+    5,
+    "balance balance scale justice libra scale zodiac",
+    "ترازو برج میزان زودیاک عدالت معیار وزن"
+  ],
+  ["🦯", 5, "accessibility blind white cane", "عصای سفید دسترس‌پذیری نابینا"],
+  ["🔗", 5, "link", "حلقهٔ زنجیر اتصال پیوند حلقه دانه زنجیر دانهٔ زنجیر"],
+  [
+    "⛓️‍💥",
+    5,
+    "break breaking broken chain chain cuffs freedom",
+    "زنجیر پاره شکستن، پاره شدن، زنجیر، دستبند، آزادی"
+  ],
+  ["⛓️", 5, "chain chains", "غل و زنجیر زنجیر زنجیرها غل قیدوبند"],
+  [
+    "🪝",
+    5,
+    "catch crook curve ensnare hook selling point",
+    "قلاب انحنا به‌دام انداختن خمیدگی گرفتن نقطه فروش"
+  ],
+  ["🧰", 5, "chest mechanic tool toolbox", "جعبه‌ابزار ابزار تعمیرکار جعبه‌آچار صندوق"],
+  ["🧲", 5, "attraction horseshoe magnet magnetic", "آهن‌ربا جاذبه مغناطیسی نعل اسب"],
+  ["🪜", 5, "climb ladder rung step", "نردبان بالا رفتن پله پلهٔ نردبان"],
+  ["⚗️", 5, "alembic chemistry tool", "انبیق ابزار بالن پاکشگر شیمی صافی کیمیاگری"],
+  [
+    "🧪",
+    5,
+    "chemist chemistry experiment lab science test tube",
+    "لولهٔ آزمایشگاه آزمایش دانش شمیدان شیمی لابراتوار"
+  ],
+  [
+    "🧫",
+    5,
+    "bacteria biologist biology culture lab petri dish",
+    "ظرف کشت آزمایشگاه باکتری زیست‌شناس زیست‌شناسی کشت لابراتوار"
+  ],
+  [
+    "🧬",
+    5,
+    "biologist dna evolution gene genetics life",
+    "دی‌ان‌ای تکامل زندگی زیست‌شناس ژن ژنتیک وراثت"
+  ],
+  ["🔬", 5, "microscope science tool", "میکروسکوپ آزمایشگاه ابزار علم"],
+  ["🔭", 5, "science telescope tool", "تلسکوپ ابزار اخترشناسی علم نجوم"],
+  ["📡", 5, "antenna dish satellite satellite antenna", "آنتن ماهواره آنتن بشقاب دیش ماهواره"],
+  ["💉", 5, "medicine needle shot sick syringe", "سرنگ آمپول پزشک دارو سوزن مریض واکسن"],
+  [
+    "🩸",
+    5,
+    "bleed blood donation drop of blood injury medicine menstruation",
+    "قطره خون اهدای خون دارو قاعدگی"
+  ],
+  ["💊", 5, "doctor medicine pill sick", "قرص بیمار پزشک دارو"],
+  ["🩹", 5, "adhesive bandage bandage", "چسب زخم چسب"],
+  [
+    "🩼",
+    5,
+    "cane crutch disability hurt mobility aid stick",
+    "عصای زیر بغل چوب صدمه عصا کمک حرکت ناتوانی"
+  ],
+  ["🩺", 5, "doctor heart medicine stethoscope", "گوشی پزشکی پزشک دارو دکتر قلب"],
+  ["🩻", 5, "bones doctor medical skeleton x-ray", "اشعه ایکس استخوان اسکلت پزشکی دکتر"],
+  ["🚪", 5, "door", "در درب راهرو"],
+  ["🛗", 5, "accessibility elevator hoist lift", "بالابر آسانسور جرثقیل دسترس‌پذیری"],
+  ["🪞", 5, "mirror reflection reflector speculum", "آینه آینه طبی انعکاس منعکس‌کننده"],
+  [
+    "🪟",
+    5,
+    "frame fresh air opening transparent view window",
+    "پنجره چشم‌انداز دریچه شفاف قاب هوای تازه"
+  ],
+  ["🛏️", 5, "bed hotel sleep", "تختخواب خوابیدن هتل"],
+  ["🛋️", 5, "couch couch and lamp hotel lamp", "مبل راحتی و چراغ چراغ کاناپه لامپ مبل هتل"],
+  ["🪑", 5, "chair seat sit", "صندلی نشستن نیمکت"],
+  ["🚽", 5, "toilet", "توالت دستشویی مستراح"],
+  ["🪠", 5, "force cup plumber plunger suction toilet", "لوله‌بازکن توالت لوله‌کش مکش مکینه"],
+  ["🚿", 5, "shower water", "دوش آب حمام"],
+  ["🛁", 5, "bath bathtub", "وان حمام حمام"],
+  ["🪤", 5, "bait mouse trap mousetrap snare trap", "تله موش تله دام طعمه"],
+  ["🪒", 5, "razor sharp shave", "ریش‌تراش تراشیدن تیز"],
+  [
+    "🧴",
+    5,
+    "lotion lotion bottle moisturizer shampoo sunscreen",
+    "بطری لوسیون شامپو کرم ضدآفتاب لوسیون مرطوب‌کننده"
+  ],
+  ["🧷", 5, "diaper punk rock safety pin", "سنجاق قفلی پانک‌راک پوشک سنجاق سوزن"],
+  ["🧹", 5, "broom cleaning sweeping witch", "جارو تمیز کردن جادوگر جارو زدن ساحره"],
+  ["🧺", 5, "basket farming laundry picnic", "سبد پیک‌نیک کشاورزی لباسشویی"],
+  [
+    "🧻",
+    5,
+    "paper towels roll of paper toilet paper",
+    "رول کاغذ حولهٔ کاغذی دستمال توالت کاغذ توالت"
+  ],
+  ["🪣", 5, "bucket cask pail vat", "سطل بشکه خمره دلو"],
+  [
+    "🧼",
+    5,
+    "bar bathing cleaning lather soap soapdish",
+    "صابون تمیز کردن حمام کردن ظرف صابون کف نوار"
+  ],
+  ["🫧", 5, "bubbles burp clean soap underwater", "حباب آروغ تمیزی زیر آب صابون"],
+  [
+    "🪥",
+    5,
+    "bathroom brush clean dental hygiene teeth toothbrush",
+    "مسواک بهداشت تمیز کردن حمام دندان مربوط به دندان"
+  ],
+  ["🧽", 5, "absorbing cleaning porous sponge", "لیف حمام اسفنج پرمنفذ تمیز کردن جاذب لیف"],
+  [
+    "🧯",
+    5,
+    "extinguish fire fire extinguisher quench",
+    "کپسول آتش‌نشانی آتش آتش خاموش‌کن اطفای حریق خاموش کردن"
+  ],
+  ["🛒", 5, "cart shopping shopping cart trolley", "گاری خرید چرخ دستی خرید سبد"],
+  ["🚬", 5, "cigarette smoking", "سیگار سیگار کشیدن"],
+  ["⚰️", 5, "coffin death", "تابوت مرگ"],
+  ["🪦", 5, "cemetery grave graveyard headstone tombstone", "سنگ قبر سنگ قبر عمودی گورستان مقبره"],
+  ["⚱️", 5, "ashes death funeral funeral urn urn", "خاکستردان خاکستر سوزاندن مرگ"],
+  [
+    "🧿",
+    5,
+    "bead charm evil-eye nazar nazar amulet talisman",
+    "نظرقربانی جادو چشم‌زخم سحر طلسم مهره"
+  ],
+  [
+    "🪬",
+    5,
+    "amulet fatima hamsa hand mary miriam protection",
+    "خمسه دست طلسم فاطمه محافظت مری مریم"
+  ],
+  ["🗿", 5, "face moai moyai statue", "سردیس موآی پیکره پیکرهٔ موآی تندیس صورت موآی"],
+  ["🪧", 5, "demonstration picket placard protest sign", "پلاکارد اعتراض اعتصاب تظاهرات"],
+  [
+    "🪪",
+    5,
+    "credentials id identification card license security",
+    "کارت شناسایی امنیت شناسه گواهینامه مدرک شناسایی"
+  ],
+  [
+    "🏧",
+    6,
+    "atm atm sign atm sign automated bank teller",
+    "نشان عابربانک ای تی ام بانک خودپرداز دستگاه عابربانک نشان خودپرداز"
+  ],
+  [
+    "🚮",
+    6,
+    "litter litter bin litter in bin sign",
+    "علامت ریختن زباله در زباله‌دان آشغال زباله زباله‌دان سطل آشغال"
+  ],
+  [
+    "🚰",
+    6,
+    "drinking potable potable water water",
+    "آب آشامیدنی آب شرب آشامیدنی قابل شرب قابل نوشیدن نوشیدن"
+  ],
+  ["♿️", 6, "access wheelchair symbol", "علامت صندلی چرخ‌دار دسترسی معلول"],
+  [
+    "🚹️",
+    6,
+    "bathroom lavatory man men’s room restroom toilet wc",
+    "توالت مردانه توالت سرویس بهداشتی مردان"
+  ],
+  [
+    "🚺️",
+    6,
+    "bathroom lavatory restroom toilet wc woman women’s room",
+    "توالت زنانه توالت زنان سرویس بهداشتی"
+  ],
+  ["🚻", 6, "bathroom lavatory restroom toilet wc", "توالت عمومی توالت سرویس بهداشتی"],
+  ["🚼️", 6, "baby baby symbol changing", "نماد نوزاد اتاق مادر و کودک بچه پوشک تعویض"],
+  [
+    "🚾",
+    6,
+    "bathroom closet lavatory restroom toilet water water closet wc",
+    "سرویس بهداشتی توالت"
+  ],
+  ["🛂", 6, "control passport passport control", "کنترل گذرنامه کنترل گذرنامه"],
+  ["🛃", 6, "customs", "گمرک اداره گمرک دفتر گمرک گمرکات"],
+  ["🛄", 6, "baggage baggage claim claim", "دریافت بار بار دریافت"],
+  ["🛅", 6, "baggage left luggage locker luggage", "امانت بار امانت بار چمدان"],
+  ["⚠️", 6, "warning", "هشدار اخطار اعلام خطر اعلام خطر کردن تذکر"],
+  [
+    "🚸",
+    6,
+    "child children crossing crossing pedestrian traffic",
+    "عبور کودکان ترافیک عابر پیاده عبور کودک"
+  ],
+  [
+    "⛔️",
+    6,
+    "entry forbidden no no entry not prohibited traffic",
+    "ورود ممنوع ترافیک خیر ممنوع نه ورود"
+  ],
+  ["🚫", 6, "entry forbidden no not prohibited", "ممنوع نه ورود"],
+  [
+    "🚳",
+    6,
+    "bicycle bike forbidden no no bicycles prohibited",
+    "دوچرخه ممنوع دوچرخه ممنوع نه وسیله نقلیه"
+  ],
+  [
+    "🚭️",
+    6,
+    "forbidden no no smoking not prohibited smoking",
+    "سیگار کشیدن ممنوع سیگار کشیدن ممنوع نه"
+  ],
+  ["🚯", 6, "forbidden litter no no littering not prohibited", "ریختن زباله ممنوع زباله ممنوع نه"],
+  [
+    "🚱",
+    6,
+    "non-drinking non-potable non-potable water water",
+    "آب غیرآشامیدنی آب آشامیدنی ممنوع نه نوشیدن"
+  ],
+  [
+    "🚷",
+    6,
+    "forbidden no no pedestrians not pedestrian prohibited",
+    "عابر پیاده ممنوع عابر پیاده ممنوع نه"
+  ],
+  [
+    "📵",
+    6,
+    "cell forbidden mobile no no mobile phones phone",
+    "تلفن همراه ممنوع تلفن تلفن همراه گوشی ممنوع موبایل نه"
+  ],
+  [
+    "🔞",
+    6,
+    "18 age restriction eighteen no one under eighteen prohibited underage",
+    "زیر ۱۸ سال ممنوع ۱۸ کمتر از سن قانونی محدودیت سنی ممنوع هجده سال"
+  ],
+  ["☢️", 6, "radioactive sign", "رادیواکتیو اشعه"],
+  ["☣️", 6, "biohazard sign", "خطر زیستی نماد خطر نماد خطر زیستی"],
+  ["⬆️", 6, "arrow cardinal direction north up arrow", "پیکان بالا پیکان جهت اصلی شمال مسیر"],
+  [
+    "↗️",
+    6,
+    "arrow direction intercardinal northeast up-right arrow",
+    "پیکان بالا راست پیکان جهت فرعی شمال شرقی مسیر"
+  ],
+  ["➡️", 6, "arrow cardinal direction east right arrow", "پیکان راست پیکان جهت اصلی شرق مسیر"],
+  [
+    "↘️",
+    6,
+    "arrow direction down-right arrow intercardinal southeast",
+    "پیکان پایین راست پیکان جنوب شرقی جهت فرعی مسیر"
+  ],
+  [
+    "⬇️",
+    6,
+    "arrow cardinal direction down down arrow south",
+    "پیکان پایین پایین پیکان جنوب جهت اصلی مسیر"
+  ],
+  [
+    "↙️",
+    6,
+    "arrow direction down-left arrow intercardinal southwest",
+    "پیکان پایین چپ پیکان جنوب غربی جهت فرعی مسیر"
+  ],
+  ["⬅️", 6, "arrow cardinal direction left arrow west", "پیکان چپ پیکان جهت اصلی غرب مسیر"],
+  [
+    "↖️",
+    6,
+    "arrow direction intercardinal northwest up-left arrow",
+    "پیکان بالا چپ پیکان جهت فرعی شمال غربی مسیر"
+  ],
+  ["↕️", 6, "arrow up-down arrow", "پیکان بالا و پایین پیکان"],
+  ["↔️", 6, "arrow left-right arrow", "پیکان دوطرفه پیکان"],
+  ["↩️", 6, "arrow right arrow curving left", "پیکان خمیده راست پیکان"],
+  ["↪️", 6, "arrow left arrow curving right", "پیکان خمیده چپ پیکان"],
+  ["⤴️", 6, "arrow right arrow curving up", "پیکان خمیده بالا راست پیکان"],
+  ["⤵️", 6, "arrow down right arrow curving down", "پیکان خمیده پایین راست پایین پیکان"],
+  [
+    "🔃",
+    6,
+    "arrow clockwise clockwise vertical arrows reload",
+    "جهت عقربه‌های ساعت پیکان تازه‌سازی جهت حرکت عقربه‌های ساعت"
+  ],
+  [
+    "🔄",
+    6,
+    "anticlockwise arrow counterclockwise counterclockwise arrows button withershins",
+    "خلاف جهت عقربه‌های ساعت پیکان خلاف حرکت عقربه‌های ساعت"
+  ],
+  ["🔙", 6, "arrow back back arrow", "پیکان عقب برگشت پیکان"],
+  ["🔚", 6, "arrow end end arrow", "پیکان پایان پایان پیکان"],
+  ["🔛", 6, "arrow mark on on! on! arrow", "پیکان روشن پیکان روشن علامت"],
+  ["🔜", 6, "arrow soon soon arrow", "پیکان به‌زودی به‌زودی پیکان"],
+  ["🔝", 6, "arrow top top arrow up", "پیکان رو بالا برتر پیکان"],
+  ["🛐", 6, "place of worship religion worship", "محل عبادت عبادت مذهب"],
+  ["⚛️", 6, "atheist atom atom symbol", "نماد اتم اتم بی‌دین"],
+  ["🕉️", 6, "hindu om religion", "اُم مذهب هندو"],
+  [
+    "✡️",
+    6,
+    "david jew jewish religion star star of david star of david",
+    "ستارهٔ داود داود ستاره مذهب یهود یهودی"
+  ],
+  ["☸️", 6, "buddhist dharma religion wheel wheel of dharma", "چرخ دارما بودائی چرخ دارما مذهب"],
+  ["☯️", 6, "religion tao taoist yang yin yin yang", "یین و ینگ تائو مذهب یانگ یین"],
+  ["✝️", 6, "christian cross latin cross religion", "صلیب مذهب مسیحیت"],
+  ["☦️", 6, "christian cross orthodox cross religion", "صلیب ارتدوکسی صلیب مذهب مسیحیت"],
+  ["☪️", 6, "islam muslim religion star and crescent", "هلال و ستاره اسلام مذهب مسلمان"],
+  ["☮️", 6, "peace peace symbol", "نماد صلح صلح"],
+  ["🕎", 6, "candelabrum candlestick menorah religion", "منورا جای شمع مذهب"],
+  ["🔯", 6, "dotted six-pointed star fortune star", "ستارهٔ شش‌پر اقبال بخت ستاره"],
+  ["🪯", 6, "khanda religion sikh", "خندا سیک مذهب"],
+  ["♈️", 6, "aries aries ram zodiac", "برج حمل برج حمل فروردین"],
+  ["♉️", 6, "bull ox taurus taurus zodiac", "برج ثور اردیبهشت برج ثور"],
+  ["♊️", 6, "gemini gemini twins zodiac", "برج جوزا برج جوزا خرداد"],
+  ["♋️", 6, "cancer cancer crab zodiac", "برج سرطان برج تیر سرطان"],
+  ["♌️", 6, "leo leo lion zodiac", "برج اسد اسد برج مرداد"],
+  ["♍️", 6, "virgo virgo zodiac", "برج سنبله برج سنبله شهریور"],
+  ["♎️", 6, "balance justice libra libra scales zodiac", "برج میزان برج مهر میزان"],
+  ["♏️", 6, "scorpio scorpio scorpion scorpius zodiac", "برج عقرب آبان برج عقرب"],
+  ["♐️", 6, "archer sagittarius sagittarius zodiac", "برج قوس آذر برج قوس"],
+  ["♑️", 6, "capricorn capricorn goat zodiac", "برج جدی برج جدی دی"],
+  ["♒️", 6, "aquarius aquarius bearer water zodiac", "برج دلو برج بهمن دلو"],
+  ["♓️", 6, "fish pisces pisces zodiac", "برج حوت اسفند برج حوت"],
+  [
+    "⛎️",
+    6,
+    "bearer ophiuchus ophiuchus serpent snake zodiac",
+    "برج حوا برج فلکی حامل حوا زودیاک مار"
+  ],
+  ["🔀", 6, "arrow crossed shuffle tracks button", "دکمهٔ پخش تصادفی پیکان متقاطع"],
+  ["🔁", 6, "arrow clockwise repeat repeat button", "دکمهٔ تکرار پیکان تکرار"],
+  ["🔂", 6, "arrow clockwise once repeat single button", "دکمهٔ یک‌بار تکرار پیکان تکرار یک‌بار"],
+  ["▶️", 6, "arrow play play button right triangle", "دکمهٔ پخش پخش پیکان راست مثلث"],
+  [
+    "⏩️",
+    6,
+    "arrow double fast fast-forward button forward",
+    "دکمهٔ سریع به جلو پیکان جلو دوگانه سریع"
+  ],
+  [
+    "⏭️",
+    6,
+    "arrow next scene next track next track button triangle",
+    "دکمهٔ آهنگ بعدی آهنگ بعدی بعدی پیکان صحنه بعدی مثلث"
+  ],
+  [
+    "⏯️",
+    6,
+    "arrow pause play play or pause button right triangle",
+    "دکمهٔ پخش یا مکث پخش پیکان راست مثلث مکث"
+  ],
+  [
+    "◀️",
+    6,
+    "arrow left reverse reverse button triangle",
+    "دکمهٔ برگرداندن برگرداندن پیکان چپ قبل مثلث"
+  ],
+  [
+    "⏪️",
+    6,
+    "arrow double fast reverse button rewind",
+    "دکمهٔ سریع به عقب پیکان حرکت به عقب دوتایی"
+  ],
+  [
+    "⏮️",
+    6,
+    "arrow last track button previous scene previous track triangle",
+    "دکمهٔ آهنگ قبلی آهنگ قبلی پیکان صحنه قبلی مثلث"
+  ],
+  ["🔼", 6, "arrow button upwards button", "دکمهٔ بالا پیکان دکمه قرمز"],
+  ["⏫️", 6, "arrow double fast up button", "دکمهٔ سریع به بالا پیکان دوبل دوتایی"],
+  ["🔽", 6, "arrow button down downwards button", "دکمهٔ پایین پایین پیکان دکمه قرمز"],
+  ["⏬️", 6, "arrow double down fast down button", "دکمهٔ سریع به پایین پایین پیکان دوبل"],
+  ["⏸️", 6, "bar double pause pause button vertical", "دکمهٔ مکث دوتایی عمودی مکث نوار"],
+  ["⏹️", 6, "square stop stop button", "دکمهٔ توقف توقف مربع"],
+  ["⏺️", 6, "circle record record button", "دکمهٔ ضبط دایره ضبط"],
+  ["⏏️", 6, "eject eject button", "دکمهٔ خروج خروج"],
+  ["🎦", 6, "camera cinema film movie", "سینما دوربین فیلم"],
+  ["🔅", 6, "brightness dim dim button low", "دکمهٔ تار کردن صفحه پایین تار کردن روشنایی"],
+  ["🔆", 6, "bright bright button brightness", "دکمهٔ روشن کردن صفحه روشن روشنایی"],
+  [
+    "📶",
+    6,
+    "antenna antenna bars bar cell mobile phone",
+    "نوار سیگنال آنتن تلفن تلفن همراه سیگنال گوشی موبایل نوار"
+  ],
+  ["🛜", 6, "computer internet network wi-fi wifi wireless", "بی‌سیم اینترنت رایانه شبکه"],
+  [
+    "📳",
+    6,
+    "cell mobile mode phone telephone vibration vibration mode",
+    "حالت لرزش تلفن همراه گوشی لرزش موبایل ویبره"
+  ],
+  [
+    "📴",
+    6,
+    "cell mobile mobile phone off off phone telephone",
+    "تلفن همراه خاموش تلفن تلفن همراه خاموش گوشی موبایل"
+  ],
+  ["♀️", 6, "female sign woman", "نشان ناهید نماد جنس ماده نماد زن نماد ونوس"],
+  ["♂️", 6, "male sign man", "نشان مریخ نماد جنس نر نماد مارس نماد مرد"],
+  ["⚧️", 6, "transgender transgender symbol", "علامت تراجنسیتی تراجنسیتی"],
+  ["✖️", 6, "cancel multiplication multiply sign x ×", "ضرب کردن × x علامت علامت ضرب لغو"],
+  ["➕️", 6, "+ math plus sign", "بعلاوه + ریاضی علامت"],
+  ["➖️", 6, "- math minus sign −", "تفریق - − ریاضی علامت"],
+  ["➗️", 6, "divide division math sign ÷", "تقسیم کردن ÷ تقسیم ریاضی علامت"],
+  ["🟰", 6, "equality heavy equals sign math", "علامت تساوی پررنگ برابری ریاضی"],
+  ["♾️", 6, "forever infinity unbounded universal", "بی‌نهایت برای همیشه بی‌حدوحصر کلی"],
+  [
+    "‼️",
+    6,
+    "! !! bangbang double exclamation mark exclamation mark",
+    "علامت تعجب دوتایی دو علامت تعجب علامت تعجب علامت‌گذاری"
+  ],
+  [
+    "⁉️",
+    6,
+    "! !? ? exclamation exclamation question mark interrobang mark punctuation question",
+    "علامت تعجب و سؤال ! ؟! علامت تعجب علامت سؤال علامت‌گذاری"
+  ],
+  [
+    "❓️",
+    6,
+    "? mark punctuation question red question mark",
+    "علامت سؤال قرمز ؟ سؤال علامت علامت‌گذاری"
+  ],
+  [
+    "❔️",
+    6,
+    "? mark outlined punctuation question white question mark",
+    "علامت سؤال سفید ؟ سؤال علامت علامت‌گذاری نقطه‌گذاری"
+  ],
+  [
+    "❕️",
+    6,
+    "! exclamation mark outlined punctuation white exclamation mark",
+    "علامت تعجب سفید ! تعجب سفید علامت علامت‌گذاری نقطه‌گذاری"
+  ],
+  [
+    "❗️",
+    6,
+    "! exclamation mark punctuation red exclamation mark",
+    "علامت تعجب قرمز ! علامت علامت تعجب علامت‌گذاری نقطه‌گذاری"
+  ],
+  ["〰️", 6, "dash punctuation wavy wavy dash", "خط موج‌دار خط علامت‌گذاری موج‌دار"],
+  ["💱", 6, "bank currency currency exchange exchange money", "تبدیل ارز ارز بانک پول"],
+  ["💲", 6, "currency dollar heavy dollar sign money", "نماد دلار ارز پول دلار"],
+  [
+    "⚕️",
+    6,
+    "aesculapius medical symbol medicine staff",
+    "نماد پزشکی چوبدست اسقلبیوس عصای آسکِلِپیوس مار و عصا نماد مار و عصا"
+  ],
+  ["♻️", 6, "recycle recycling symbol", "نماد بازیافت بازیافت"],
+  ["⚜️", 6, "fleur-de-lis", "نماد گل زنبق فلور دِ لی فلور-د-لی"],
+  [
+    "🔱",
+    6,
+    "anchor emblem ship tool trident trident emblem",
+    "نیزهٔ سه‌شاخه ابزار سه‌شاخه کشتی لنگر نیزه"
+  ],
+  ["📛", 6, "badge name name badge", "برچسب نام برچسب نام"],
+  [
+    "🔰",
+    6,
+    "beginner chevron japanese japanese symbol for beginner japanese symbol for beginner leaf",
+    "نماد ژاپنی سطح مبتدی برگ درجه نظامی زرد ژاپنی مبتدی"
+  ],
+  ["⭕️", 6, "circle hollow red circle large o red", "دایره قرمز توخالی حلقه دایره دایره قرمز صحیح"],
+  ["✅️", 6, "button check check mark button mark ✓", "علامت تأیید ✓ دکمه علامت تیک"],
+  [
+    "☑️",
+    6,
+    "box check check box with check ✓",
+    "مربع با علامت تیک علامت تأیید علامت تیک مربع انتخاب با تیک"
+  ],
+  ["✔️", 6, "check check mark mark ✓", "علامت تیک علامت تأیید"],
+  [
+    "❌️",
+    6,
+    "cancel cross cross mark mark multiplication multiply x ×",
+    "ضربدر ضرب علامت ضرب لغو نادرست"
+  ],
+  ["❎️", 6, "cross mark button mark square x ×", "دکمه ایکس دکمه بستن علامت مربع"],
+  ["➰️", 6, "curl curly loop loop", "حلقه مجعد حلقه مجعد"],
+  ["➿️", 6, "curl double double curly loop loop", "حلقه مجعد دوتایی حلقه دوبل دوگانه مجعد"],
+  ["〽️", 6, "mark part part alternation mark", "علامت تناوب بخش بخش علامت"],
+  ["✳️", 6, "* asterisk eight-spoked asterisk", "ستاره هشت‌پره ستاره ستاره هشت پر"],
+  ["✴️", 6, "* eight-pointed star star", "ستاره هشت‌پر ستاره"],
+  ["❇️", 6, "* sparkle", "جرقه برق تلألو جرقه زدن درخشش"],
+  ["©️", 6, "c copyright", "حق نسخه‌برداری حق تکثیر حق چاپ حق طبع و نشر حق نشر کپی رایت"],
+  ["®️", 6, "r registered", "نشان تجاری ثبت‌شده ثبت‌شده علامت تجاری ثبت‌شده"],
+  ["™️", 6, "mark tm trade mark trademark", "نماد بازرگانی TM تی‌ام علامت علامت تجاری نشان تجاری"],
+  ["#️⃣", 6, "keycap keycap: #", ""],
+  ["*️⃣", 6, "keycap keycap: *", ""],
+  ["0️⃣", 6, "keycap keycap: 0", ""],
+  ["1️⃣", 6, "keycap keycap: 1", ""],
+  ["2️⃣", 6, "keycap keycap: 2", ""],
+  ["3️⃣", 6, "keycap keycap: 3", ""],
+  ["4️⃣", 6, "keycap keycap: 4", ""],
+  ["5️⃣", 6, "keycap keycap: 5", ""],
+  ["6️⃣", 6, "keycap keycap: 6", ""],
+  ["7️⃣", 6, "keycap keycap: 7", ""],
+  ["8️⃣", 6, "keycap keycap: 8", ""],
+  ["9️⃣", 6, "keycap keycap: 9", ""],
+  ["🔟", 6, "keycap keycap: 10", ""],
+  [
+    "🔠",
+    6,
+    "abcd input input latin uppercase latin letters uppercase",
+    "ورودی حروف بزرگ بزرگ حروف لاتین ورودی"
+  ],
+  [
+    "🔡",
+    6,
+    "abcd input input latin lowercase latin letters lowercase",
+    "ورودی حروف کوچک الفبا حروف کوچک لاتین ورودی"
+  ],
+  ["🔢", 6, "1234 input input numbers numbers", "ورودی عددی ۱۲۳۴ اعداد"],
+  ["🔣", 6, "input input symbols 〒♪&%", "ورودی نماد ورودی"],
+  [
+    "🔤",
+    6,
+    "abc alphabet input input latin letters latin letters",
+    "ورودی حروف لاتین الفبا حروف لاتین ورودی"
+  ],
+  [
+    "🅰️",
+    6,
+    "a a button (blood type) a button (blood type) blood type",
+    "دکمه آ (گروه خونی) آ گروه خونی"
+  ],
+  [
+    "🆎",
+    6,
+    "ab ab button (blood type) ab button (blood type) blood type",
+    "دکمه آ ب (گروه خونی) آ ب گروه خونی"
+  ],
+  [
+    "🅱️",
+    6,
+    "b b button (blood type) b button (blood type) blood type",
+    "دکمه ب (گروه خونی) ب گروه خونی"
+  ],
+  ["🆑", 6, "cl cl button cl button", "دکمهٔ CL cl پاک کردن"],
+  ["🆒", 6, "cool cool button cool button", "دکمهٔ COOL ای ول باحال سرد کول"],
+  ["🆓", 6, "free free button free button", "دکمهٔ FREE آزاد رایگان"],
+  ["ℹ️", 6, "i information", "اطلاعات i"],
+  ["🆔", 6, "id id button id button identity", "دکمهٔ شناسایی دکمهٔ ID شناسه کارت شناسایی"],
+  ["Ⓜ️", 6, "circle circled m circled m m", "حرف ام در دایره ام دایره"],
+  ["🆕", 6, "new new button new button", "دکمهٔ NEW جدید نو"],
+  ["🆖", 6, "ng ng button ng button", "دکمهٔ NG ng خوب نیست"],
+  [
+    "🅾️",
+    6,
+    "blood type o o button (blood type) o button (blood type)",
+    "دکمه اُ (گروه خونی) اُ گروه خونی"
+  ],
+  ["🆗", 6, "ok ok button ok button", "دکمهٔ OK تأیید دکمه اوکی قبول"],
+  ["🅿️", 6, "p p button p button parking", "دکمه پی پارکینگ"],
+  ["🆘", 6, "help sos sos button sos button", "دکمه اس او اس اس او اس درخواست کمک"],
+  ["🆙", 6, "mark up up! up! button up! button", "دکمهٔ !UP up بالا علامت"],
+  ["🆚", 6, "versus vs vs button vs button", "دکمهٔ VS vs در برابر در مقابل دربرابر درمقابل"],
+  [
+    "🈁",
+    6,
+    "japanese japanese “here” button japanese “here” button katakana “here” ココ",
+    "دکمهٔ «اینجا» به ژاپنی اشاره اینجا ژاپنی"
+  ],
+  [
+    "🈂️",
+    6,
+    "japanese japanese “service charge” button japanese “service charge” button katakana “service charge” サ",
+    "دکمهٔ «هزینهٔ خدمات» به ژاپنی رایگان ژاپنی"
+  ],
+  [
+    "🈷️",
+    6,
+    "ideograph japanese japanese “monthly amount” button japanese “monthly amount” button “monthly amount” 月",
+    "دکمهٔ «مقدار ماهانه» به ژاپنی ژاپنی ماه"
+  ],
+  [
+    "🈶",
+    6,
+    "ideograph japanese japanese “not free of charge” button japanese “not free of charge” button “not free of charge” 有",
+    "دکمهٔ غیرمجانی به ژاپنی ژاپنی موجود"
+  ],
+  [
+    "🈯️",
+    6,
+    "ideograph japanese japanese “reserved” button japanese “reserved” button “reserved” 指",
+    "دکمۀ «رزروشده» به ژاپنی اندیشه‌نگاشت رزروشده ژاپنی"
+  ],
+  [
+    "🉐",
+    6,
+    "ideograph japanese japanese “bargain” button japanese “bargain” button “bargain” 得",
+    "دکمهٔ «قیمت مناسب» به ژاپنی ژاپنی مقرون‌به‌صرفه"
+  ],
+  [
+    "🈹",
+    6,
+    "ideograph japanese japanese “discount” button japanese “discount” button “discount” 割",
+    "دکمۀ «تخفیف» به ژاپنی اندیشه‌نگاشت تخفیف حراج ژاپنی"
+  ],
+  [
+    "🈚️",
+    6,
+    "ideograph japanese japanese “free of charge” button japanese “free of charge” button “free of charge” 無",
+    "دکمۀ «رایگان» به ژاپنی اندیشه‌نگاشت رایگان ژاپنی"
+  ],
+  [
+    "🈲",
+    6,
+    "ideograph japanese japanese “prohibited” button japanese “prohibited” button “prohibited” 禁",
+    "دکمۀ «ممنوع» به ژاپنی اندیشه‌نگاشت ژاپنی ممنوع"
+  ],
+  [
+    "🉑",
+    6,
+    "ideograph japanese japanese “acceptable” button japanese “acceptable” button “acceptable” 可",
+    "دکمۀ «قابل قبول» به ژاپنی اندیشه‌نگاشت پذیرش پذیرفتن ژاپنی قبول"
+  ],
+  [
+    "🈸",
+    6,
+    "ideograph japanese japanese “application” button japanese “application” button “application” 申",
+    "دکمۀ «تقاضانامه» به ژاپنی «تقاضانامه» اندیشه‌نگاشت دکمهٔ «تقاضانامه» به ژاپنی ژاپنی"
+  ],
+  [
+    "🈴",
+    6,
+    "ideograph japanese japanese “passing grade” button japanese “passing grade” button “passing grade” 合",
+    "دکمۀ «نمرهٔ قبولی» به ژاپنی «نمرهٔ قبولی» اندیشه‌نگاشت ژاپنی"
+  ],
+  [
+    "🈳",
+    6,
+    "ideograph japanese japanese “vacancy” button japanese “vacancy” button “vacancy” 空",
+    "دکمۀ «پست خالی» به ژاپنی اندیشه‌نگاشت پست خالی دردسترس ژاپنی"
+  ],
+  [
+    "㊗️",
+    6,
+    "ideograph japanese japanese “congratulations” button japanese “congratulations” button “congratulations” 祝",
+    "دکمهٔ «تبریک» به ژاپنی تبریک ژاپنی شادباش"
+  ],
+  [
+    "㊙️",
+    6,
+    "ideograph japanese japanese “secret” button japanese “secret” button “secret” 秘",
+    "دکمهٔ «راز» به ژاپنی راز ژاپنی"
+  ],
+  [
+    "🈺",
+    6,
+    "ideograph japanese japanese “open for business” button japanese “open for business” button “open for business” 営",
+    "دکمۀ «آماده برای کسب‌وکار» به ژاپنی «آماده برای کسب‌و‌کار» اندیشه‌نگاشت ژاپنی"
+  ],
+  [
+    "🈵",
+    6,
+    "ideograph japanese japanese “no vacancy” button japanese “no vacancy” button “no vacancy” 満",
+    "دکمهٔ «پُر» به ژاپنی پر ژاپنی غیرقابل دسترسی ناموجود"
+  ],
+  ["🔴", 6, "circle geometric red red circle", "دایره قرمز دایره شکل هندسی قرمز"],
+  ["🟠", 6, "circle orange orange circle", "دایره نارنجی دایره نارنجی"],
+  ["🟡", 6, "circle yellow yellow circle", "دایره زرد دایره زرد"],
+  ["🟢", 6, "circle green green circle", "دایره سبز دایره سبز"],
+  ["🔵", 6, "blue blue circle circle geometric", "دایره آبی آبی دایره شکل هندسی"],
+  ["🟣", 6, "circle purple purple circle", "دایره بنفش بنفش دایره"],
+  ["🟤", 6, "brown brown circle circle", "دایره قهوه‌ای دایره قهوه‌ای"],
+  ["⚫️", 6, "black circle circle geometric", "دایره مشکی دایره شکل هندسی"],
+  ["⚪️", 6, "circle geometric white circle", "دایره سفید دایره شکل هندسی"],
+  ["🟥", 6, "red red square square", "مربع سرخ سرخ قرمز مربع"],
+  ["🟧", 6, "orange orange square square", "مربع نارنجی مربع نارنجی"],
+  ["🟨", 6, "square yellow yellow square", "مربع زرد زرد مربع"],
+  ["🟩", 6, "green green square square", "مربع سبز سبز مربع"],
+  ["🟦", 6, "blue blue square square", "مربع آبی آبی مربع"],
+  ["🟪", 6, "purple purple square square", "مربع بنفش بنفش مربع"],
+  ["🟫", 6, "brown brown square square", "مربع قهوه‌ای قهوه‌ای مربع"],
+  ["⬛️", 6, "black large square geometric square", "مربع مشکی بزرگ شکل هندسی مربع"],
+  ["⬜️", 6, "geometric square white large square", "مربع سفید بزرگ شکل هندسی مربع"],
+  ["◼️", 6, "black medium square geometric square", "مربع مشکی متوسط شکل هندسی مربع"],
+  ["◻️", 6, "geometric square white medium square", "مربع سفید متوسط شکل هندسی مربع"],
+  ["◾️", 6, "black medium-small square geometric square", "مربع مشکی نسبتاً کوچک شکل هندسی مربع"],
+  ["◽️", 6, "geometric square white medium-small square", "مربع سفید نسبتاً کوچک شکل هندسی مربع"],
+  ["▪️", 6, "black small square geometric square", "مربع مشکی کوچک شکل هندسی مربع"],
+  ["▫️", 6, "geometric square white small square", "مربع سفید کوچک شکل هندسی مربع"],
+  [
+    "🔶",
+    6,
+    "diamond geometric large orange diamond orange",
+    "لوزی نارنجی بزرگ شکل هندسی لوزی نارنجی"
+  ],
+  ["🔷", 6, "blue diamond geometric large blue diamond", "لوزی آبی بزرگ آبی شکل هندسی لوزی"],
+  [
+    "🔸",
+    6,
+    "diamond geometric orange small orange diamond",
+    "لوزی نارنجی کوچک شکل هندسی لوزی نارنجی"
+  ],
+  ["🔹", 6, "blue diamond geometric small blue diamond", "لوزی آبی کوچک آبی شکل هندسی لوزی"],
+  ["🔺", 6, "geometric red red triangle pointed up", "مثلث با رأس بالا بالا شکل هندسی قرمز مثلث"],
+  [
+    "🔻",
+    6,
+    "down geometric red red triangle pointed down",
+    "مثلث با رأس پایین پایین شکل هندسی قرمز مثلث"
+  ],
+  [
+    "💠",
+    6,
+    "comic diamond diamond with a dot geometric inside",
+    "لوزی نقطه‌دار درون شکل هندسی کمیک لوزی مصور نقطه"
+  ],
+  ["🔘", 6, "button geometric radio radio button", "دکمهٔ رادیویی دکمه رادیو شکل هندسی"],
+  [
+    "🔳",
+    6,
+    "button geometric outlined square white square button",
+    "دکمۀ مربع سفید توپُر دکمه شکل هندسی مربع"
+  ],
+  ["🔲", 6, "black square button button geometric square", "دکمۀ مربع مشکی دکمه شکل هندسی مربع"],
+  ["🏁", 7, "checkered chequered chequered flag racing", "پرچم شطرنجی شطرنجی مسابقه"],
+  ["🚩", 7, "post triangular flag", "پرچم مثلثی پرچم سه‌گوش لچکی"],
+  [
+    "🎌",
+    7,
+    "celebration cross crossed crossed flags japanese",
+    "پرچم‌های ضرب‌دری جشن ژاپنی صلیب متقاطع"
+  ],
+  ["🏴", 7, "black flag waving", "پرچم سیاه اهتزاز پرچم دراهتزاز سیاه مشکی"],
+  ["🏳️", 7, "waving white flag", "پرچم سفید اهتزاز پرچم دراهتزاز سفید"],
+  ["🏳️‍🌈", 7, "pride rainbow rainbow flag", "پرچم رنگین‌کمان پرچم دگرباشان"],
+  [
+    "🏳️‍⚧️",
+    7,
+    "flag light blue pink transgender transgender flag white",
+    "پرچم تراجنسیتی آبی روشن پرچم تراجنسیتی سفید صورتی"
+  ],
+  [
+    "🏴‍☠️",
+    7,
+    "jolly roger pirate pirate flag plunder treasure",
+    "پرچم دزدان دریایی جولی راجر چپاول دزدان دریایی غارت گنج"
+  ],
+  ["🇦🇨", 7, "ac flag flag: ascension island flag: ascension island", ""],
+  ["🇦🇩", 7, "ad flag flag: andorra flag: andorra", ""],
+  ["🇦🇪", 7, "ae flag flag: united arab emirates flag: united arab emirates", ""],
+  ["🇦🇫", 7, "af flag flag: afghanistan flag: afghanistan", ""],
+  ["🇦🇬", 7, "ag flag flag: antigua & barbuda flag: antigua & barbuda", ""],
+  ["🇦🇮", 7, "ai flag flag: anguilla flag: anguilla", ""],
+  ["🇦🇱", 7, "al flag flag: albania flag: albania", ""],
+  ["🇦🇲", 7, "am flag flag: armenia flag: armenia", ""],
+  ["🇦🇴", 7, "ao flag flag: angola flag: angola", ""],
+  ["🇦🇶", 7, "aq flag flag: antarctica flag: antarctica", ""],
+  ["🇦🇷", 7, "ar flag flag: argentina flag: argentina", ""],
+  ["🇦🇸", 7, "as flag flag: american samoa flag: american samoa", ""],
+  ["🇦🇹", 7, "at flag flag: austria flag: austria", ""],
+  ["🇦🇺", 7, "au flag flag: australia flag: australia", ""],
+  ["🇦🇼", 7, "aw flag flag: aruba flag: aruba", ""],
+  ["🇦🇽", 7, "ax flag flag: åland islands flag: åland islands", ""],
+  ["🇦🇿", 7, "az flag flag: azerbaijan flag: azerbaijan", ""],
+  ["🇧🇦", 7, "ba flag flag: bosnia & herzegovina flag: bosnia & herzegovina", ""],
+  ["🇧🇧", 7, "bb flag flag: barbados flag: barbados", ""],
+  ["🇧🇩", 7, "bd flag flag: bangladesh flag: bangladesh", ""],
+  ["🇧🇪", 7, "be flag flag: belgium flag: belgium", ""],
+  ["🇧🇫", 7, "bf flag flag: burkina faso flag: burkina faso", ""],
+  ["🇧🇬", 7, "bg flag flag: bulgaria flag: bulgaria", ""],
+  ["🇧🇭", 7, "bh flag flag: bahrain flag: bahrain", ""],
+  ["🇧🇮", 7, "bi flag flag: burundi flag: burundi", ""],
+  ["🇧🇯", 7, "bj flag flag: benin flag: benin", ""],
+  ["🇧🇱", 7, "bl flag flag: st. barthélemy flag: st. barthélemy", ""],
+  ["🇧🇲", 7, "bm flag flag: bermuda flag: bermuda", ""],
+  ["🇧🇳", 7, "bn flag flag: brunei flag: brunei", ""],
+  ["🇧🇴", 7, "bo flag flag: bolivia flag: bolivia", ""],
+  ["🇧🇶", 7, "bq flag flag: caribbean netherlands flag: caribbean netherlands", ""],
+  ["🇧🇷", 7, "br flag flag: brazil flag: brazil", ""],
+  ["🇧🇸", 7, "bs flag flag: bahamas flag: bahamas", ""],
+  ["🇧🇹", 7, "bt flag flag: bhutan flag: bhutan", ""],
+  ["🇧🇻", 7, "bv flag flag: bouvet island flag: bouvet island", ""],
+  ["🇧🇼", 7, "bw flag flag: botswana flag: botswana", ""],
+  ["🇧🇾", 7, "by flag flag: belarus flag: belarus", ""],
+  ["🇧🇿", 7, "bz flag flag: belize flag: belize", ""],
+  ["🇨🇦", 7, "ca flag flag: canada flag: canada", ""],
+  ["🇨🇨", 7, "cc flag flag: cocos (keeling) islands flag: cocos (keeling) islands", ""],
+  ["🇨🇩", 7, "cd flag flag: congo - kinshasa flag: congo - kinshasa", ""],
+  ["🇨🇫", 7, "cf flag flag: central african republic flag: central african republic", ""],
+  ["🇨🇬", 7, "cg flag flag: congo - brazzaville flag: congo - brazzaville", ""],
+  ["🇨🇭", 7, "ch flag flag: switzerland flag: switzerland", ""],
+  ["🇨🇮", 7, "ci flag flag: côte d’ivoire flag: côte d’ivoire", ""],
+  ["🇨🇰", 7, "ck flag flag: cook islands flag: cook islands", ""],
+  ["🇨🇱", 7, "cl flag flag: chile flag: chile", ""],
+  ["🇨🇲", 7, "cm flag flag: cameroon flag: cameroon", ""],
+  ["🇨🇳", 7, "cn flag flag: china flag: china", ""],
+  ["🇨🇴", 7, "co flag flag: colombia flag: colombia", ""],
+  ["🇨🇵", 7, "cp flag flag: clipperton island flag: clipperton island", ""],
+  ["🇨🇷", 7, "cr flag flag: costa rica flag: costa rica", ""],
+  ["🇨🇺", 7, "cu flag flag: cuba flag: cuba", ""],
+  ["🇨🇻", 7, "cv flag flag: cape verde flag: cape verde", ""],
+  ["🇨🇼", 7, "cw flag flag: curaçao flag: curaçao", ""],
+  ["🇨🇽", 7, "cx flag flag: christmas island flag: christmas island", ""],
+  ["🇨🇾", 7, "cy flag flag: cyprus flag: cyprus", ""],
+  ["🇨🇿", 7, "cz flag flag: czechia flag: czechia", ""],
+  ["🇩🇪", 7, "de flag flag: germany flag: germany", ""],
+  ["🇩🇬", 7, "dg flag flag: diego garcia flag: diego garcia", ""],
+  ["🇩🇯", 7, "dj flag flag: djibouti flag: djibouti", ""],
+  ["🇩🇰", 7, "dk flag flag: denmark flag: denmark", ""],
+  ["🇩🇲", 7, "dm flag flag: dominica flag: dominica", ""],
+  ["🇩🇴", 7, "do flag flag: dominican republic flag: dominican republic", ""],
+  ["🇩🇿", 7, "dz flag flag: algeria flag: algeria", ""],
+  ["🇪🇦", 7, "ea flag flag: ceuta & melilla flag: ceuta & melilla", ""],
+  ["🇪🇨", 7, "ec flag flag: ecuador flag: ecuador", ""],
+  ["🇪🇪", 7, "ee flag flag: estonia flag: estonia", ""],
+  ["🇪🇬", 7, "eg flag flag: egypt flag: egypt", ""],
+  ["🇪🇭", 7, "eh flag flag: western sahara flag: western sahara", ""],
+  ["🇪🇷", 7, "er flag flag: eritrea flag: eritrea", ""],
+  ["🇪🇸", 7, "es flag flag: spain flag: spain", ""],
+  ["🇪🇹", 7, "et flag flag: ethiopia flag: ethiopia", ""],
+  ["🇪🇺", 7, "eu flag flag: european union flag: european union", ""],
+  ["🇫🇮", 7, "fi flag flag: finland flag: finland", ""],
+  ["🇫🇯", 7, "fj flag flag: fiji flag: fiji", ""],
+  ["🇫🇰", 7, "fk flag flag: falkland islands flag: falkland islands", ""],
+  ["🇫🇲", 7, "flag flag: micronesia flag: micronesia fm", ""],
+  ["🇫🇴", 7, "flag flag: faroe islands flag: faroe islands fo", ""],
+  ["🇫🇷", 7, "flag flag: france flag: france fr", ""],
+  ["🇬🇦", 7, "flag flag: gabon flag: gabon ga", ""],
+  ["🇬🇧", 7, "flag flag: united kingdom flag: united kingdom gb", ""],
+  ["🇬🇩", 7, "flag flag: grenada flag: grenada gd", ""],
+  ["🇬🇪", 7, "flag flag: georgia flag: georgia ge", ""],
+  ["🇬🇫", 7, "flag flag: french guiana flag: french guiana gf", ""],
+  ["🇬🇬", 7, "flag flag: guernsey flag: guernsey gg", ""],
+  ["🇬🇭", 7, "flag flag: ghana flag: ghana gh", ""],
+  ["🇬🇮", 7, "flag flag: gibraltar flag: gibraltar gi", ""],
+  ["🇬🇱", 7, "flag flag: greenland flag: greenland gl", ""],
+  ["🇬🇲", 7, "flag flag: gambia flag: gambia gm", ""],
+  ["🇬🇳", 7, "flag flag: guinea flag: guinea gn", ""],
+  ["🇬🇵", 7, "flag flag: guadeloupe flag: guadeloupe gp", ""],
+  ["🇬🇶", 7, "flag flag: equatorial guinea flag: equatorial guinea gq", ""],
+  ["🇬🇷", 7, "flag flag: greece flag: greece gr", ""],
+  [
+    "🇬🇸",
+    7,
+    "flag flag: south georgia & south sandwich islands flag: south georgia & south sandwich islands gs",
+    ""
+  ],
+  ["🇬🇹", 7, "flag flag: guatemala flag: guatemala gt", ""],
+  ["🇬🇺", 7, "flag flag: guam flag: guam gu", ""],
+  ["🇬🇼", 7, "flag flag: guinea-bissau flag: guinea-bissau gw", ""],
+  ["🇬🇾", 7, "flag flag: guyana flag: guyana gy", ""],
+  ["🇭🇰", 7, "flag flag: hong kong sar china flag: hong kong sar china hk", ""],
+  ["🇭🇲", 7, "flag flag: heard & mcdonald islands flag: heard & mcdonald islands hm", ""],
+  ["🇭🇳", 7, "flag flag: honduras flag: honduras hn", ""],
+  ["🇭🇷", 7, "flag flag: croatia flag: croatia hr", ""],
+  ["🇭🇹", 7, "flag flag: haiti flag: haiti ht", ""],
+  ["🇭🇺", 7, "flag flag: hungary flag: hungary hu", ""],
+  ["🇮🇨", 7, "flag flag: canary islands flag: canary islands ic", ""],
+  ["🇮🇩", 7, "flag flag: indonesia flag: indonesia id", ""],
+  ["🇮🇪", 7, "flag flag: ireland flag: ireland ie", ""],
+  ["🇮🇱", 7, "flag flag: israel flag: israel il", ""],
+  ["🇮🇲", 7, "flag flag: isle of man flag: isle of man im", ""],
+  ["🇮🇳", 7, "flag flag: india flag: india in", ""],
+  [
+    "🇮🇴",
+    7,
+    "flag flag: british indian ocean territory flag: british indian ocean territory io",
+    ""
+  ],
+  ["🇮🇶", 7, "flag flag: iraq flag: iraq iq", ""],
+  ["🇮🇷", 7, "flag flag: iran flag: iran ir", ""],
+  ["🇮🇸", 7, "flag flag: iceland flag: iceland is", ""],
+  ["🇮🇹", 7, "flag flag: italy flag: italy it", ""],
+  ["🇯🇪", 7, "flag flag: jersey flag: jersey je", ""],
+  ["🇯🇲", 7, "flag flag: jamaica flag: jamaica jm", ""],
+  ["🇯🇴", 7, "flag flag: jordan flag: jordan jo", ""],
+  ["🇯🇵", 7, "flag flag: japan flag: japan jp", ""],
+  ["🇰🇪", 7, "flag flag: kenya flag: kenya ke", ""],
+  ["🇰🇬", 7, "flag flag: kyrgyzstan flag: kyrgyzstan kg", ""],
+  ["🇰🇭", 7, "flag flag: cambodia flag: cambodia kh", ""],
+  ["🇰🇮", 7, "flag flag: kiribati flag: kiribati ki", ""],
+  ["🇰🇲", 7, "flag flag: comoros flag: comoros km", ""],
+  ["🇰🇳", 7, "flag flag: st. kitts & nevis flag: st. kitts & nevis kn", ""],
+  ["🇰🇵", 7, "flag flag: north korea flag: north korea kp", ""],
+  ["🇰🇷", 7, "flag flag: south korea flag: south korea kr", ""],
+  ["🇰🇼", 7, "flag flag: kuwait flag: kuwait kw", ""],
+  ["🇰🇾", 7, "flag flag: cayman islands flag: cayman islands ky", ""],
+  ["🇰🇿", 7, "flag flag: kazakhstan flag: kazakhstan kz", ""],
+  ["🇱🇦", 7, "flag flag: laos flag: laos la", ""],
+  ["🇱🇧", 7, "flag flag: lebanon flag: lebanon lb", ""],
+  ["🇱🇨", 7, "flag flag: st. lucia flag: st. lucia lc", ""],
+  ["🇱🇮", 7, "flag flag: liechtenstein flag: liechtenstein li", ""],
+  ["🇱🇰", 7, "flag flag: sri lanka flag: sri lanka lk", ""],
+  ["🇱🇷", 7, "flag flag: liberia flag: liberia lr", ""],
+  ["🇱🇸", 7, "flag flag: lesotho flag: lesotho ls", ""],
+  ["🇱🇹", 7, "flag flag: lithuania flag: lithuania lt", ""],
+  ["🇱🇺", 7, "flag flag: luxembourg flag: luxembourg lu", ""],
+  ["🇱🇻", 7, "flag flag: latvia flag: latvia lv", ""],
+  ["🇱🇾", 7, "flag flag: libya flag: libya ly", ""],
+  ["🇲🇦", 7, "flag flag: morocco flag: morocco ma", ""],
+  ["🇲🇨", 7, "flag flag: monaco flag: monaco mc", ""],
+  ["🇲🇩", 7, "flag flag: moldova flag: moldova md", ""],
+  ["🇲🇪", 7, "flag flag: montenegro flag: montenegro me", ""],
+  ["🇲🇫", 7, "flag flag: st. martin flag: st. martin mf", ""],
+  ["🇲🇬", 7, "flag flag: madagascar flag: madagascar mg", ""],
+  ["🇲🇭", 7, "flag flag: marshall islands flag: marshall islands mh", ""],
+  ["🇲🇰", 7, "flag flag: north macedonia flag: north macedonia mk", ""],
+  ["🇲🇱", 7, "flag flag: mali flag: mali ml", ""],
+  ["🇲🇲", 7, "flag flag: myanmar (burma) flag: myanmar (burma) mm", ""],
+  ["🇲🇳", 7, "flag flag: mongolia flag: mongolia mn", ""],
+  ["🇲🇴", 7, "flag flag: macao sar china flag: macao sar china mo", ""],
+  ["🇲🇵", 7, "flag flag: northern mariana islands flag: northern mariana islands mp", ""],
+  ["🇲🇶", 7, "flag flag: martinique flag: martinique mq", ""],
+  ["🇲🇷", 7, "flag flag: mauritania flag: mauritania mr", ""],
+  ["🇲🇸", 7, "flag flag: montserrat flag: montserrat ms", ""],
+  ["🇲🇹", 7, "flag flag: malta flag: malta mt", ""],
+  ["🇲🇺", 7, "flag flag: mauritius flag: mauritius mu", ""],
+  ["🇲🇻", 7, "flag flag: maldives flag: maldives mv", ""],
+  ["🇲🇼", 7, "flag flag: malawi flag: malawi mw", ""],
+  ["🇲🇽", 7, "flag flag: mexico flag: mexico mx", ""],
+  ["🇲🇾", 7, "flag flag: malaysia flag: malaysia my", ""],
+  ["🇲🇿", 7, "flag flag: mozambique flag: mozambique mz", ""],
+  ["🇳🇦", 7, "flag flag: namibia flag: namibia na", ""],
+  ["🇳🇨", 7, "flag flag: new caledonia flag: new caledonia nc", ""],
+  ["🇳🇪", 7, "flag flag: niger flag: niger ne", ""],
+  ["🇳🇫", 7, "flag flag: norfolk island flag: norfolk island nf", ""],
+  ["🇳🇬", 7, "flag flag: nigeria flag: nigeria ng", ""],
+  ["🇳🇮", 7, "flag flag: nicaragua flag: nicaragua ni", ""],
+  ["🇳🇱", 7, "flag flag: netherlands flag: netherlands nl", ""],
+  ["🇳🇴", 7, "flag flag: norway flag: norway no", ""],
+  ["🇳🇵", 7, "flag flag: nepal flag: nepal np", ""],
+  ["🇳🇷", 7, "flag flag: nauru flag: nauru nr", ""],
+  ["🇳🇺", 7, "flag flag: niue flag: niue nu", ""],
+  ["🇳🇿", 7, "flag flag: new zealand flag: new zealand nz", ""],
+  ["🇴🇲", 7, "flag flag: oman flag: oman om", ""],
+  ["🇵🇦", 7, "flag flag: panama flag: panama pa", ""],
+  ["🇵🇪", 7, "flag flag: peru flag: peru pe", ""],
+  ["🇵🇫", 7, "flag flag: french polynesia flag: french polynesia pf", ""],
+  ["🇵🇬", 7, "flag flag: papua new guinea flag: papua new guinea pg", ""],
+  ["🇵🇭", 7, "flag flag: philippines flag: philippines ph", ""],
+  ["🇵🇰", 7, "flag flag: pakistan flag: pakistan pk", ""],
+  ["🇵🇱", 7, "flag flag: poland flag: poland pl", ""],
+  ["🇵🇲", 7, "flag flag: st. pierre & miquelon flag: st. pierre & miquelon pm", ""],
+  ["🇵🇳", 7, "flag flag: pitcairn islands flag: pitcairn islands pn", ""],
+  ["🇵🇷", 7, "flag flag: puerto rico flag: puerto rico pr", ""],
+  ["🇵🇸", 7, "flag flag: palestinian territories flag: palestinian territories ps", ""],
+  ["🇵🇹", 7, "flag flag: portugal flag: portugal pt", ""],
+  ["🇵🇼", 7, "flag flag: palau flag: palau pw", ""],
+  ["🇵🇾", 7, "flag flag: paraguay flag: paraguay py", ""],
+  ["🇶🇦", 7, "flag flag: qatar flag: qatar qa", ""],
+  ["🇷🇪", 7, "flag flag: réunion flag: réunion re", ""],
+  ["🇷🇴", 7, "flag flag: romania flag: romania ro", ""],
+  ["🇷🇸", 7, "flag flag: serbia flag: serbia rs", ""],
+  ["🇷🇺", 7, "flag flag: russia flag: russia ru", ""],
+  ["🇷🇼", 7, "flag flag: rwanda flag: rwanda rw", ""],
+  ["🇸🇦", 7, "flag flag: saudi arabia flag: saudi arabia sa", ""],
+  ["🇸🇧", 7, "flag flag: solomon islands flag: solomon islands sb", ""],
+  ["🇸🇨", 7, "flag flag: seychelles flag: seychelles sc", ""],
+  ["🇸🇩", 7, "flag flag: sudan flag: sudan sd", ""],
+  ["🇸🇪", 7, "flag flag: sweden flag: sweden se", ""],
+  ["🇸🇬", 7, "flag flag: singapore flag: singapore sg", ""],
+  ["🇸🇭", 7, "flag flag: st. helena flag: st. helena sh", ""],
+  ["🇸🇮", 7, "flag flag: slovenia flag: slovenia si", ""],
+  ["🇸🇯", 7, "flag flag: svalbard & jan mayen flag: svalbard & jan mayen sj", ""],
+  ["🇸🇰", 7, "flag flag: slovakia flag: slovakia sk", ""],
+  ["🇸🇱", 7, "flag flag: sierra leone flag: sierra leone sl", ""],
+  ["🇸🇲", 7, "flag flag: san marino flag: san marino sm", ""],
+  ["🇸🇳", 7, "flag flag: senegal flag: senegal sn", ""],
+  ["🇸🇴", 7, "flag flag: somalia flag: somalia so", ""],
+  ["🇸🇷", 7, "flag flag: suriname flag: suriname sr", ""],
+  ["🇸🇸", 7, "flag flag: south sudan flag: south sudan ss", ""],
+  ["🇸🇹", 7, "flag flag: são tomé & príncipe flag: são tomé & príncipe st", ""],
+  ["🇸🇻", 7, "flag flag: el salvador flag: el salvador sv", ""],
+  ["🇸🇽", 7, "flag flag: sint maarten flag: sint maarten sx", ""],
+  ["🇸🇾", 7, "flag flag: syria flag: syria sy", ""],
+  ["🇸🇿", 7, "flag flag: eswatini flag: eswatini sz", ""],
+  ["🇹🇦", 7, "flag flag: tristan da cunha flag: tristan da cunha ta", ""],
+  ["🇹🇨", 7, "flag flag: turks & caicos islands flag: turks & caicos islands tc", ""],
+  ["🇹🇩", 7, "flag flag: chad flag: chad td", ""],
+  ["🇹🇫", 7, "flag flag: french southern territories flag: french southern territories tf", ""],
+  ["🇹🇬", 7, "flag flag: togo flag: togo tg", ""],
+  ["🇹🇭", 7, "flag flag: thailand flag: thailand th", ""],
+  ["🇹🇯", 7, "flag flag: tajikistan flag: tajikistan tj", ""],
+  ["🇹🇰", 7, "flag flag: tokelau flag: tokelau tk", ""],
+  ["🇹🇱", 7, "flag flag: timor-leste flag: timor-leste tl", ""],
+  ["🇹🇲", 7, "flag flag: turkmenistan flag: turkmenistan tm", ""],
+  ["🇹🇳", 7, "flag flag: tunisia flag: tunisia tn", ""],
+  ["🇹🇴", 7, "flag flag: tonga flag: tonga to", ""],
+  ["🇹🇷", 7, "flag flag: türkiye flag: türkiye tr", ""],
+  ["🇹🇹", 7, "flag flag: trinidad & tobago flag: trinidad & tobago tt", ""],
+  ["🇹🇻", 7, "flag flag: tuvalu flag: tuvalu tv", ""],
+  ["🇹🇼", 7, "flag flag: taiwan flag: taiwan tw", ""],
+  ["🇹🇿", 7, "flag flag: tanzania flag: tanzania tz", ""],
+  ["🇺🇦", 7, "flag flag: ukraine flag: ukraine ua", ""],
+  ["🇺🇬", 7, "flag flag: uganda flag: uganda ug", ""],
+  ["🇺🇲", 7, "flag flag: u.s. outlying islands flag: u.s. outlying islands um", ""],
+  ["🇺🇳", 7, "flag flag: united nations flag: united nations un", ""],
+  ["🇺🇸", 7, "flag flag: united states flag: united states us", ""],
+  ["🇺🇾", 7, "flag flag: uruguay flag: uruguay uy", ""],
+  ["🇺🇿", 7, "flag flag: uzbekistan flag: uzbekistan uz", ""],
+  ["🇻🇦", 7, "flag flag: vatican city flag: vatican city va", ""],
+  ["🇻🇨", 7, "flag flag: st. vincent & grenadines flag: st. vincent & grenadines vc", ""],
+  ["🇻🇪", 7, "flag flag: venezuela flag: venezuela ve", ""],
+  ["🇻🇬", 7, "flag flag: british virgin islands flag: british virgin islands vg", ""],
+  ["🇻🇮", 7, "flag flag: u.s. virgin islands flag: u.s. virgin islands vi", ""],
+  ["🇻🇳", 7, "flag flag: vietnam flag: vietnam vn", ""],
+  ["🇻🇺", 7, "flag flag: vanuatu flag: vanuatu vu", ""],
+  ["🇼🇫", 7, "flag flag: wallis & futuna flag: wallis & futuna wf", ""],
+  ["🇼🇸", 7, "flag flag: samoa flag: samoa ws", ""],
+  ["🇽🇰", 7, "flag flag: kosovo flag: kosovo xk", ""],
+  ["🇾🇪", 7, "flag flag: yemen flag: yemen ye", ""],
+  ["🇾🇹", 7, "flag flag: mayotte flag: mayotte yt", ""],
+  ["🇿🇦", 7, "flag flag: south africa flag: south africa za", ""],
+  ["🇿🇲", 7, "flag flag: zambia flag: zambia zm", ""],
+  ["🇿🇼", 7, "flag flag: zimbabwe flag: zimbabwe zw", ""],
+  ["🏴󠁧󠁢󠁥󠁮󠁧󠁿", 7, "flag flag: england flag: england gbeng", ""],
+  ["🏴󠁧󠁢󠁳󠁣󠁴󠁿", 7, "flag flag: scotland flag: scotland gbsct", ""],
+  ["🏴󠁧󠁢󠁷󠁬󠁳󠁿", 7, "flag flag: wales flag: wales gbwls", ""]
+]

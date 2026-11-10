@@ -10,6 +10,8 @@ import { Icon } from "../components/Icon";
 import { Modal, Toggle } from "../components/ui";
 import { useT } from "../i18n";
 import { useApp } from "../store";
+import { setSwipeFullPref, swipeFullPref, type SwipeFull } from "./ChatList";
+import { useState } from "react";
 
 const THEMES: {
   id: BubbleTheme;
@@ -27,6 +29,14 @@ export function ChatAppearance({ onClose }: { onClose: () => void }) {
   const t = useT();
   const a = useAppearance();
   const theme = useApp((s) => s.theme);
+  const [swipeFull, setSwipeFull] = useState<SwipeFull>(swipeFullPref);
+  const hours = Array.from({ length: 24 }, (_, h) => h);
+  const hourLabel = (h: number) =>
+    new Intl.DateTimeFormat(useApp.getState().lang === "fa" ? "fa-IR" : "en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(new Date(2000, 0, 1, h));
   const row = (label: string, control: React.ReactNode) => (
     <div className="look-row">
       <span>{label}</span>
@@ -101,6 +111,64 @@ export function ChatAppearance({ onClose }: { onClose: () => void }) {
             onChange={(v) => useApp.getState().setTheme(v ? "auto" : "light")}
             label={t("look.autoDark")}
           />,
+        )}
+        {row(
+          t("look.night"),
+          <Toggle
+            checked={a.night}
+            onChange={(v) => {
+              a.set({ night: v });
+              if (v) useApp.getState().setTheme("auto");
+            }}
+            label={t("look.night")}
+          />,
+        )}
+        {a.night &&
+          row(
+            t("look.nightHours"),
+            <div className="look-hours">
+              <select
+                className="select"
+                value={a.nightFrom}
+                onChange={(e) => a.set({ nightFrom: Number(e.target.value) })}
+                aria-label={t("look.nightFrom")}
+              >
+                {hours.map((h) => (
+                  <option key={h} value={h}>
+                    {hourLabel(h)}
+                  </option>
+                ))}
+              </select>
+              <span>–</span>
+              <select
+                className="select"
+                value={a.nightTo}
+                onChange={(e) => a.set({ nightTo: Number(e.target.value) })}
+                aria-label={t("look.nightTo")}
+              >
+                {hours.map((h) => (
+                  <option key={h} value={h}>
+                    {hourLabel(h)}
+                  </option>
+                ))}
+              </select>
+            </div>,
+          )}
+        {row(
+          t("look.swipe"),
+          seg<SwipeFull>(
+            swipeFull,
+            [
+              ["archive", t("list.archive")],
+              ["mute", t("list.mute")],
+              ["pin", t("list.pin")],
+              ["delete", t("common.delete")],
+            ],
+            (v) => {
+              setSwipeFull(v);
+              setSwipeFullPref(v);
+            },
+          ),
         )}
         {row(
           t("look.text"),

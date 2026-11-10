@@ -11,7 +11,18 @@ import type { Chat, Message } from "../types";
  * Forward one or more messages to one or more chats. Files are not stored again on the server:
  * the new messages point at the same file. "Hide sender" drops the "Forwarded from" label.
  */
-export function ForwardModal({ messages, onClose }: { messages: Message[]; onClose: () => void }) {
+export function ForwardModal({
+  messages,
+  onClose,
+  onPick,
+  title,
+}: {
+  messages: Message[];
+  onClose: () => void;
+  /** Pick one chat instead of forwarding (used by "Reply in another chat"). */
+  onPick?: (chatId: number) => void;
+  title?: string;
+}) {
   const t = useT();
   const lang = useApp((s) => s.lang);
   const chats = useApp((s) => s.chats);
@@ -49,27 +60,29 @@ export function ForwardModal({ messages, onClose }: { messages: Message[]; onClo
 
   return (
     <Modal
-      title={t("fwd.title", { n: messages.length })}
+      title={title || t("fwd.title", { n: messages.length })}
       onClose={onClose}
       footer={
-        <>
-          <label className="mp-original">
-            <Toggle checked={hide} onChange={setHide} label={t("fwd.hideSender")} />
-            <span>
-              {t("fwd.hideSender")}
-              <small>{t(hide ? "fwd.hideOn" : "fwd.hideOff")}</small>
-            </span>
-          </label>
-          <button
-            className="btn btn-primary"
-            disabled={!picked.length || busy}
-            onClick={send}
-            style={{ width: "100%" }}
-          >
-            {busy ? <span className="spinner" /> : <Icon name="share" size={17} />}
-            {t("fwd.send", { n: picked.length })}
-          </button>
-        </>
+        onPick ? undefined : (
+          <>
+            <label className="mp-original">
+              <Toggle checked={hide} onChange={setHide} label={t("fwd.hideSender")} />
+              <span>
+                {t("fwd.hideSender")}
+                <small>{t(hide ? "fwd.hideOn" : "fwd.hideOff")}</small>
+              </span>
+            </label>
+            <button
+              className="btn btn-primary"
+              disabled={!picked.length || busy}
+              onClick={send}
+              style={{ width: "100%" }}
+            >
+              {busy ? <span className="spinner" /> : <Icon name="share" size={17} />}
+              {t("fwd.send", { n: picked.length })}
+            </button>
+          </>
+        )
       }
     >
       <SearchField value={q} onChange={setQ} placeholder={t("common.search")} />
@@ -80,7 +93,11 @@ export function ForwardModal({ messages, onClose }: { messages: Message[]; onClo
             <button
               key={c.id}
               className={`row person${on ? " picked" : ""}`}
-              onClick={() => toggle(c.id)}
+              onClick={() => {
+                if (!onPick) return toggle(c.id);
+                onPick(c.id);
+                onClose();
+              }}
             >
               <Avatar
                 id={c.saved ? -1 : (c.peer?.id ?? c.id)}

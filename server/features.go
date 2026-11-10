@@ -201,9 +201,10 @@ func (s *Server) handleReaction(w http.ResponseWriter, r *http.Request, u *User)
 		if !allowed {
 			return errf(400, "bad_request", "this reaction is not allowed on this server")
 		}
-		if _, err := s.db.Exec(`INSERT INTO reactions(message_id, user_id, emoji, created_at) VALUES(?,?,?,?)
-			ON CONFLICT(message_id, user_id) DO UPDATE SET emoji=excluded.emoji, created_at=excluded.created_at`,
-			m.ID, u.ID, req.Emoji, nowMs()); err != nil {
+		// A new or changed reaction is new to the message's author (their own reaction never is).
+		if _, err := s.db.Exec(`INSERT INTO reactions(message_id, user_id, emoji, created_at, seen) VALUES(?,?,?,?,?)
+			ON CONFLICT(message_id, user_id) DO UPDATE SET emoji=excluded.emoji, created_at=excluded.created_at, seen=excluded.seen`,
+			m.ID, u.ID, req.Emoji, nowMs(), boolInt(m.SenderID == u.ID)); err != nil {
 			return err
 		}
 	}
@@ -249,6 +250,10 @@ func (s *Server) handleForward(w http.ResponseWriter, r *http.Request, u *User) 
 		if m.Kind == "system" || m.Kind == "call" || m.Once > 0 || (m.Media != nil && m.Media.Expired) {
 			continue
 		}
+		// A protected chat's messages stay where they are.
+		if s.protectedChat(m.ChatID) {
+			continue
+		}
 		src = append(src, m)
 	}
 	if len(src) == 0 {
@@ -264,17 +269,22 @@ func (s *Server) handleForward(w http.ResponseWriter, r *http.Request, u *User) 
 		ttl := s.chatTTL(chatID)
 		for _, m := range src {
 			name := ""
+			var author int64
 			if !req.HideSender {
-				name = m.FwdName
+				name, author = m.FwdName, m.FwdUser
 				if name == "" && m.Sender != nil {
-					name = m.Sender.DisplayName
+					name, author = m.Sender.DisplayName, m.SenderID
+				}
+				// The author decides whether forwards link back to their account.
+				if author > 0 && !s.allows(author, u.ID, "forwards") {
+					author = 0
 				}
 			}
 			mediaID := ""
 			if m.Media != nil {
 				mediaID = m.Media.ID
 			}
-			if _, err := s.insertMessageOpts(chatID, u.ID, m.Kind, m.Text, mediaID, 0, msgOpts{ttl: ttl, fwdName: name}); err == nil {
+			if _, err := s.insertMessageOpts(chatID, u.ID, m.Kind, m.Text, mediaID, 0, msgOpts{ttl: ttl, fwdName: name, fwdUser: author}); err == nil {
 				count++
 			}
 		}
@@ -334,8 +344,11 @@ func (s *Server) handlePin(w http.ResponseWriter, r *http.Request, u *User) erro
 	if err != nil {
 		return err
 	}
-	if !s.canPin(typ, role) {
+	if !s.canPin(typ, role) || (typ == "group" && !s.memberMay(m.ChatID, u.ID, "pin")) {
 		return errForbidden
+	}
+	if typ != "direct" {
+		s.logAdmin(m.ChatID, u.ID, map[bool]string{true: "unpin", false: "pin"}[r.Method == http.MethodDelete], m.SenderID, map[string]string{"text": trimLen(m.Text, 80)})
 	}
 	if r.Method == http.MethodDelete {
 		s.db.Exec(`DELETE FROM pins WHERE chat_id=? AND message_id=?`, m.ChatID, m.ID)

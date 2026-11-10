@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { type ApiError, del, get, patch, post, setToken, upload } from "./api";
+import { type ApiError, del, get, patch, post, put, setToken, upload } from "./api";
 import { cacheGet, cacheSetLater } from "./cache";
 import { errorText } from "./i18n";
 import { compressImage } from "./imagecompress";
@@ -12,7 +12,7 @@ import {
   putMessages,
   trimChat,
 } from "./localdb";
-import type { Ad, Chat, Message, PublicConfig, Reaction, User } from "./types";
+import type { Ad, Chat, Entity, Message, PublicConfig, Reaction, User } from "./types";
 
 export type Section = "chats" | "calls" | "explore" | "settings";
 export type Filter = "all" | "direct" | "groups" | "channels" | "unread" | "archive";
@@ -48,6 +48,8 @@ interface AppState {
   jumpTo: { chatId: number; messageId: number } | null;
   toasts: Toast[];
   pendingJoin: string | null;
+  /** "Reply in another chat": the chat opens with this message as the reply. */
+  pendingReply: { chatId: number; message: Message } | null;
 
   setConfig(c: PublicConfig): void;
   setMe(u: User | null): void;
@@ -62,10 +64,18 @@ interface AppState {
   removeChat(id: number): void;
   openChat(id: number | null): void;
   openDirect(userId: number): Promise<void>;
-  setPrefs(id: number, prefs: Partial<Pick<Chat, "muted" | "archived" | "pinned">>): Promise<void>;
+  setPrefs(
+    id: number,
+    prefs: Partial<Pick<Chat, "muted" | "archived" | "pinned" | "unreadMark">>,
+  ): Promise<void>;
 
   loadMessages(chatId: number, older?: boolean): Promise<void>;
-  sendText(chatId: number, text: string, replyTo?: Message | null): void;
+  sendText(
+    chatId: number,
+    text: string,
+    replyTo?: Message | null,
+    opts?: { entities?: Entity[]; silent?: boolean; quote?: string; topicId?: number },
+  ): void;
   sendFile(
     chatId: number,
     file: File | Blob,
@@ -78,11 +88,21 @@ interface AppState {
       once?: boolean;
       /** Send a photo untouched, as a document (the preview's "without compression"). */
       original?: boolean;
+      /** Photos and videos sent together: one grid. */
+      album?: string;
+      silent?: boolean;
+      topicId?: number;
+      /** A video's trim points and cover picked in the editor. */
+      video?: { start?: number; end?: number; cover?: Blob };
     },
   ): void;
   retry(m: Message): void;
   discard(m: Message): void;
-  editMessage(id: number, text: string): Promise<void>;
+  editMessage(
+    id: number,
+    text: string,
+    extra?: { entities?: Entity[]; mediaId?: string },
+  ): Promise<void>;
   deleteMessage(id: number): Promise<void>;
   markRead(chatId: number): void;
 
@@ -107,8 +127,18 @@ interface AppState {
   applyReactions(chatId: number, messageId: number, reactions: Reaction[]): void;
   applyTTL(chatId: number, items: { id: number; destroyAt: number }[]): void;
   loadPins(chatId: number): Promise<void>;
+  /** Changes a few fields of a loaded message (views, comment count). */
+  patchMessage(chatId: number, id: number, fields: Partial<Message>): void;
+  /** Loads the latest messages of one forum topic into the chat's list. */
+  loadTopic(chatId: number, topicId: number): Promise<void>;
   sendLocked(chatId: number, envelope: string, file?: Blob, replyTo?: Message | null): void;
 }
+
+const draftTimers = new Map<number, number>();
+
+const reducedMotion = () =>
+  document.documentElement.dataset.motion === "reduced" ||
+  matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const readPref = <T extends string>(key: string, fallback: T): T => {
   try {
@@ -132,7 +162,10 @@ const files = new Map<
   { file: File | Blob; kind?: string; name?: string; compress?: boolean }
 >();
 /** Extra fields of a pending send (locked envelope, view-once) by client id. */
-const sendExtras = new Map<string, { kind?: string; once?: boolean }>();
+const sendExtras = new Map<
+  string,
+  { kind?: string; once?: boolean; video?: { start?: number; end?: number; cover?: Blob } }
+>();
 let syncing = false;
 let flushing = false;
 const SYNC_KEY = (uid: number) => `neochat.sync.${uid}`;
@@ -240,6 +273,20 @@ export const useApp = create<AppState>((set, getState) => {
         await before;
       }
       const extra = pending.clientId ? sendExtras.get(pending.clientId) : undefined;
+      // A video's cover goes up first; the message then names it.
+      let video: { cover?: string; start?: number; end?: number } | undefined;
+      if (extra?.video) {
+        video = { start: extra.video.start, end: extra.video.end };
+        if (extra.video.cover) {
+          try {
+            video.cover = (
+              await upload(extra.video.cover, { name: "cover.jpg", kind: "image" })
+            ).id;
+          } catch {
+            /* sent without the cover */
+          }
+        }
+      }
       const m = await post<Message>(`/api/chats/${chatId}/messages`, {
         text: pending.text,
         mediaId,
@@ -247,6 +294,12 @@ export const useApp = create<AppState>((set, getState) => {
         clientId: pending.clientId,
         kind: extra?.kind,
         once: extra?.once,
+        entities: pending.entities,
+        silent: pending.silent,
+        album: pending.album,
+        quote: pending.quote,
+        topicId: pending.topicId || undefined,
+        video,
       });
       if (pending.clientId) {
         files.delete(pending.clientId);
@@ -332,6 +385,7 @@ export const useApp = create<AppState>((set, getState) => {
     jumpTo: null,
     toasts: [],
     pendingJoin: null,
+    pendingReply: null,
 
     setConfig(c) {
       set((s) => ({ config: c, lang: s.lang || c.defaultLang, theme: s.theme || c.defaultTheme }));
@@ -413,7 +467,15 @@ export const useApp = create<AppState>((set, getState) => {
       const list = await get<Chat[]>("/api/chats");
       const chats: Record<number, Chat> = {};
       for (const c of list) chats[c.id] = c;
-      set({ chats, chatsLoaded: true });
+      // A draft started on another device shows here unless this one has its own.
+      const drafts = { ...getState().drafts };
+      let draftsChanged = false;
+      for (const c of list)
+        if (c.draft && !drafts[c.id]) {
+          drafts[c.id] = c.draft;
+          draftsChanged = true;
+        }
+      set(draftsChanged ? { chats, chatsLoaded: true, drafts } : { chats, chatsLoaded: true });
       cacheChats();
     },
     async refreshChat(id) {
@@ -502,7 +564,20 @@ export const useApp = create<AppState>((set, getState) => {
       cacheMessages(chatId);
     },
 
-    sendText(chatId, text, replyTo) {
+    patchMessage(chatId, id, fields) {
+      patchMessages(chatId, (l) =>
+        l.some((m) => m.id === id) ? l.map((m) => (m.id === id ? { ...m, ...fields } : m)) : l,
+      );
+    },
+    async loadTopic(chatId, topicId) {
+      const res = await get<{ messages: Message[]; hasMore: boolean }>(
+        `/api/chats/${chatId}/messages?topic=${topicId}&limit=50`,
+      );
+      set((s) => ({
+        messages: { ...s.messages, [chatId]: merge(s.messages[chatId] || [], res.messages) },
+      }));
+    },
+    sendText(chatId, text, replyTo, opts = {}) {
       const me = getState().me!;
       const m: Message = {
         id: tempId--,
@@ -516,6 +591,10 @@ export const useApp = create<AppState>((set, getState) => {
         },
         kind: "text",
         text,
+        entities: opts.entities?.length ? opts.entities : undefined,
+        silent: opts.silent || undefined,
+        quote: replyTo && opts.quote ? opts.quote : undefined,
+        topicId: opts.topicId || undefined,
         replyTo: replyTo?.id,
         reply: replyTo
           ? {
@@ -523,6 +602,7 @@ export const useApp = create<AppState>((set, getState) => {
               kind: replyTo.kind,
               text: replyTo.text,
               senderName: replyTo.sender.displayName,
+              chatId: replyTo.chatId !== chatId ? replyTo.chatId : undefined,
             }
           : undefined,
         createdAt: Date.now(),
@@ -540,17 +620,19 @@ export const useApp = create<AppState>((set, getState) => {
       const kind: Message["kind"] =
         opts.kind === "voice"
           ? "voice"
-          : opts.original
-            ? "file"
-            : type.startsWith("image/") && !type.includes("svg")
-              ? "image"
-              : type.startsWith("video/")
-                ? "video"
-                : type.startsWith("audio/")
-                  ? "audio"
-                  : "file";
+          : opts.kind === "round"
+            ? "round"
+            : opts.original
+              ? "file"
+              : type.startsWith("image/") && !type.includes("svg")
+                ? "image"
+                : type.startsWith("video/")
+                  ? "video"
+                  : type.startsWith("audio/")
+                    ? "audio"
+                    : "file";
       const localUrl =
-        kind === "image" || kind === "video" || kind === "voice"
+        kind === "image" || kind === "video" || kind === "voice" || kind === "round"
           ? URL.createObjectURL(file)
           : undefined;
       const name = opts.name || (file instanceof File ? file.name : "file");
@@ -579,8 +661,16 @@ export const useApp = create<AppState>((set, getState) => {
         pending: true,
         progress: 0,
         localUrl,
+        album: opts.album,
+        silent: opts.silent || undefined,
+        topicId: opts.topicId || undefined,
       };
-      if (opts.once) sendExtras.set(cid, { once: true });
+      if (opts.once || opts.kind === "round" || opts.video)
+        sendExtras.set(cid, {
+          once: opts.once || undefined,
+          kind: opts.kind === "round" ? "round" : undefined,
+          video: opts.video,
+        });
       patchMessages(chatId, (l) => [...l, m]);
       remember(m);
       doSend(chatId, m);
@@ -631,8 +721,8 @@ export const useApp = create<AppState>((set, getState) => {
       if (m.clientId) files.delete(m.clientId);
       patchMessages(m.chatId, (l) => l.filter((x) => x.clientId !== m.clientId || x.id > 0));
     },
-    async editMessage(id, text) {
-      const m = await patch<Message>(`/api/messages/${id}`, { text });
+    async editMessage(id, text, extra = {}) {
+      const m = await patch<Message>(`/api/messages/${id}`, { text, ...extra });
       getState().applyEdit(m);
     },
     async deleteMessage(id) {
@@ -645,10 +735,14 @@ export const useApp = create<AppState>((set, getState) => {
       if (!c || !list?.length) return;
       const last = [...list].reverse().find((m) => m.id > 0);
       if (!last || last.id <= c.lastReadId) {
-        if (c.unread) patchChat(chatId, () => ({ unread: 0 }));
+        if (c.unread || c.unreadMark || c.mentions)
+          patchChat(chatId, () => ({ unread: 0, unreadMark: false, mentions: 0 }));
+        // A chat marked unread by hand is read by opening it, even with nothing new.
+        if (c.unreadMark && last)
+          post(`/api/chats/${chatId}/read`, { messageId: last.id }).catch(() => {});
         return;
       }
-      patchChat(chatId, () => ({ lastReadId: last.id, unread: 0 }));
+      patchChat(chatId, () => ({ lastReadId: last.id, unread: 0, unreadMark: false, mentions: 0 }));
       post(`/api/chats/${chatId}/read`, { messageId: last.id }).catch(() => {});
     },
 
@@ -667,9 +761,21 @@ export const useApp = create<AppState>((set, getState) => {
       // message: after a reconnect the list is reloaded and then sync replays the missed messages, so
       // counting them again would double the unread badge.
       const known = (c.lastMessage?.id ?? 0) >= m.id;
+      // In a group, a message naming me (or answering me) adds to the "@" badge.
+      const me = s.me;
+      const toMe =
+        !mine &&
+        !viewing &&
+        !known &&
+        c.type === "group" &&
+        !!me &&
+        (new RegExp(`@${me.username}(?![a-z0-9_])`, "i").test(m.text) ||
+          (!!m.replyTo &&
+            !!s.messages[m.chatId]?.some((x) => x.id === m.replyTo && x.senderId === me.id)));
       patchChat(m.chatId, (c) => ({
         lastMessage: known && c.lastMessage ? c.lastMessage : m,
         lastMessageAt: known ? c.lastMessageAt : m.createdAt,
+        mentions: (c.mentions || 0) + (toMe ? 1 : 0),
         unread: mine || viewing || known ? c.unread : c.unread + 1,
         lastReadId: mine ? m.id : c.lastReadId,
         archived: !known && m.kind !== "system" && !c.muted ? false : c.archived,
@@ -703,7 +809,17 @@ export const useApp = create<AppState>((set, getState) => {
     applyDelete(chatId, id, lastMessageId) {
       const me = getState().me;
       if (me) deleteMessages(me.id, [id]);
-      if (getState().messages[chatId]) patchMessages(chatId, (l) => l.filter((x) => x.id !== id));
+      if (getState().messages[chatId]) {
+        // On screen it fades and folds away first (see .msg.removing), then leaves the list.
+        const shown = getState().activeChatId === chatId && document.visibilityState === "visible";
+        if (shown) {
+          patchMessages(chatId, (l) => l.map((x) => (x.id === id ? { ...x, removing: true } : x)));
+          window.setTimeout(
+            () => patchMessages(chatId, (l) => l.filter((x) => x.id !== id)),
+            reducedMotion() ? 0 : 260,
+          );
+        } else patchMessages(chatId, (l) => l.filter((x) => x.id !== id));
+      }
       if (getState().pins[chatId]?.some((p) => p.id === id))
         set((st) => ({
           pins: { ...st.pins, [chatId]: st.pins[chatId].filter((p) => p.id !== id) },
@@ -776,9 +892,21 @@ export const useApp = create<AppState>((set, getState) => {
       }
     },
     setDraft(chatId, text) {
+      if ((getState().drafts[chatId] || "") === text) return;
       set((s) => ({ drafts: { ...s.drafts, [chatId]: text } }));
       const me = getState().me;
       if (me) cacheSetLater(`drafts:${me.id}`, () => getState().drafts, 600);
+      // The same draft on my other devices.
+      window.clearTimeout(draftTimers.get(chatId));
+      draftTimers.set(
+        chatId,
+        window.setTimeout(() => {
+          draftTimers.delete(chatId);
+          put(`/api/chats/${chatId}/draft`, { text: getState().drafts[chatId] || "" }).catch(
+            () => {},
+          );
+        }, 1500),
+      );
     },
 
     async syncNow() {

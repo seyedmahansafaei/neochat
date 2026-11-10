@@ -6,6 +6,7 @@ import { dateOf, expiryFor, fileSize } from "../format";
 import { translate, useT } from "../i18n";
 import { useApp } from "../store";
 import { useMyStorage } from "./MyStorage";
+import { PhotoEditor, VideoEditor, type VideoEdit } from "./Editors";
 
 interface Item {
   id: number;
@@ -13,6 +14,8 @@ interface Item {
   kind: "image" | "video" | "file";
   url?: string;
   selected: boolean;
+  /** Trim points and cover chosen in the video editor. */
+  video?: VideoEdit;
 }
 
 let nextId = 1;
@@ -74,7 +77,12 @@ export function MediaPreview({
 }: {
   chatId: number;
   initialCaption: string;
-  onSend: (files: File[], caption: string, opts: { original: boolean; once: boolean }) => void;
+  onSend: (
+    files: File[],
+    caption: string,
+    opts: { original: boolean; once: boolean },
+    videos: (VideoEdit | undefined)[],
+  ) => void;
   /** View-once is offered in private chats only. */
   allowOnce?: boolean;
 }) {
@@ -85,6 +93,7 @@ export function MediaPreview({
   const [caption, setCaption] = useState(initialCaption);
   const [original, setOriginal] = useState(false);
   const [once, setOnce] = useState(false);
+  const [editing, setEditing] = useState<Item | null>(null);
   const config = useApp((s) => s.config);
   const storage = useMyStorage((s) => s.info);
   useEffect(() => {
@@ -127,6 +136,7 @@ export function MediaPreview({
       chosen.map((i) => i.file),
       caption.trim(),
       { original, once },
+      chosen.map((i) => i.video),
     );
     clear();
   };
@@ -143,6 +153,21 @@ export function MediaPreview({
   const ends = chosen.map((i) => expiryFor(estimate(i), config));
   const until = ends.length && ends.every((e) => e === ends[0]) ? ends[0] : -1;
   const single = items.length === 1 ? items[0] : null;
+  const replace = (it: Item, file: File | null, video?: VideoEdit) =>
+    useStaged.setState((s) => ({
+      items: s.items.map((x) => {
+        if (x.id !== it.id) return x;
+        if (!file) return { ...x, video };
+        if (x.url) URL.revokeObjectURL(x.url);
+        return { ...x, file, url: URL.createObjectURL(file), video };
+      }),
+    }));
+  const editBtn = (it: Item, cls = "mp-edit") =>
+    it.kind !== "file" && (
+      <button className={cls} onClick={() => setEditing(it)} aria-label={t("ed.edit")}>
+        <Icon name="edit" size={cls === "mp-edit" ? 16 : 12} />
+      </button>
+    );
   const media = items.every((i) => i.kind !== "file");
 
   return (
@@ -232,8 +257,15 @@ export function MediaPreview({
           {single.kind === "image" ? (
             <img src={single.url} alt={single.file.name} />
           ) : (
-            <video src={single.url} controls playsInline preload="metadata" />
+            <video
+              src={single.url}
+              poster={single.video?.coverUrl}
+              controls
+              playsInline
+              preload="metadata"
+            />
           )}
+          {editBtn(single)}
         </div>
       ) : (
         <div className={media ? "mp-grid" : "mp-list"}>
@@ -294,6 +326,7 @@ export function MediaPreview({
                 >
                   <Icon name="x" size={12} stroke={2.6} />
                 </button>
+                {editBtn(it, "mp-edit small")}
               </div>
             ),
           )}
@@ -303,6 +336,28 @@ export function MediaPreview({
             </button>
           )}
         </div>
+      )}
+      {editing?.kind === "image" && (
+        <PhotoEditor
+          file={editing.file}
+          onClose={() => setEditing(null)}
+          onDone={(f) => {
+            replace(editing, f);
+            setEditing(null);
+          }}
+        />
+      )}
+      {editing?.kind === "video" && editing.url && (
+        <VideoEditor
+          file={editing.file}
+          url={editing.url}
+          value={editing.video}
+          onClose={() => setEditing(null)}
+          onDone={(v, f) => {
+            replace(editing, f || null, v);
+            setEditing(null);
+          }}
+        />
       )}
     </Modal>
   );
