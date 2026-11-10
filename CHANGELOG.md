@@ -2,6 +2,33 @@
 
 All notable changes to NeoChat are documented in this file.
 
+## [2.1.0] - 2026-11-10
+
+This release brings five planned steps at once (1.7 to 2.1). The database upgrades itself on the first start; nothing needs to be done by hand.
+
+### Added
+
+- Chat list and conversation: swipe a chat row either way with your own choice of action (pin, read/unread, mute, archive, delete), hold a row to peek at the chat without opening or reading it, jump buttons for unread @mentions and new reactions, a date that stays on top while scrolling, big emoji without a bubble, send and delete animations, grouped bubbles with the sender's avatar sticking to their last message, frosted glass bars on iPhone, a keyboard that slides the chat up smoothly, a wallpaper per chat (pattern, color or your own photo), night mode by the clock, short vibrations on Android, keyboard shortcuts on computers, and profile tabs (media, files, links, voice, music, groups in common, stories)
+- Messaging: bold, italic, underline, strikethrough, spoiler, code and links on text (toolbar and shortcuts); @mention suggestions, and mentions that notify even in a muted group; blocking people; link previews made by the server; search inside a chat with a Persian calendar jump to a date; scheduled and repeating messages and "send when online"; silent messages; photo and video albums; quoting part of a message and replying in another chat; "seen by" in small groups and read time in private chats; links to a message; drafts shared between devices; replacing a sent message's photo or file; tags for Saved Messages
+- Groups and channels: admin rights one by one and a tag next to a member's name; restricting a member for an hour, a day, a week or for good; what members may send; slow mode; a welcome message and group rules that members accept before writing; topics; polls and quizzes (anonymous or public, several answers, closing time, changing a vote); shared checklists; several invite links with a name, a limit, an expiry and admin approval, with join requests; a week of admin actions; statistics; handing over ownership with your password; view counts, author signatures and comments under channel posts; private messages to a channel's admins; communities that join several groups and channels
+- Media and expression: every emoji with categories, skin tones, recent ones and Persian or English search (on phones too); sticker packs made from your own pictures, added from a sticker in a chat, offered for everyone by a server admin, and suggested when you type an emoji; a GIF library kept on the server (no Tenor, no internet); round video messages (a tap on the microphone switches to the camera); a photo editor before sending (crop, rotate, draw, text, blur); trimming a video, picking its cover and making a smaller copy; voice messages at 1.5× and 2×, playing one after another and going on from where they stopped; listening to a hands-free recording and trimming it before sending; a music player for audio files with next and previous and lock-screen controls; contact cards; your location, or your live location for up to 8 hours
+- Stories, part two: several stories at once, drawing and text on a photo story, @mentions that tell the person, emoji reactions, a close friends list, an archive of your past stories (kept 30 days) and highlights on your profile
+- Privacy: who sees your last seen and your profile photo, who may call you, who may add you to groups and whether forwards link to your account, each as everyone, your contacts (people you have written to) or nobody, with people always or never allowed
+- Security: two-step verification with an authenticator app and ten recovery codes; signing in with a passkey (Face ID, fingerprint or the phone's lock); an alert from the server's "NeoChat" account for every new sign-in; signing out devices that have not been used for a week to six months; deleting your account, now or automatically after months away
+- Chats that do not allow forwarding, copying or saving (screenshots cannot be blocked by a web app)
+- Secret chats: end-to-end encrypted between this device and one device of the other person, with a self-destruct timer and a key both people can compare; the server only passes encrypted text along and deletes it as soon as it is delivered (text only for now)
+- Reports: anyone can report a message, an account or a group; server admins see the queue in the admin panel, act on it or dismiss it, and the reporter gets the answer
+- Anti-spam for groups: a quick check for people who join by themselves, no links or files from newcomers for a while, a flood guard and words that are not allowed
+
+### Changed
+
+- The bottom tab bar of the installed iPhone app sits lower, closer to the edge
+- Expired stories stay in your archive for 30 days instead of disappearing at once
+
+### Fixed
+
+- Replies were hard to read in dark mode: the quoted part takes the bubble's own colors now
+
 ## [1.6.4] - 2026-11-08
 
 ### Added
