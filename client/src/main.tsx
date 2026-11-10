@@ -3,6 +3,7 @@ import { isIOS } from "./pwa";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { installMotion } from "./motion";
 import "./styles/base.css";
 import "./styles/components.css";
 import "./styles/app.css";
@@ -17,6 +18,8 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </StrictMode>,
 );
+
+installMotion();
 
 // The service worker caches the app shell and media so the messenger opens without a connection.
 registerServiceWorker();
@@ -64,3 +67,9 @@ const settle = () =>
   }, 120);
 document.addEventListener("focusout", settle);
 window.visualViewport?.addEventListener("resize", settle);
+
+// The emoji panel's data (all emoji with Persian and English words) loads in the background, so
+// the panel opens at once the first time.
+window.setTimeout(() => {
+  import("./emoji").then((m) => m.loadEmoji()).catch(() => {});
+}, 5000);

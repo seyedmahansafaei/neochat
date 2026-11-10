@@ -5,6 +5,7 @@ import { Icon } from "../components/Icon";
 import { Avatar, BrandLogo } from "../components/ui";
 import { num } from "../format";
 import { translate, useT } from "../i18n";
+import { useExitGhost } from "../motion";
 import { syncPush } from "../notify";
 import { applyUpdate, persistStorage, useUpdate } from "../update";
 import { isIOS, isStandalone } from "../pwa";
@@ -12,6 +13,8 @@ import { sortedChats, useApp, type Section } from "../store";
 import type { Chat, RoomPreview } from "../types";
 import { CallPipWindow } from "./CallPipWindow";
 import { CallView } from "./CallView";
+import { GroupCallLayer } from "./GroupCallView";
+import { openCallLink } from "../gcall";
 import { ChatList, matchesFilter } from "./ChatList";
 import { Conversation } from "./Conversation";
 import { useMedia, useMobile } from "./hooks";
@@ -220,7 +223,9 @@ function DeepLinks() {
     const join = path.match(/^\/join\/([\w-]+)/);
     const handle = path.match(/^\/@(\w+)/);
     const msgLink = path.match(/^\/c\/(\d+)\/(\d+)/);
+    const callLink = path.match(/^\/call\/([\w-]+)/);
     if (msgLink) openMessageLink(Number(msgLink[1]), Number(msgLink[2]));
+    if (callLink) openCallLink(callLink[1]);
     if (join) {
       get<RoomPreview>(`/api/invite/${join[1]}`)
         .then((r) => setRoom({ room: r, invite: join[1] }))
@@ -243,7 +248,8 @@ function DeepLinks() {
         .refreshChat(fromPush)
         .then((c) => c && useApp.getState().openChat(c.id));
     }
-    if (join || handle || fromPush || msgLink) history.replaceState(history.state, "", "/");
+    if (join || handle || fromPush || msgLink || callLink)
+      history.replaceState(history.state, "", "/");
   }, []);
 
   // A link to a message of this server, clicked inside the app, opens it here instead of a tab.
@@ -255,6 +261,12 @@ function DeepLinks() {
       try {
         url = new URL(a.href);
       } catch {
+        return;
+      }
+      const call = url.origin === location.origin && url.pathname.match(/^\/call\/([\w-]+)/);
+      if (call) {
+        e.preventDefault();
+        openCallLink(call[1]);
         return;
       }
       const m = url.origin === location.origin && url.pathname.match(/^\/c\/(\d+)\/(\d+)/);
@@ -325,11 +337,17 @@ function useEdgeBack(
       v: number;
       locked?: boolean;
     } | null = null;
-    const screens = () => ({
-      top: el.querySelector<HTMLElement>(".push-screen:not(.top):not(.leaving)"),
-      under: el.querySelector<HTMLElement>(".tab-screen"),
-      bar: el.querySelector<HTMLElement>(".capsule"),
-    });
+    // The profile, when open, is the screen on top: it slides off over the conversation.
+    const screens = () => {
+      const info = el.querySelector<HTMLElement>(".push-screen.top:not(.leaving)");
+      if (info)
+        return { top: info, under: null as HTMLElement | null, bar: null as HTMLElement | null };
+      return {
+        top: el.querySelector<HTMLElement>(".push-screen:not(.top):not(.leaving)"),
+        under: el.querySelector<HTMLElement>(".tab-screen"),
+        bar: el.querySelector<HTMLElement>(".capsule"),
+      };
+    };
     const paint = (dist: number, animate: boolean) => {
       const { top, under } = screens();
       const W = el.clientWidth;
@@ -439,19 +457,25 @@ export function AppShell() {
   const nativeSwipe = useNativeSwipe();
   const phoneRef = useRef<HTMLDivElement>(null);
   const swiped = useRef(false);
+  const swipedInfo = useRef(false);
   const leavingChat = useLeaving<Chat>(chat, 340);
   useEffect(() => {
     if (chat) swiped.current = false;
   }, [chat]);
   const commitSwipe = useCallback(() => {
-    swiped.current = true; // the screen already left under the finger: skip the exit animation
+    // The screen already left under the finger: skip its exit animation.
+    if (useApp.getState().infoOpen) swipedInfo.current = true;
+    else swiped.current = true;
     goBack();
   }, []);
   // Safari (not installed) has its own back swipe that already drives the history stack; so does an
   // installed iOS app whose system gesture could not be claimed. Ours runs everywhere else.
   const ownSwipe = !(isIOS && (!isStandalone() || nativeSwipe));
-  useEdgeBack(phoneRef, isMobile && ownSwipe && !!chat && !infoOpen, commitSwipe);
+  useEdgeBack(phoneRef, isMobile && ownSwipe && !!chat, commitSwipe);
   const showInfo = infoOpen && chat ? chat : undefined;
+  useEffect(() => {
+    if (showInfo) swipedInfo.current = false;
+  }, [showInfo]);
   const leavingInfo = useLeaving<Chat>(showInfo, 340);
   // The shared-files column stays open on wide screens; narrower ones slide it over the chat on demand.
   const [filesOpen, setFilesOpenState] = useState(() => {
@@ -534,7 +558,10 @@ export function AppShell() {
     if (backWasSystemGesture()) swiped.current = true;
     useApp.getState().openChat(null);
   });
-  useLayer(isMobile && !!activeId && infoOpen, () => useApp.setState({ infoOpen: false }));
+  useLayer(isMobile && !!activeId && infoOpen, () => {
+    if (backWasSystemGesture()) swipedInfo.current = true;
+    useApp.setState({ infoOpen: false });
+  });
   const callFull =
     isMobile &&
     !callMin &&
@@ -545,12 +572,15 @@ export function AppShell() {
     if (activeId && !chat) useApp.getState().openChat(null);
   }, [activeId, chat]);
 
+  const sideExit = useExitGhost<HTMLElement>({ ms: 300, unlessReplacedBy: ".col-side" });
+  const scrimExit = useExitGhost({ ms: 260, unlessReplacedBy: ".side-scrim" });
+
   const listPane =
     section === "calls" ? <CallsPane /> : section === "explore" ? <ExplorePane /> : <ChatList />;
 
   if (isMobile) {
     const stackChat = chat || (swiped.current ? undefined : leavingChat);
-    const stackInfo = showInfo || leavingInfo;
+    const stackInfo = showInfo || (swipedInfo.current ? undefined : leavingInfo);
     return (
       <div className={`phone${chat ? " pushed" : ""}`} ref={phoneRef}>
         <div className="phone-glass" />
@@ -575,6 +605,7 @@ export function AppShell() {
         <InstallGuide />
         <StoryLayer />
         <SecretLayer />
+        <GroupCallLayer />
         {callPhase !== "idle" && <CallView />}
         <CallPipWindow />
       </div>
@@ -624,6 +655,7 @@ export function AppShell() {
         <main className="col-main">{center}</main>
         {side && !wide && (
           <div
+            ref={scrimExit}
             className="side-scrim"
             onClick={() =>
               inCall && callChatOpen
@@ -636,6 +668,7 @@ export function AppShell() {
         )}
         {side && (
           <aside
+            ref={sideExit}
             className="col-side"
             key={inCall && callChatOpen ? "call-chat" : showInfo ? "info" : "files"}
           >
@@ -651,6 +684,7 @@ export function AppShell() {
       <InstallGuide />
       <StoryLayer />
       <SecretLayer />
+      <GroupCallLayer />
     </div>
   );
 }

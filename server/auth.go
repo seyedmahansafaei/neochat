@@ -30,19 +30,20 @@ type User struct {
 	Blocked bool `json:"blocked,omitempty"`
 	// Official: the server's own account, which sends login alerts and report answers.
 	Official bool `json:"official,omitempty"`
+	IsBot    bool `json:"isBot,omitempty"`
 }
 
-const userCols = `u.id, u.username, u.display_name, u.bio, u.avatar, u.is_admin, u.banned, u.deleted, u.hide_last_seen, u.last_seen, u.created_at`
+const userCols = `u.id, u.username, u.display_name, u.bio, u.avatar, u.is_admin, u.banned, u.deleted, u.hide_last_seen, u.last_seen, u.created_at, u.is_bot`
 
 type scanner interface{ Scan(dest ...any) error }
 
 func scanUser(sc scanner) (*User, error) {
 	var u User
-	var admin, banned, deleted, hide int
-	if err := sc.Scan(&u.ID, &u.Username, &u.DisplayName, &u.Bio, &u.Avatar, &admin, &banned, &deleted, &hide, &u.LastSeen, &u.CreatedAt); err != nil {
+	var admin, banned, deleted, hide, bot int
+	if err := sc.Scan(&u.ID, &u.Username, &u.DisplayName, &u.Bio, &u.Avatar, &admin, &banned, &deleted, &hide, &u.LastSeen, &u.CreatedAt, &bot); err != nil {
 		return nil, err
 	}
-	u.IsAdmin, u.Banned, u.Deleted, u.HideLastSeen = admin == 1, banned == 1, deleted == 1, hide == 1
+	u.IsAdmin, u.Banned, u.Deleted, u.HideLastSeen, u.IsBot = admin == 1, banned == 1, deleted == 1, hide == 1, bot == 1
 	return &u, nil
 }
 
@@ -61,7 +62,8 @@ func (s *Server) public(u *User, viewerID int64) *User {
 	c.Official = u.Username == "system"
 	if u.ID != viewerID {
 		c.IsAdmin, c.Banned, c.HideLastSeen = false, false, false
-		if !s.allows(u.ID, viewerID, "lastSeen") {
+		// Like Telegram, it works both ways: whoever I do not show my last seen to, I cannot see theirs.
+		if !s.allows(u.ID, viewerID, "lastSeen") || (viewerID > 0 && !s.allows(viewerID, u.ID, "lastSeen")) {
 			c.LastSeen, c.LastSeenHidden = 0, true
 			// "online" itself stays visible, like Telegram's "last seen recently".
 		}

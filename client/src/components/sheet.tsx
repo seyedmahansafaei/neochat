@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useEffect, useRef } from "react";
 import { useDragDismiss } from "./dragDismiss";
 import { useLayer } from "../app/nav";
+import { useExitGhost } from "../motion";
 import { useT } from "../i18n";
 
 export interface SheetAction {
@@ -47,6 +48,7 @@ export function ActionSheet() {
   const { open, title, message, actions, close } = useSheet();
   useLayer(open, close);
   const sheetEl = useRef<HTMLDivElement>(null);
+  const exit = useExitGhost({ ms: 280 });
   const drag = useDragDismiss({ target: () => sheetEl.current, onClose: close });
   useEffect(() => {
     if (!open) return;
@@ -57,6 +59,7 @@ export function ActionSheet() {
   if (!open) return null;
   return createPortal(
     <div
+      ref={exit}
       className="overlay sheet-overlay action-overlay"
       onPointerDown={(e) => e.target === e.currentTarget && close()}
     >

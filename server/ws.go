@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -268,6 +269,7 @@ func (c *Client) writeLoop() {
 func (c *Client) readLoop(s *Server) {
 	defer func() {
 		s.calls.clientGone(c)
+		s.gcalls.clientGone(c)
 		if c.hub.remove(c) {
 			s.setPresence(c.userID, false)
 		}
@@ -330,7 +332,11 @@ func (s *Server) dispatchWS(c *Client, env wsEnvelope) {
 		}
 		s.hub.sendToMany(others, "typing", map[string]any{"chatId": d.ChatID, "userId": c.userID, "action": action})
 	default:
-		s.calls.handle(c, env)
+		if strings.HasPrefix(env.T, "gc_") {
+			s.gcalls.handle(c, env)
+		} else {
+			s.calls.handle(c, env)
+		}
 	}
 }
 

@@ -108,7 +108,7 @@ func (s *Server) handleAdminUsers(w http.ResponseWriter, r *http.Request, u *Use
 		var x User
 		var admin, banned, deleted, hide int
 		var msgs, quota, used int64
-		if err := rows.Scan(&x.ID, &x.Username, &x.DisplayName, &x.Bio, &x.Avatar, &admin, &banned, &deleted, &hide, &x.LastSeen, &x.CreatedAt, &msgs, &quota, &used); err != nil {
+		if err := rows.Scan(&x.ID, &x.Username, &x.DisplayName, &x.Bio, &x.Avatar, &admin, &banned, &deleted, &hide, &x.LastSeen, &x.CreatedAt, &x.IsBot, &msgs, &quota, &used); err != nil {
 			return err
 		}
 		x.IsAdmin, x.Banned, x.HideLastSeen = admin == 1, banned == 1, hide == 1
@@ -180,6 +180,23 @@ func (s *Server) handleAdminUpdateUser(w http.ResponseWriter, r *http.Request, u
 		s.db.Exec(`DELETE FROM sessions WHERE user_id=?`, id)
 		s.hub.disconnectUser(id)
 	}
+	changes := map[string]any{}
+	if req.Banned != nil {
+		changes["banned"] = *req.Banned
+	}
+	if req.IsAdmin != nil {
+		changes["admin"] = *req.IsAdmin
+	}
+	if req.QuotaMB != nil {
+		changes["quotaMB"] = *req.QuotaMB
+	}
+	if req.DisplayName != nil {
+		changes["name"] = trimLen(*req.DisplayName, 64)
+	}
+	if req.Password != nil {
+		changes["password"] = true
+	}
+	s.audit(u.ID, "user_update", "@"+target.Username, changes)
 	target, _ = s.userByID(id)
 	writeJSON(w, 200, target)
 	return nil
@@ -193,6 +210,9 @@ func (s *Server) handleAdminDeleteUser(w http.ResponseWriter, r *http.Request, u
 	}
 	if id == u.ID {
 		return errf(400, "bad_request", "you cannot delete yourself")
+	}
+	if x, err := s.userByID(id); err == nil {
+		s.audit(u.ID, "user_delete", "@"+x.Username, nil)
 	}
 	hash, _ := hashPassword(randomToken(24))
 	_, err = s.db.Exec(`UPDATE users SET deleted=1, banned=1, is_admin=0, username=?, display_name='Deleted Account', bio='', avatar='', password_hash=? WHERE id=?`,
@@ -249,9 +269,12 @@ func (s *Server) handleAdminDeleteRoom(w http.ResponseWriter, r *http.Request, u
 	if err != nil {
 		return err
 	}
+	var title string
+	s.db.QueryRow(`SELECT title FROM chats WHERE id=?`, id).Scan(&title)
 	if err := s.deleteChat(id); err != nil {
 		return err
 	}
+	s.audit(u.ID, "room_delete", title, nil)
 	writeJSON(w, 200, map[string]bool{"ok": true})
 	return nil
 }
@@ -287,6 +310,7 @@ func (s *Server) handleAdminSaveSettings(w http.ResponseWriter, r *http.Request,
 		go s.expireMedia()
 	}
 	go s.applyTURN()
+	s.audit(u.ID, "settings", "", nil)
 	s.hub.broadcast("config", s.publicConfig())
 	writeJSON(w, 200, s.cfg())
 	return nil
@@ -339,6 +363,7 @@ func (s *Server) handleAdminCreateInvite(w http.ResponseWriter, r *http.Request,
 		code, trimLen(req.Note, 100), u.ID, req.MaxUses, exp, nowMs()); err != nil {
 		return err
 	}
+	s.audit(u.ID, "invite_create", code, nil)
 	writeJSON(w, 201, map[string]string{"code": code})
 	return nil
 }
@@ -347,6 +372,7 @@ func (s *Server) handleAdminDeleteInvite(w http.ResponseWriter, r *http.Request,
 	if _, err := s.db.Exec(`DELETE FROM invites WHERE code=?`, r.PathValue("code")); err != nil {
 		return err
 	}
+	s.audit(u.ID, "invite_delete", r.PathValue("code"), nil)
 	writeJSON(w, 200, map[string]bool{"ok": true})
 	return nil
 }

@@ -355,7 +355,7 @@ ORDER BY v.liked DESC, v.viewed_at DESC LIMIT 1000`, id)
 		var admin, banned, deleted, hide, liked int
 		var at int64
 		var reaction string
-		if err := rows.Scan(&x.ID, &x.Username, &x.DisplayName, &x.Bio, &x.Avatar, &admin, &banned, &deleted, &hide, &x.LastSeen, &x.CreatedAt, &at, &liked, &reaction); err != nil {
+		if err := rows.Scan(&x.ID, &x.Username, &x.DisplayName, &x.Bio, &x.Avatar, &admin, &banned, &deleted, &hide, &x.LastSeen, &x.CreatedAt, &x.IsBot, &at, &liked, &reaction); err != nil {
 			return err
 		}
 		x.HideLastSeen = hide == 1

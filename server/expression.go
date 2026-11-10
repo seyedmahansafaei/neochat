@@ -753,7 +753,7 @@ func (s *Server) handleDeleteHighlight(w http.ResponseWriter, r *http.Request, u
 func scanUserCols(sc scanner) (*User, error) {
 	var x User
 	var admin, banned, deleted, hide int
-	if err := sc.Scan(&x.ID, &x.Username, &x.DisplayName, &x.Bio, &x.Avatar, &admin, &banned, &deleted, &hide, &x.LastSeen, &x.CreatedAt); err != nil {
+	if err := sc.Scan(&x.ID, &x.Username, &x.DisplayName, &x.Bio, &x.Avatar, &admin, &banned, &deleted, &hide, &x.LastSeen, &x.CreatedAt, &x.IsBot); err != nil {
 		return nil, err
 	}
 	x.IsAdmin, x.Banned, x.Deleted, x.HideLastSeen = admin == 1, banned == 1, deleted == 1, hide == 1

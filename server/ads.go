@@ -174,6 +174,7 @@ func (s *Server) handleAdminSaveAd(w http.ResponseWriter, r *http.Request, u *Us
 		}
 		a.ID, _ = res.LastInsertId()
 	}
+	s.audit(u.ID, "ad_save", a.Title, nil)
 	s.hub.broadcast("ads_changed", nil)
 	writeJSON(w, 200, a)
 	return nil
@@ -184,9 +185,12 @@ func (s *Server) handleAdminDeleteAd(w http.ResponseWriter, r *http.Request, u *
 	if err != nil {
 		return err
 	}
+	var title string
+	s.db.QueryRow(`SELECT title FROM ads WHERE id=?`, id).Scan(&title)
 	if _, err := s.db.Exec(`DELETE FROM ads WHERE id=?`, id); err != nil {
 		return err
 	}
+	s.audit(u.ID, "ad_delete", title, nil)
 	s.hub.broadcast("ads_changed", nil)
 	writeJSON(w, 200, map[string]bool{"ok": true})
 	return nil

@@ -1,4 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { InlineKeyboard } from "./ChatTools23";
 import { mediaUrl } from "../api";
 import { useCall } from "../call";
 import { Icon } from "../components/Icon";
@@ -402,6 +403,8 @@ export const MessageItem = memo(function MessageItem({
               {t("chat.failed")}
             </div>
           )}
+          {!!m.markup && <InlineKeyboard m={m} />}
+          {!bare && !jumbo && !mediaOnly && <Reactions m={m} inside />}
           {stamp}
           {onComments && m.id > 0 && (
             <button className="comments-btn" onClick={() => onComments(m)}>
@@ -413,7 +416,7 @@ export const MessageItem = memo(function MessageItem({
             </button>
           )}
         </div>
-        <Reactions m={m} />
+        {(bare || !!jumbo || mediaOnly) && <Reactions m={m} />}
       </div>
     </div>
   );

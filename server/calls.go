@@ -538,6 +538,9 @@ func (s *Server) applyTURN() {
 	// Relayed call media uses a fixed port range, so a firewall can open exactly those ports
 	// (the installer does); random ports would be blocked by any active firewall.
 	minPort, maxPort, ranged := relayPortRange(s.opts.RelayPorts)
+	if ranged && maxPort > minPort {
+		maxPort-- // the top port carries group calls (sfuPort)
+	}
 	gen := func() turn.RelayAddressGenerator {
 		if ranged {
 			return &turn.RelayAddressGeneratorPortRange{RelayAddress: ip, Address: "0.0.0.0", MinPort: minPort, MaxPort: maxPort}

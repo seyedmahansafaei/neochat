@@ -11,12 +11,15 @@ import { InvitesPage, RoomsPage, UsersPage } from "./ManagePages";
 import { SettingsPage } from "./SettingsPage";
 import { TlsPage } from "./TlsPage";
 import { ReportsPage } from "./ReportsPage";
+import { AnnouncePage, AuditPage } from "./Insights";
+import { OidcPage } from "./OidcPage";
 
 type Page =
   | "dashboard"
   | "users"
   | "reports"
   | "rooms"
+  | "announce"
   | "ads"
   | "invites"
   | "branding"
@@ -24,7 +27,9 @@ type Page =
   | "limits"
   | "calls"
   | "ssl"
-  | "system";
+  | "system"
+  | "oidc"
+  | "audit";
 
 export default function AdminApp() {
   const L = useL();
@@ -62,6 +67,7 @@ export default function AdminApp() {
     { id: "users", icon: "users", label: L("کاربران", "Users") },
     { id: "reports", icon: "alert", label: L("گزارش‌ها", "Reports") },
     { id: "rooms", icon: "group", label: L("گروه‌ها و کانال‌ها", "Groups & channels") },
+    { id: "announce", icon: "megaphone", label: L("اطلاعیه", "Announcements") },
     { id: "ads", icon: "ad", label: L("تبلیغات", "Advertising") },
     { id: "invites", icon: "ticket", label: L("کدهای دعوت", "Invite codes") },
     { id: "branding", icon: "palette", label: L("برندینگ", "Branding") },
@@ -69,7 +75,9 @@ export default function AdminApp() {
     { id: "limits", icon: "sliders", label: L("محدودیت‌ها و ذخیره‌سازی", "Limits & storage") },
     { id: "calls", icon: "phone", label: L("تماس و شبکه", "Calls & network") },
     { id: "ssl", icon: "lock", label: "SSL / HTTPS" },
+    { id: "oidc", icon: "users", label: L("ورود با نئوچت", "Sign in with NeoChat") },
     { id: "system", icon: "server", label: L("سیستم و پشتیبان", "System & backup") },
+    { id: "audit", icon: "clock", label: L("گزارش کار مدیران", "Admin log") },
   ];
 
   return (
@@ -117,6 +125,9 @@ export default function AdminApp() {
           )}
           {page === "ssl" && <TlsPage />}
           {page === "system" && <SystemPage />}
+          {page === "announce" && <AnnouncePage />}
+          {page === "audit" && <AuditPage />}
+          {page === "oidc" && <OidcPage />}
         </main>
       </div>
     </div>

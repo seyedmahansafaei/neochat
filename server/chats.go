@@ -600,7 +600,7 @@ func (s *Server) handleMembers(w http.ResponseWriter, r *http.Request, u *User) 
 		var uu User
 		var admin, banned, deleted, hide int
 		var rights string
-		if err := rows.Scan(&uu.ID, &uu.Username, &uu.DisplayName, &uu.Bio, &uu.Avatar, &admin, &banned, &deleted, &hide, &uu.LastSeen, &uu.CreatedAt, &m.Role, &m.JoinedAt, &m.Title, &rights, &m.RestrictedUntil); err != nil {
+		if err := rows.Scan(&uu.ID, &uu.Username, &uu.DisplayName, &uu.Bio, &uu.Avatar, &admin, &banned, &deleted, &hide, &uu.LastSeen, &uu.CreatedAt, &uu.IsBot, &m.Role, &m.JoinedAt, &m.Title, &rights, &m.RestrictedUntil); err != nil {
 			return err
 		}
 		if m.Role == "admin" {

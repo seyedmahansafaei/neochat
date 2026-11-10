@@ -43,6 +43,8 @@ interface Settings {
   turnPort: number;
   extraIceServers: string[] | null;
   callRingSeconds: number;
+  groupCallsEnabled: boolean;
+  groupCallMax: number;
   adsEnabled: boolean;
   adsChannelEvery: number;
 }
@@ -526,12 +528,22 @@ export function SettingsPage({ section }: { section: "branding" | "access" | "li
           <Section icon="phone" title={L("تماس‌ها", "Calls")}>
             {sw("callsEnabled", L("فعال بودن تماس صوتی", "Enable voice calls"))}
             {sw("videoCallsEnabled", L("فعال بودن تماس تصویری", "Enable video calls"))}
+            {sw(
+              "groupCallsEnabled",
+              L("تماس گروهی، گفتگوی صوتی و پخش زنده", "Group calls, voice chats and live streams"),
+            )}
             <div className="form-grid">
               {num(
                 "callRingSeconds",
                 L("مدت زنگ خوردن (ثانیه)", "Ring timeout (seconds)"),
                 undefined,
                 10,
+              )}
+              {num(
+                "groupCallMax",
+                L("حداکثر نفرات هر تماس گروهی", "Most people in a group call"),
+                undefined,
+                2,
               )}
             </div>
           </Section>

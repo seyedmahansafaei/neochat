@@ -81,6 +81,13 @@ func TestPrivacyRulesExceptionsAndForwards(t *testing.T) {
 	if p := see(1, 3); p.Avatar != "pic" || p.LastSeen != 0 {
 		t.Fatalf("the photo exception: %+v", p)
 	}
+	// It works both ways: the owner hides it from Omid, so the owner does not see Omid's either.
+	if p := see(3, 1); p.LastSeen != 0 || !p.LastSeenHidden {
+		t.Fatalf("hiding my last seen still showed others': %+v", p)
+	}
+	if p := see(2, 1); p.LastSeen != 5 {
+		t.Fatalf("someone I show it to stays visible: %+v", p)
+	}
 	// Nobody may add the owner to a group: refused when adding, left out when creating.
 	res, _ := s.db.Exec(`INSERT INTO chats(type, title, owner_id, created_at) VALUES('group','G',2,0)`)
 	gid, _ := res.LastInsertId()

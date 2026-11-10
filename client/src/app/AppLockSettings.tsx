@@ -31,10 +31,7 @@ export function AppLockSettings() {
           <span className="item-icon" style={{ background: "#5e5ce6" }}>
             <Icon name="lock" size={17} />
           </span>
-          <div className="grow">
-            {t("applock.title")}
-            <div className="muted">{t("applock.explain")}</div>
-          </div>
+          <div className="grow">{t("applock.title")}</div>
           <Toggle
             checked={!!config}
             onChange={(v) => (v ? setSetting(true) : disableLock())}

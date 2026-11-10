@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { ChatToolRows, ContactCard } from "./ChatTools23";
+import { RoomCallButton } from "./RoomCallButton";
 import { del, get, patch, post, upload } from "../api";
 import { useCall } from "../call";
 import { Icon } from "../components/Icon";
@@ -16,6 +18,7 @@ import { MemberPicker } from "./NewRoomModal";
 import { ProfileHero, ProfileMedia } from "./ProfileView";
 import { WallpaperSheet } from "./Wallpaper";
 import { ReportSheet } from "./Security";
+import { PhotoViewer } from "./PhotoViewer";
 import { startSecret } from "../secret";
 import {
   CommunityModal,
@@ -36,6 +39,8 @@ export function InfoPanel({ chat }: { chat: Chat }) {
   const [wallpaper, setWallpaper] = useState(false);
   const [viewer, setViewer] = useState<Message | null>(null);
   const [reporting, setReporting] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const heroPhoto = chat.saved ? "" : (chat.peer?.avatar ?? chat.avatar);
   const [tool, setTool] = useState<
     "" | "settings" | "links" | "log" | "stats" | "rules" | "community"
   >("");
@@ -170,13 +175,20 @@ export function InfoPanel({ chat }: { chat: Chat }) {
             )}
           </div>
           <div className="info-hero">
-            <Avatar
-              id={chat.saved ? -1 : (chat.peer?.id ?? chat.id)}
-              name={title}
-              media={chat.saved ? undefined : (chat.peer?.avatar ?? chat.avatar)}
-              size={104}
-              icon={chat.saved ? "bookmark" : undefined}
-            />
+            <button
+              className="hero-photo"
+              disabled={!heroPhoto}
+              onClick={() => setPhotoOpen(true)}
+              aria-label={t("profile.photo")}
+            >
+              <Avatar
+                id={chat.saved ? -1 : (chat.peer?.id ?? chat.id)}
+                name={title}
+                media={heroPhoto || undefined}
+                size={148}
+                icon={chat.saved ? "bookmark" : undefined}
+              />
+            </button>
             <h3>{title}</h3>
             <div className="s">
               {chat.type === "direct"
@@ -203,6 +215,7 @@ export function InfoPanel({ chat }: { chat: Chat }) {
                 )}
               </>
             )}
+            {isRoom && <RoomCallButton chat={chat} admin={!!admin} />}
             <button onClick={() => useApp.getState().setPrefs(chat.id, { muted: !chat.muted })}>
               <Icon name={chat.muted ? "bell" : "bell-off"} size={20} />
               {chat.muted ? t("list.unmute") : t("list.mute")}
@@ -217,16 +230,17 @@ export function InfoPanel({ chat }: { chat: Chat }) {
         </>
       )}
       <div className="info-body">
+        {chat.type === "direct" && !chat.saved && chat.peer && !chat.peer.isBot && (
+          <ContactCard user={chat.peer} />
+        )}
+        {!chat.saved && <ChatToolRows chat={chat} />}
         {!chat.saved && (chat.type === "direct" || chat.role !== "member") && (
           <div className="card-group">
             <div className="item">
               <span className="item-icon" style={{ background: "#5e5ce6" }}>
                 <Icon name="clock" size={17} />
               </span>
-              <div className="grow">
-                {t("ttl.title")}
-                <div className="muted">{t("ttl.explain")}</div>
-              </div>
+              <div className="grow">{t("ttl.title")}</div>
               <select
                 className="select"
                 value={chat.ttl || 0}
@@ -255,18 +269,16 @@ export function InfoPanel({ chat }: { chat: Chat }) {
               <span className="item-icon" style={{ background: "#ff3b30" }}>
                 <Icon name="shield" size={17} />
               </span>
-              <div className="grow">
-                {t("sec.protect")}
-                <div className="muted">{t("sec.protectHint")}</div>
-              </div>
+              <div className="grow">{t("sec.protect")}</div>
               <Toggle
                 checked={!!chat.protected}
                 label={t("sec.protect")}
                 onChange={(on) =>
                   act(() =>
-                    patch(`/api/chats/${chat.id}/protect`, { on }).then(() =>
-                      useApp.getState().upsertChat({ ...chat, protected: on }),
-                    ),
+                    patch(`/api/chats/${chat.id}/protect`, { on }).then(() => {
+                      useApp.getState().upsertChat({ ...chat, protected: on });
+                      if (on) useApp.getState().toast(t("sec.protectHint"));
+                    }),
                   )
                 }
               />
@@ -276,10 +288,7 @@ export function InfoPanel({ chat }: { chat: Chat }) {
                 <span className="item-icon" style={{ background: "#34c759" }}>
                   <Icon name="lock" size={17} />
                 </span>
-                <div className="grow">
-                  {t("sc.start")}
-                  <div className="muted">{t("sc.startHint")}</div>
-                </div>
+                <div className="grow">{t("sc.start")}</div>
               </button>
             )}
           </div>
@@ -471,6 +480,9 @@ export function InfoPanel({ chat }: { chat: Chat }) {
 
       {editing && <EditRoomModal chat={chat} onClose={() => setEditing(false)} />}
       {wallpaper && <WallpaperSheet chat={chat} onClose={() => setWallpaper(false)} />}
+      {photoOpen && heroPhoto && (
+        <PhotoViewer media={heroPhoto} title={title} onClose={() => setPhotoOpen(false)} />
+      )}
       {reporting && (
         <ReportSheet
           type={peer ? "user" : "chat"}

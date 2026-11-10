@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useOrg } from "../org";
 import { Icon } from "../components/Icon";
 import { Avatar, Menu } from "../components/ui";
 import { duration, preview } from "../format";
@@ -593,6 +594,39 @@ export function Composer({
     });
   };
 
+  // ---- "/" : my quick replies, and a bot's commands in a chat with it ------------------------
+  const quick = useOrg((s) => s.quick);
+  const [botCmds, setBotCmds] = useState<{ command: string; description: string }[]>([]);
+  const botId = chat.type === "direct" && chat.peer?.isBot ? chat.peer.id : 0;
+  useEffect(() => {
+    if (!botId) return setBotCmds([]);
+    get<{ command: string; description: string }[]>(`/api/bots/${botId}/commands`)
+      .then((c) => setBotCmds(Array.isArray(c) ? c : []))
+      .catch(() => setBotCmds([]));
+  }, [botId]);
+  const slashQ = !editing ? /^\/([\p{L}\p{N}_]*)$/u.exec(text)?.[1]?.toLowerCase() : undefined;
+  const slashItems =
+    slashQ === undefined
+      ? []
+      : [
+          ...botCmds
+            .filter((c) => c.command.startsWith(slashQ))
+            .map((c) => ({
+              key: "c" + c.command,
+              title: "/" + c.command,
+              sub: c.description,
+              value: "/" + c.command,
+            })),
+          ...quick
+            .filter((q) => q.shortcut.startsWith(slashQ))
+            .map((q) => ({
+              key: "q" + q.shortcut,
+              title: "/" + q.shortcut,
+              sub: q.text,
+              value: q.text,
+            })),
+        ].slice(0, 8);
+
   // ---- @mentions in groups -----------------------------------------------------------------
   const findMention = (value: string, caret: number) => {
     if (chat.type !== "group") return setMention(null);
@@ -880,6 +914,7 @@ export function Composer({
             <div className="tools">
               <button
                 className={`icon-btn${emoji ? " on" : ""}`}
+                data-expr-toggle
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   if (!emoji && coarse) ta.current?.blur();
@@ -1020,6 +1055,27 @@ export function Composer({
               title={t(w.label as "fmt.bold")}
             >
               {w.icon}
+            </button>
+          ))}
+        </div>
+      )}
+      {slashItems.length > 0 && !mention && (
+        <div className="mention-pop slash-pop glass-float" role="listbox">
+          {slashItems.map((x) => (
+            <button
+              key={x.key}
+              role="option"
+              aria-selected={false}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setText(x.value);
+                requestAnimationFrame(() => ta.current?.focus());
+              }}
+            >
+              <span className="grow">
+                <b className="ltr">{x.title}</b>
+                <span>{x.sub}</span>
+              </span>
             </button>
           ))}
         </div>

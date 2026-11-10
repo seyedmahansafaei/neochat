@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ToolsSettings } from "./Tools";
 import { del, get, patch, post, upload } from "../api";
 import { clearAllCaches } from "../cache";
 import { Icon } from "../components/Icon";
@@ -22,6 +23,7 @@ import type { User } from "../types";
 import { LargeTitleScreen } from "./Panes";
 import { ArchiveModal, CloseFriendsModal } from "./StoryExtras";
 import { PackEditor } from "./Expression";
+import { PhotoViewer } from "./PhotoViewer";
 import { PrivacySettings, SecuritySettings } from "./Security";
 
 interface Session {
@@ -74,6 +76,7 @@ export function SettingsPane() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [pwOpen, setPwOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
+  const [myPhoto, setMyPhoto] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
   const isMobile = useMobile();
@@ -131,7 +134,7 @@ export function SettingsPane() {
     profile.username !== me.username ||
     profile.bio !== me.bio;
 
-  type Sub = "privacy" | "devices" | "notify" | "look" | "data";
+  type Sub = "privacy" | "devices" | "notify" | "look" | "data" | "tools";
   const [sub, setSub] = useState<Sub | null>(null);
   // A settings page is one layer: back (button, swipe, Android key) returns to the list.
   useLayer(isMobile && !!sub, () => setSub(null));
@@ -300,6 +303,8 @@ export function SettingsPane() {
           />
         </div>
       </div>
+      {label && <div className="section-label">{t("settings.callAudio")}</div>}
+      <CallAudio />
     </>
   );
 
@@ -352,7 +357,6 @@ export function SettingsPane() {
       </span>
       <div className="grow">
         <div>{t("settings.install")}</div>
-        <div className="muted">{t("settings.installHint")}</div>
       </div>
     </button>
   );
@@ -446,6 +450,7 @@ export function SettingsPane() {
     notify: { title: t("settings.notifySounds"), body: notifications(false) },
     look: { title: t("settings.appearance"), body: look(false) },
     data: { title: t("settings.storage"), body: data(false) },
+    tools: { title: t("tools.title"), body: <ToolsSettings label={false} /> },
   };
 
   return (
@@ -464,7 +469,14 @@ export function SettingsPane() {
                 </button>
               </div>
               <div className="avatar-edit">
-                <Avatar id={me.id} name={me.displayName} media={me.avatar} size={112} />
+                <button
+                  className="hero-photo"
+                  disabled={!me.avatar}
+                  onClick={() => setMyPhoto(true)}
+                  aria-label={t("profile.photo")}
+                >
+                  <Avatar id={me.id} name={me.displayName} media={me.avatar} size={140} />
+                </button>
                 <button
                   className="icon-btn accent"
                   onClick={changePhoto}
@@ -482,7 +494,14 @@ export function SettingsPane() {
           ) : (
             <div className="me-card">
               <div className="avatar-edit">
-                <Avatar id={me.id} name={me.displayName} media={me.avatar} size={96} />
+                <button
+                  className="hero-photo"
+                  disabled={!me.avatar}
+                  onClick={() => setMyPhoto(true)}
+                  aria-label={t("profile.photo")}
+                >
+                  <Avatar id={me.id} name={me.displayName} media={me.avatar} size={120} />
+                </button>
                 <button
                   className="icon-btn accent"
                   onClick={changePhoto}
@@ -500,6 +519,13 @@ export function SettingsPane() {
             </div>
           )}
           {qrOpen && <QrModal onClose={() => setQrOpen(false)} />}
+          {myPhoto && me.avatar && (
+            <PhotoViewer
+              media={me.avatar}
+              title={me.displayName}
+              onClose={() => setMyPhoto(false)}
+            />
+          )}
 
           {error && <div className="form-error">{error}</div>}
           {(!isMobile || editingProfile) && profileForm}
@@ -548,6 +574,7 @@ export function SettingsPane() {
                   themeName,
                 )}
                 {navRow("database", "#9b6bf2", t("settings.storage"), () => setSub("data"))}
+                {navRow("folder", "#0a84ff", t("tools.title"), () => setSub("tools"))}
               </div>
               {(installRow || adminRow) && (
                 <div className="card-group pf-links">
@@ -564,6 +591,7 @@ export function SettingsPane() {
               {notifications(true)}
               {devices(true)}
               {data(true)}
+              <ToolsSettings label />
               <div className="card-group">
                 {adminRow}
                 {logoutRow}
@@ -745,5 +773,56 @@ function BlockedUsers() {
         ))}
       </div>
     </>
+  );
+}
+
+/** Noise suppression and automatic volume for calls (used from the next call on). */
+function CallAudio() {
+  const t = useT();
+  const read = (k: string) => {
+    try {
+      return localStorage.getItem(k) !== "0";
+    } catch {
+      return true;
+    }
+  };
+  const [ns, setNs] = useState(() => read("call.ns"));
+  const [agc, setAgc] = useState(() => read("call.agc"));
+  const write = (k: string, v: boolean) => {
+    try {
+      localStorage.setItem(k, v ? "1" : "0");
+    } catch {
+      /* this device only */
+    }
+  };
+  return (
+    <div className="card-group">
+      <div className="item">
+        <span className="item-icon" style={{ background: "#0a84ff" }}>
+          <Icon name="mic" size={18} />
+        </span>
+        <div className="grow">{t("settings.noiseSuppression")}</div>
+        <Toggle
+          checked={ns}
+          onChange={(v) => {
+            write("call.ns", v);
+            setNs(v);
+          }}
+        />
+      </div>
+      <div className="item">
+        <span className="item-icon" style={{ background: "#ff9f0a" }}>
+          <Icon name="speaker" size={18} />
+        </span>
+        <div className="grow">{t("settings.autoGain")}</div>
+        <Toggle
+          checked={agc}
+          onChange={(v) => {
+            write("call.agc", v);
+            setAgc(v);
+          }}
+        />
+      </div>
+    </div>
   );
 }

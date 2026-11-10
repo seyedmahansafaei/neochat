@@ -10,6 +10,12 @@ import (
 func (s *Server) runJobs() {
 	time.Sleep(30 * time.Second)
 	s.repairSidewaysThumbs()
+	go func() {
+		for {
+			s.retryWebhooks()
+			time.Sleep(time.Minute)
+		}
+	}()
 	for {
 		s.housekeeping()
 		time.Sleep(time.Hour)

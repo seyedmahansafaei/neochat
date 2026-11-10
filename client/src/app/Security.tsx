@@ -19,7 +19,7 @@ const fail = (e: unknown) => {
 };
 
 type Rule = "everyone" | "contacts" | "nobody";
-const KEYS = ["lastSeen", "photo", "calls", "groups", "forwards"] as const;
+const KEYS = ["lastSeen", "photo", "calls", "groups", "forwards", "birthday"] as const;
 type Key = (typeof KEYS)[number];
 interface PrivacyData {
   rules: Record<Key, Rule>;
@@ -32,6 +32,7 @@ const ICONS: Record<Key, [string, string]> = {
   calls: ["phone", "#34c759"],
   groups: ["group", "#0a84ff"],
   forwards: ["share", "#bf5af2"],
+  birthday: ["gift", "#ff375f"],
 };
 
 export function PrivacySettings() {
@@ -230,11 +231,9 @@ export function SecuritySettings() {
           </span>
           <div className="grow">
             {t("sec.twoFactor")}
-            <div className="muted">
-              {info?.twoFactor
-                ? t("sec.twoFactorOn", { n: info.recoveryLeft })
-                : t("sec.twoFactorHint")}
-            </div>
+            {info?.twoFactor && (
+              <div className="muted">{t("sec.twoFactorOn", { n: info.recoveryLeft })}</div>
+            )}
           </div>
           <span className="item-value">{info?.twoFactor ? t("common.on") : t("common.off")}</span>
         </button>
@@ -253,10 +252,7 @@ export function SecuritySettings() {
             <span className="item-icon" style={{ background: "#0a84ff" }}>
               <Icon name="lock" size={17} />
             </span>
-            <div className="grow">
-              {t("sec.addPasskey")}
-              <div className="muted">{t("sec.passkeyHint")}</div>
-            </div>
+            <div className="grow">{t("sec.addPasskey")}</div>
             <Icon name="plus" size={17} />
           </button>
         )}
@@ -286,10 +282,7 @@ export function SecuritySettings() {
           <span className="item-icon" style={{ background: "#8e8e93" }}>
             <Icon name="clock" size={17} />
           </span>
-          <div className="grow">
-            {t("sec.sessionDays")}
-            <div className="muted">{t("sec.sessionHint")}</div>
-          </div>
+          <div className="grow">{t("sec.sessionDays")}</div>
           <select
             className="select"
             value={info?.sessionDays || 0}
@@ -308,10 +301,7 @@ export function SecuritySettings() {
       <div className="section-label">{t("sec.account")}</div>
       <div className="card-group">
         <div className="item">
-          <div className="grow">
-            {t("sec.autoDelete")}
-            <div className="muted">{t("sec.autoDeleteHint")}</div>
-          </div>
+          <div className="grow">{t("sec.autoDelete")}</div>
           <select
             className="select"
             value={info?.autoDeleteMonths || 0}
@@ -649,10 +639,7 @@ export function AntiSpamFields({
           />
         </div>
         <div className="item">
-          <div className="grow">
-            {t("as.newbie")}
-            <div className="muted">{t("as.newbieHint")}</div>
-          </div>
+          <div className="grow">{t("as.newbie")}</div>
           <select
             className="select"
             value={value.newbieHours || 0}

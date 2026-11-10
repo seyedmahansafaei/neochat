@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { type ApiError, del, get, patch, post, put, setToken, upload } from "./api";
 import { cacheGet, cacheSetLater } from "./cache";
 import { errorText } from "./i18n";
+import { themeReveal } from "./motion";
 import { compressImage } from "./imagecompress";
 import {
   deleteMessages,
@@ -15,7 +16,7 @@ import {
 import type { Ad, Chat, Entity, Message, PublicConfig, Reaction, User } from "./types";
 
 export type Section = "chats" | "calls" | "explore" | "settings";
-export type Filter = "all" | "direct" | "groups" | "channels" | "unread" | "archive";
+export type Filter = "all" | "direct" | "groups" | "channels" | "unread" | "archive" | `f${number}`;
 type Typing = Record<number, Record<number, { action: string; until: number }>>;
 
 interface Toast {
@@ -439,7 +440,8 @@ export const useApp = create<AppState>((set, getState) => {
     },
     setTheme(t) {
       writePref("neochat.theme", t);
-      set({ theme: t });
+      if (getState().theme === t) return;
+      themeReveal(() => set({ theme: t }));
     },
     toast(text, kind = "info") {
       const id = Date.now() + Math.random();

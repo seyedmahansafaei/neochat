@@ -2046,7 +2046,7 @@ html:has(.phone) body {
    iPhone). Phones without a home bar keep a 10px margin. The list's last row and the fade behind
    the bar follow it down. */
 .phone {
-  --tabbar-bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 12px));
+  --tabbar-bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 22px));
 }
 .phone .capsule {
   bottom: var(--tabbar-bottom);
@@ -2389,4 +2389,25 @@ html.kb-open .phone .composer-wrap {
 .bubble a.link-card,
 .bubble a.link-card * {
   text-decoration: none;
+}
+
+/* The page behind the installed app has the app's own color, so no strip of another color shows
+   under the tab bar when iOS leaves room at the bottom edge. */
+html:has(.phone),
+html:has(.phone) body {
+  background: var(--m-bg, var(--surface));
+}
+
+/* Settings: the buttons at the top sit where the other tabs put theirs (same corner, same
+   height, round like them): Edit as the solid one at the edge, the QR code next to it. */
+.pf-me-top {
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+}
+.pf-me-top .pf-edit {
+  height: 50px;
+  min-width: 50px;
+  padding: 0 18px;
+  border-radius: 25px;
 }

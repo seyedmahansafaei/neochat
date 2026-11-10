@@ -1,0 +1,199 @@
+package main
+
+import (
+	"encoding/json"
+	"testing"
+	"time"
+
+	"github.com/pion/webrtc/v4"
+	"github.com/pion/webrtc/v4/pkg/media"
+)
+
+// testPeer plays a browser in a group call: a pion PeerConnection driven by the server's events.
+type testPeer struct {
+	t      *testing.T
+	s      *Server
+	c      *Client
+	pc     *webrtc.PeerConnection
+	callID string
+	tracks chan string
+	events chan map[string]any
+}
+
+func newTestPeer(t *testing.T, s *Server, uid int64, publish bool) *testPeer {
+	c := &Client{hub: s.hub, userID: uid, session: uid, send: make(chan []byte, 512)}
+	s.hub.add(c)
+	pc, err := webrtc.NewPeerConnection(webrtc.Configuration{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tp := &testPeer{t: t, s: s, c: c, pc: pc, tracks: make(chan string, 8), events: make(chan map[string]any, 64)}
+	pc.OnTrack(func(tr *webrtc.TrackRemote, _ *webrtc.RTPReceiver) {
+		tp.tracks <- tr.StreamID()
+		buf := make([]byte, 1500)
+		for {
+			if _, _, err := tr.Read(buf); err != nil {
+				return
+			}
+		}
+	})
+	pc.OnICECandidate(func(cand *webrtc.ICECandidate) {
+		if cand != nil && tp.callID != "" {
+			tp.send("gc_signal", map[string]any{"id": tp.callID, "candidate": cand.ToJSON()})
+		}
+	})
+	var mic *webrtc.TrackLocalStaticSample
+	if publish {
+		mic, _ = webrtc.NewTrackLocalStaticSample(webrtc.RTPCodecCapability{MimeType: webrtc.MimeTypeOpus}, "mic", "me")
+		go func() {
+			for i := 0; i < 1500; i++ {
+				mic.WriteSample(media.Sample{Data: []byte{0xf8, 0xff, 0xfe}, Duration: 20 * time.Millisecond})
+				time.Sleep(20 * time.Millisecond)
+			}
+		}()
+	}
+	go func() {
+		first := true
+		for raw := range c.send {
+			var env struct {
+				T string          `json:"t"`
+				D json.RawMessage `json:"d"`
+			}
+			json.Unmarshal(raw, &env)
+			switch env.T {
+			case "gc_signal":
+				var d struct {
+					ID        string                     `json:"id"`
+					SDP       *webrtc.SessionDescription `json:"sdp"`
+					Candidate *webrtc.ICECandidateInit   `json:"candidate"`
+				}
+				json.Unmarshal(env.D, &d)
+				tp.callID = d.ID
+				if d.Candidate != nil {
+					pc.AddICECandidate(*d.Candidate)
+					continue
+				}
+				if d.SDP == nil {
+					continue
+				}
+				if err := pc.SetRemoteDescription(*d.SDP); err != nil {
+					t.Logf("offer: %v", err)
+					continue
+				}
+				if first && mic != nil {
+					pc.AddTrack(mic)
+				}
+				first = false
+				ans, err := pc.CreateAnswer(nil)
+				if err != nil {
+					t.Logf("answer: %v", err)
+					continue
+				}
+				pc.SetLocalDescription(ans)
+				tp.send("gc_signal", map[string]any{"id": d.ID, "sdp": pc.LocalDescription()})
+			default:
+				var d map[string]any
+				json.Unmarshal(env.D, &d)
+				d["_t"] = env.T
+				select {
+				case tp.events <- d:
+				default:
+				}
+			}
+		}
+	}()
+	return tp
+}
+
+func (tp *testPeer) send(t string, d any) {
+	b, _ := json.Marshal(d)
+	tp.s.gcalls.handle(tp.c, wsEnvelope{T: t, D: b})
+}
+
+func (tp *testPeer) waitEvent(name string) map[string]any {
+	tp.t.Helper()
+	deadline := time.After(10 * time.Second)
+	for {
+		select {
+		case e := <-tp.events:
+			if e["_t"] == name {
+				return e
+			}
+		case <-deadline:
+			tp.t.Fatalf("no %s", name)
+		}
+	}
+}
+
+func TestGroupCallForwardsMediaAndRules(t *testing.T) {
+	s, gid := newGroupServer(t)
+	s.opts.RelayPorts = "52100-52110"
+
+	// A member cannot start a room; the owner can.
+	m := newTestPeer(t, s, 3, false)
+	m.send("gc_join", map[string]any{"chatId": gid, "mode": "voice"})
+	if e := m.waitEvent("gc_failed"); e["reason"] != "not_started" {
+		t.Fatalf("member started a call: %v", e)
+	}
+
+	a := newTestPeer(t, s, 1, true)
+	a.send("gc_join", map[string]any{"chatId": gid, "mode": "call"})
+	j := a.waitEvent("gc_joined")
+	if j["mode"] != "call" || j["admin"] != true {
+		t.Fatalf("joined: %v", j)
+	}
+	a.send("gc_state", map[string]any{"id": j["id"], "muted": false})
+
+	b := newTestPeer(t, s, 2, false)
+	b.send("gc_join", map[string]any{"chatId": gid})
+	b.waitEvent("gc_joined")
+	select {
+	case id := <-b.tracks:
+		if id != "u1-mic" {
+			t.Fatalf("stream %s", id)
+		}
+	case <-time.After(12 * time.Second):
+		t.Fatal("the owner's microphone never reached the member")
+	}
+
+	// The chat says the call started; the list of rooms shows it.
+	var started int
+	s.db.QueryRow(`SELECT COUNT(*) FROM messages WHERE chat_id=? AND text='gcall_start:call'`, gid).Scan(&started)
+	if started != 1 {
+		t.Fatal("no start notice")
+	}
+	_, list := callList(t, s, s.handleGroupCalls, 2, nil)
+	if len(list) != 1 || list[0]["count"].(float64) != 2 {
+		t.Fatalf("active: %v", list)
+	}
+
+	// A call link: an outsider knocks, the admin lets them in.
+	a.send("gc_admin", map[string]any{"id": j["id"], "action": "link"})
+	u := a.waitEvent("gc_update")
+	for u["link"] == nil || u["link"] == "" {
+		u = a.waitEvent("gc_update")
+	}
+	s.db.Exec(`INSERT INTO users(username, display_name, password_hash, created_at) VALUES('guest','Guest','x',0)`)
+	var guestID int64
+	s.db.QueryRow(`SELECT id FROM users WHERE username='guest'`).Scan(&guestID)
+	g := newTestPeer(t, s, guestID, false)
+	g.send("gc_join", map[string]any{"link": u["link"]})
+	g.send("gc_knock", map[string]any{"link": u["link"]})
+	g.waitEvent("gc_waiting")
+	a.send("gc_admin", map[string]any{"id": j["id"], "action": "admit", "user": guestID})
+	g.waitEvent("gc_admitted")
+	g.send("gc_join", map[string]any{"link": u["link"]})
+	g.waitEvent("gc_joined")
+
+	// Ending it closes it for everyone and writes how long it lasted.
+	a.send("gc_admin", map[string]any{"id": j["id"], "action": "end"})
+	b.waitEvent("gc_ended")
+	var ended int
+	s.db.QueryRow(`SELECT COUNT(*) FROM messages WHERE chat_id=? AND text LIKE 'gcall_end:call:%'`, gid).Scan(&ended)
+	if ended != 1 || s.gcalls.activeCount() != 0 {
+		t.Fatal("call not ended")
+	}
+	a.pc.Close()
+	b.pc.Close()
+	g.pc.Close()
+}

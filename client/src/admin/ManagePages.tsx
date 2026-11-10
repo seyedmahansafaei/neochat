@@ -6,6 +6,7 @@ import { fileSize, listStamp, num, presenceText } from "../format";
 import { errorText } from "../i18n";
 import { useApp } from "../store";
 import type { User } from "../types";
+import { RoomDetail, UserDetail } from "./Details";
 import { useL } from "./l10n";
 
 /** quotaMB: -1 = the server default, 0 = no limit. */
@@ -22,6 +23,7 @@ export function UsersPage() {
     null,
   );
   const [pwUser, setPwUser] = useState<AdminUser | null>(null);
+  const [open, setOpen] = useState(0);
   const debounced = useDebounced(q, 250);
 
   const load = useCallback(() => {
@@ -88,7 +90,7 @@ export function UsersPage() {
             {data?.users.map((u) => (
               <tr key={u.id}>
                 <td>
-                  <div className="user">
+                  <button className="user open" onClick={() => setOpen(u.id)}>
                     <Avatar
                       id={u.id}
                       name={u.displayName}
@@ -109,7 +111,7 @@ export function UsersPage() {
                         @{u.username}
                       </div>
                     </div>
-                  </div>
+                  </button>
                 </td>
                 <td style={{ fontSize: 13, color: "var(--text-2)", whiteSpace: "nowrap" }}>
                   {presenceText({ ...u, lastSeenHidden: false }, lang)}
@@ -207,6 +209,7 @@ export function UsersPage() {
         </div>
       )}
       {pwUser && <ResetPasswordModal user={pwUser} onClose={() => setPwUser(null)} />}
+      {open > 0 && <UserDetail id={open} onClose={() => setOpen(0)} onChanged={load} />}
     </>
   );
 }
@@ -276,6 +279,7 @@ export function RoomsPage() {
   const [q, setQ] = useState("");
   const debounced = useDebounced(q, 250);
   const [rooms, setRooms] = useState<AdminRoom[] | null>(null);
+  const [open, setOpen] = useState(0);
   const load = useCallback(() => {
     get<AdminRoom[]>(`/api/admin/rooms?q=${encodeURIComponent(debounced)}`)
       .then(setRooms)
@@ -315,7 +319,7 @@ export function RoomsPage() {
             {rooms?.map((r) => (
               <tr key={r.id}>
                 <td>
-                  <div className="user">
+                  <button className="user open" onClick={() => setOpen(r.id)}>
                     <Avatar id={r.id} name={r.title} media={r.avatar} size={36} squircle />
                     <div>
                       <div style={{ fontWeight: 600 }}>{r.title}</div>
@@ -326,7 +330,7 @@ export function RoomsPage() {
                         {r.handle ? "@" + r.handle : L("خصوصی", "private")}
                       </div>
                     </div>
-                  </div>
+                  </button>
                 </td>
                 <td>
                   <span className="chip">
@@ -365,6 +369,7 @@ export function RoomsPage() {
         </table>
         {rooms?.length === 0 && <div className="empty">{L("رومی وجود ندارد", "No rooms yet")}</div>}
       </div>
+      {open > 0 && <RoomDetail id={open} onClose={() => setOpen(0)} onChanged={load} />}
     </>
   );
 }

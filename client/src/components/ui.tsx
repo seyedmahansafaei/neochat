@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { mediaUrl } from "../api";
 import { useLayer } from "../app/nav";
 import { initials } from "../format";
+import { useExitGhost } from "../motion";
 import { useApp } from "../store";
 import { Icon } from "./Icon";
 
@@ -74,6 +75,7 @@ export function Modal({
   const t = useApp((s) => s.lang);
   const sheetRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; t: number } | null>(null);
+  const exit = useExitGhost({ ms: 280 });
   useLayer(true, onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -111,6 +113,7 @@ export function Modal({
 
   return createPortal(
     <div
+      ref={exit}
       className={`overlay${sheet ? " sheet-overlay" : ""}`}
       onPointerDown={(e) => e.target === e.currentTarget && onClose()}
     >
@@ -186,6 +189,7 @@ export function Menu({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: x, top: y, origin: "top left" });
+  const exit = useExitGhost({ ms: 160 });
   useLayer(true, onClose);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -208,6 +212,7 @@ export function Menu({
   }, [onClose]);
   return createPortal(
     <div
+      ref={exit}
       className="overlay menu-overlay"
       onPointerDown={(e) => e.target === e.currentTarget && onClose()}
       onContextMenu={(e) => e.preventDefault()}
@@ -272,10 +277,19 @@ export function Toasts() {
   return (
     <div className="toasts" aria-live="polite">
       {toasts.map((t) => (
-        <div key={t.id} className={`toast ${t.kind || ""}`}>
+        <Toast key={t.id} kind={t.kind}>
           {t.text}
-        </div>
+        </Toast>
       ))}
+    </div>
+  );
+}
+
+function Toast({ kind, children }: { kind?: string; children: ReactNode }) {
+  const exit = useExitGhost({ ms: 200 });
+  return (
+    <div ref={exit} className={`toast ${kind || ""}`}>
+      {children}
     </div>
   );
 }

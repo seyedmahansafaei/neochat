@@ -527,6 +527,118 @@ CREATE TABLE secret_messages (
 );
 CREATE INDEX idx_secret_inbox ON secret_messages(chat_id, to_session);
 `,
+	// 2.2: what server admins did (the admin panel's log).
+	`
+CREATE TABLE admin_audit (
+	id       INTEGER PRIMARY KEY AUTOINCREMENT,
+	actor_id INTEGER NOT NULL,
+	action   TEXT NOT NULL,
+	target   TEXT NOT NULL DEFAULT '',
+	detail   TEXT NOT NULL DEFAULT '',
+	at       INTEGER NOT NULL
+);
+CREATE INDEX idx_admin_audit_at ON admin_audit(at);
+ALTER TABLE users ADD COLUMN is_bot INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE group_calls (
+	id         INTEGER PRIMARY KEY AUTOINCREMENT,
+	chat_id    INTEGER NOT NULL DEFAULT 0,
+	owner_id   INTEGER NOT NULL DEFAULT 0,
+	mode       TEXT NOT NULL,
+	started_by INTEGER NOT NULL,
+	started_at INTEGER NOT NULL,
+	ended_at   INTEGER NOT NULL DEFAULT 0,
+	peak       INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_group_calls_started ON group_calls(started_at);
+`,
+	// 2.3: folders, notes about people, birthdays, support accounts, bots, channel webhooks,
+	// and sign-in with NeoChat for other systems (OpenID Connect).
+	`
+CREATE TABLE folders (
+	id      INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	title   TEXT NOT NULL,
+	icon    TEXT NOT NULL DEFAULT '',
+	pos     INTEGER NOT NULL DEFAULT 0,
+	rules   TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX idx_folders_user ON folders(user_id, pos);
+CREATE TABLE contact_notes (
+	owner_id INTEGER NOT NULL,
+	user_id  INTEGER NOT NULL,
+	name     TEXT NOT NULL DEFAULT '',
+	note     TEXT NOT NULL DEFAULT '',
+	birthday TEXT NOT NULL DEFAULT '',
+	PRIMARY KEY (owner_id, user_id)
+);
+ALTER TABLE users ADD COLUMN birthday TEXT NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN business TEXT NOT NULL DEFAULT '';
+CREATE TABLE quick_replies (
+	id       INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id  INTEGER NOT NULL,
+	shortcut TEXT NOT NULL,
+	text     TEXT NOT NULL,
+	UNIQUE (user_id, shortcut)
+);
+CREATE TABLE bots (
+	user_id        INTEGER PRIMARY KEY,
+	owner_id       INTEGER NOT NULL,
+	token_hash     TEXT NOT NULL UNIQUE,
+	webhook        TEXT NOT NULL DEFAULT '',
+	webhook_secret TEXT NOT NULL DEFAULT '',
+	commands       TEXT NOT NULL DEFAULT '[]',
+	created_at     INTEGER NOT NULL
+);
+CREATE INDEX idx_bots_owner ON bots(owner_id);
+CREATE TABLE bot_updates (
+	id         INTEGER PRIMARY KEY AUTOINCREMENT,
+	bot_id     INTEGER NOT NULL,
+	payload    TEXT NOT NULL,
+	created_at INTEGER NOT NULL
+);
+CREATE INDEX idx_bot_updates ON bot_updates(bot_id, id);
+ALTER TABLE messages ADD COLUMN markup TEXT NOT NULL DEFAULT '';
+CREATE TABLE chat_webhooks (
+	id         INTEGER PRIMARY KEY AUTOINCREMENT,
+	chat_id    INTEGER NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+	token      TEXT NOT NULL UNIQUE,
+	name       TEXT NOT NULL,
+	created_by INTEGER NOT NULL,
+	created_at INTEGER NOT NULL,
+	uses       INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE oauth_clients (
+	id            TEXT PRIMARY KEY,
+	name          TEXT NOT NULL,
+	secret_hash   TEXT NOT NULL,
+	redirect_uris TEXT NOT NULL,
+	created_at    INTEGER NOT NULL
+);
+CREATE TABLE oauth_codes (
+	code_hash    TEXT PRIMARY KEY,
+	client_id    TEXT NOT NULL,
+	user_id      INTEGER NOT NULL,
+	redirect_uri TEXT NOT NULL,
+	scope        TEXT NOT NULL,
+	nonce        TEXT NOT NULL DEFAULT '',
+	challenge    TEXT NOT NULL DEFAULT '',
+	expires_at   INTEGER NOT NULL
+);
+CREATE TABLE oauth_tokens (
+	token_hash TEXT PRIMARY KEY,
+	client_id  TEXT NOT NULL,
+	user_id    INTEGER NOT NULL,
+	scope      TEXT NOT NULL,
+	expires_at INTEGER NOT NULL
+);
+CREATE TABLE oauth_grants (
+	user_id   INTEGER NOT NULL,
+	client_id TEXT NOT NULL,
+	scope     TEXT NOT NULL,
+	at        INTEGER NOT NULL,
+	PRIMARY KEY (user_id, client_id)
+);
+`,
 }
 
 func openDB(dataDir string) (*sql.DB, error) {

@@ -1,4 +1,5 @@
 export interface User {
+  isBot?: boolean;
   id: number;
   username: string;
   displayName: string;
@@ -57,6 +58,8 @@ export interface Reaction {
 }
 
 export interface Message {
+  /** A bot's buttons under the message. */
+  markup?: unknown;
   id: number;
   chatId: number;
   senderId: number;
@@ -259,6 +262,7 @@ export interface PublicConfig {
   largeFileDays: number;
   mediaRetentionDays: number;
   callsEnabled: boolean;
+  groupCallsEnabled?: boolean;
   videoCallsEnabled: boolean;
   adsEnabled: boolean;
   adsChannelEvery: number;

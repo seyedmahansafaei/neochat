@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { OAuthConsent } from "./app/OAuthConsent";
 import { get, getToken, mediaUrl, setToken, setUnauthorizedHandler } from "./api";
 import { AppShell } from "./app/AppShell";
 import { isNightNow, useAppearance } from "./appearance";
@@ -139,6 +140,8 @@ export default function App() {
     body = <SetupScreen />;
   } else if (!me) {
     body = <AuthScreen />;
+  } else if (location.pathname === "/oauth/authorize") {
+    body = <OAuthConsent />;
   } else if (isAdmin) {
     body = (
       <Suspense fallback={null}>

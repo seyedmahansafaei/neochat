@@ -82,8 +82,19 @@ export function ExpressionPanel({
   }, [tab]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    // A tap anywhere else closes the panel, like Telegram (its own button and the sheets it
+    // opens, such as the pack editor, do not count as outside).
+    const down = (e: PointerEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (!el || el.closest(".expr, [data-expr-toggle], .overlay, .em-tones-layer")) return;
+      onClose();
+    };
     window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
+    document.addEventListener("pointerdown", down, true);
+    return () => {
+      window.removeEventListener("keydown", key);
+      document.removeEventListener("pointerdown", down, true);
+    };
   }, [onClose]);
   return (
     <div className="expr" role="dialog" aria-label={t("expr.title")}>
@@ -117,6 +128,13 @@ function EmojiTab({ onPick }: { onPick: (e: string) => void }) {
       .catch(() => setRows([]));
   }, []);
   const found = useMemo(() => (rows && q.trim() ? searchEmoji(rows, q) : null), [rows, q]);
+  // The first categories draw at once, the rest a moment later: the panel opens without a pause.
+  const [shown, setShown] = useState(1);
+  useEffect(() => {
+    if (!rows || shown >= EMOJI_TABS.length) return;
+    const id = window.setTimeout(() => setShown((n) => n + 2), 30);
+    return () => window.clearTimeout(id);
+  }, [rows, shown]);
   const groups = useMemo(() => {
     const g: EmojiRow[][] = EMOJI_TABS.map(() => []);
     rows?.forEach((r) => g[r.g]?.push(r));
@@ -159,6 +177,14 @@ function EmojiTab({ onPick }: { onPick: (e: string) => void }) {
     </button>
   );
   const jump = (i: number) => {
+    const go = () => {
+      const el = scroller.current?.querySelector(`[data-g="${i}"]`) as HTMLElement | null;
+      if (el && scroller.current) scroller.current.scrollTop = el.offsetTop - 44;
+    };
+    if (i >= shown) {
+      setShown(EMOJI_TABS.length);
+      return void requestAnimationFrame(() => requestAnimationFrame(go));
+    }
     const el = scroller.current?.querySelector(`[data-g="${i}"]`) as HTMLElement | null;
     if (el && scroller.current) scroller.current.scrollTop = el.offsetTop - 44;
   };
@@ -200,7 +226,7 @@ function EmojiTab({ onPick }: { onPick: (e: string) => void }) {
               </>
             )}
             {groups.map((list, i) =>
-              list.length ? (
+              list.length && i < shown ? (
                 <div key={i} data-g={i}>
                   <div className="em-head">{t(`expr.g${i}` as "expr.g0")}</div>
                   <div className="em-grid">{list.map(cell)}</div>

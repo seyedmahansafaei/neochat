@@ -71,6 +71,8 @@ type Message struct {
 	Comments int `json:"comments,omitempty"`
 	// Extra: a poll or a checklist (public part).
 	Extra json.RawMessage `json:"extra,omitempty"`
+	// Markup: a bot's buttons under the message ({"inline_keyboard": [[...]]}).
+	Markup json.RawMessage `json:"markup,omitempty"`
 }
 
 // msgOpts are the optional parts of a new message.
@@ -91,12 +93,13 @@ type msgOpts struct {
 	extra    string // JSON of a poll or a checklist
 	// destroyAt: in groups and channels a self-destruct timer counts from sending.
 	destroyAt int64
+	markup    string
 }
 
 const messageSelect = `
 SELECT m.id, m.chat_id, m.sender_id, m.kind, m.text, m.media_id, m.reply_to, m.edited_at, m.created_at,
 	m.ttl, m.destroy_at, m.once, m.fwd_name, m.story, m.entities, m.preview, m.silent, m.album, m.quote,
-	m.topic_id, m.views, m.author, m.thread_of, m.extra, m.fwd_user,
+	m.topic_id, m.views, m.author, m.thread_of, m.extra, m.fwd_user, m.markup,
 	u.username, u.display_name, u.avatar,
 	COALESCE(md.kind,''), COALESCE(md.mime,''), COALESCE(md.name,''), COALESCE(md.size,0),
 	COALESCE(md.width,0), COALESCE(md.height,0), COALESCE(md.has_thumb,0), COALESCE(md.expires_at,0), COALESCE(md.removed,0),
@@ -114,12 +117,12 @@ func scanMessage(sc scanner) (*Message, error) {
 	var md Media
 	var hasThumb, removed int
 	var rp ReplyPreview
-	var story, entities, preview, extra string
+	var story, entities, preview, extra, markup string
 	var silent int
 	var replyChat int64
 	if err := sc.Scan(&m.ID, &m.ChatID, &m.SenderID, &m.Kind, &m.Text, &mediaID, &m.ReplyTo, &m.EditedAt, &m.CreatedAt,
 		&m.TTL, &m.DestroyAt, &m.Once, &m.FwdName, &story, &entities, &preview, &silent, &m.Album, &m.Quote,
-		&m.TopicID, &m.Views, &m.Author, &m.ThreadOf, &extra, &m.FwdUser,
+		&m.TopicID, &m.Views, &m.Author, &m.ThreadOf, &extra, &m.FwdUser, &markup,
 		&snd.Username, &snd.DisplayName, &snd.Avatar,
 		&md.Kind, &md.Mime, &md.Name, &md.Size, &md.Width, &md.Height, &hasThumb, &md.ExpiresAt, &removed,
 		&rp.ID, &rp.Kind, &rp.Text, &rp.SenderName, &replyChat); err != nil {
@@ -150,6 +153,9 @@ func scanMessage(sc scanner) (*Message, error) {
 	m.Silent = silent == 1
 	if extra != "" {
 		m.Extra = publicExtra(extra)
+	}
+	if markup != "" {
+		m.Markup = json.RawMessage(markup)
 	}
 	if story != "" {
 		var ref StoryRef
@@ -235,9 +241,9 @@ func (s *Server) insertMessageOpts(chatID, senderID int64, kind, text, mediaID s
 		return nil, err
 	}
 	defer tx.Rollback()
-	res, err := tx.Exec(`INSERT INTO messages(chat_id, sender_id, kind, text, media_id, reply_to, created_at, client_id, ttl, once, fwd_name, story, entities, silent, album, quote, topic_id, author, thread_of, extra, destroy_at, fwd_user) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+	res, err := tx.Exec(`INSERT INTO messages(chat_id, sender_id, kind, text, media_id, reply_to, created_at, client_id, ttl, once, fwd_name, story, entities, silent, album, quote, topic_id, author, thread_of, extra, destroy_at, fwd_user, markup) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		chatID, senderID, kind, text, mediaID, replyTo, ts, clientID, o.ttl, boolInt(o.once), o.fwdName, o.story, o.entities, boolInt(o.silent), o.album, o.quote,
-		o.topicID, o.author, o.threadOf, o.extra, o.destroyAt, o.fwdUser)
+		o.topicID, o.author, o.threadOf, o.extra, o.destroyAt, o.fwdUser, o.markup)
 	if err != nil {
 		return nil, err
 	}
@@ -269,6 +275,7 @@ func (s *Server) insertMessageOpts(chatID, senderID int64, kind, text, mediaID s
 	s.hub.sendToMany(ids, "message", m)
 	go s.pushMessage(m)
 	if kind != "system" {
+		go s.botFanout(m)
 		s.clearDraft(chatID, senderID)
 		if m.Text != "" && kind != "locked" {
 			go s.attachPreview(m)
@@ -456,6 +463,9 @@ func (s *Server) handleSendMessage(w http.ResponseWriter, r *http.Request, u *Us
 		return err
 	}
 	writeJSON(w, 201, m)
+	if typ == "direct" {
+		go s.businessReply(chatID, u.ID)
+	}
 	return nil
 }
 

@@ -87,9 +87,13 @@ export function compact(n: number, lang: Lang) {
   }).format(n);
 }
 
+/** Names I gave people (filled from my contact notes). */
+export const customNames = new Map<number, string>();
+
 export function chatTitle(c: Chat, lang: Lang) {
   if (c.saved) return translate(lang, "list.saved");
-  if (c.type === "direct") return c.peer?.displayName || c.peer?.username || "";
+  if (c.type === "direct")
+    return (c.peer && customNames.get(c.peer.id)) || c.peer?.displayName || c.peer?.username || "";
   return c.title;
 }
 
@@ -97,6 +101,16 @@ export function systemText(m: Message, lang: Lang, welcome?: string) {
   const name = m.sender?.displayName || "";
   const ev = m.text.split(":")[0];
   if (ev === "story_mention") return translate(lang, "sys.storyMention", { name });
+  if (ev === "gcall_start" || ev === "gcall_end") {
+    const [, mode, secs] = m.text.split(":");
+    const what = translate(
+      lang,
+      mode === "call" ? "gc.videoChat" : mode === "live" ? "gc.liveStream" : "gc.voiceChat",
+    );
+    return ev === "gcall_start"
+      ? translate(lang, "sys.gcStart", { name, what })
+      : translate(lang, "sys.gcEnd", { what, time: duration(Number(secs) || 0, lang) });
+  }
   if (ev === "protect_on" || ev === "protect_off")
     return translate(lang, ev === "protect_on" ? "sys.protectOn" : "sys.protectOff", { name });
   if (ev === "login_alert") {
@@ -130,6 +144,7 @@ export function systemText(m: Message, lang: Lang, welcome?: string) {
       left: "sys.left",
       added: "sys.added",
       removed: "sys.removed",
+      imported: "sys.imported",
     } as const
   )[ev as "created"];
   if (ev === "ttl") {

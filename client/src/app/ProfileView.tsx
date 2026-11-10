@@ -11,6 +11,7 @@ import { MediaViewer } from "./MediaViewer";
 import { Avatar } from "../components/ui";
 import { live as liveStories, openStories, useStories } from "../stories";
 import { HighlightsRow } from "./StoryExtras";
+import { PhotoViewer } from "./PhotoViewer";
 
 // Same hues as the avatar tiles, so a profile without a photo still feels like that person.
 const hues = [168, 232, 44, 186, 8, 268, 140, 206];
@@ -39,6 +40,7 @@ export function ProfileHero({
   const t = useT();
   const config = useApp((s) => s.config);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [viewing, setViewing] = useState(false);
   const photo = chat.saved ? "" : (chat.peer?.avatar ?? chat.avatar);
   const id = chat.saved ? -1 : (chat.peer?.id ?? chat.id);
   const hue = hues[Math.abs(id) % hues.length];
@@ -59,7 +61,7 @@ export function ProfileHero({
   return (
     <div className={`pf-hero${photo ? " has-photo" : ""}`} style={{ ["--pf-h" as string]: hue }}>
       {photo ? (
-        <img className="pf-photo" src={mediaUrl(photo)} alt="" />
+        <img className="pf-photo" src={mediaUrl(photo)} alt="" onClick={() => setViewing(true)} />
       ) : (
         <div className="pf-initials" aria-hidden="true">
           {chat.saved ? <Icon name="bookmark" size={72} stroke={1.4} /> : initials(title)}
@@ -102,6 +104,9 @@ export function ProfileHero({
         </div>
       </div>
       {menu && <Menu x={menu.x} y={menu.y} items={more} onClose={() => setMenu(null)} />}
+      {viewing && photo && (
+        <PhotoViewer media={photo} title={title} onClose={() => setViewing(false)} />
+      )}
     </div>
   );
 }

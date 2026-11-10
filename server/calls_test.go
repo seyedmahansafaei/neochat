@@ -23,6 +23,7 @@ func newCallTestServer(t *testing.T) *Server {
 	s := &Server{db: db, limiter: newLimiter()}
 	s.hub = newHub(s)
 	s.calls = newCallManager(s)
+	s.gcalls = newGroupCalls(s)
 	if err := s.loadSettings(); err != nil {
 		t.Fatal(err)
 	}

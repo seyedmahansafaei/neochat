@@ -319,7 +319,7 @@ export function CallView({ embedded }: { embedded?: boolean }) {
       {(st.video || localHasVideo) && (
         <video
           ref={mainVideo}
-          className="cp-remote"
+          className={`cp-remote${st.peerSharing && !st.swapped ? " contain" : ""}`}
           autoPlay
           playsInline
           muted
@@ -455,7 +455,16 @@ export function CallView({ embedded }: { embedded?: boolean }) {
             !localHasVideo,
           )}
           {ctl(st.muted ? "mic-off" : "mic", t("call.mute"), st.toggleMute, st.muted)}
-          {localHasVideo && ctl("flip", t("call.flip"), st.flip)}
+          {localHasVideo && !st.sharing && ctl("flip", t("call.flip"), st.flip)}
+          {st.phase === "active" &&
+            typeof navigator.mediaDevices?.getDisplayMedia === "function" &&
+            !matchMedia("(pointer: coarse)").matches &&
+            ctl(
+              "screen",
+              st.sharing ? t("call.stopShare") : t("call.share"),
+              st.toggleShare,
+              st.sharing,
+            )}
           {st.phase === "active" && (
             <button
               className={`cp-btn${st.chatOpen ? " on" : ""}`}

@@ -25,7 +25,7 @@ import (
 
 // ---------------------------------------------------------------------------- privacy
 
-var privacyKeys = []string{"lastSeen", "photo", "calls", "groups", "forwards"}
+var privacyKeys = []string{"lastSeen", "photo", "calls", "groups", "forwards", "birthday"}
 
 func validPrivacyKey(k string) bool {
 	for _, x := range privacyKeys {
@@ -155,7 +155,9 @@ func (s *Server) handlePrivacy(w http.ResponseWriter, r *http.Request, u *User) 
 	rules := map[string]string{}
 	for _, k := range privacyKeys {
 		rules[k] = p.rules[k]
-		if rules[k] == "" {
+		if rules[k] == "" && k == "birthday" {
+			rules[k] = "contacts" // a birthday is for the people one talks to, unless chosen otherwise
+		} else if rules[k] == "" {
 			rules[k] = "everyone"
 		}
 	}
@@ -715,6 +717,7 @@ func (s *Server) handleResolveReport(w http.ResponseWriter, r *http.Request, u *
 	default:
 		return errf(400, "bad_request", "unknown action")
 	}
+	s.audit(u.ID, "report_"+req.Action, typ+" #"+itoa(target), nil)
 	resp := trimLen(req.Response, 500)
 	// Every open report about the same thing is answered at once.
 	s.db.Exec(`UPDATE reports SET status='resolved', response=?, resolved_by=?, resolved_at=?, action=?

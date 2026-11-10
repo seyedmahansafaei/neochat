@@ -1,5 +1,6 @@
 /* =====================================================================
-   Motion — few, purposeful animations; everything else responds instantly.
+   Motion — purposeful animations: things arrive, answer the hand, and
+   leave the way they came. Everything honours reduced motion.
    ===================================================================== */
 
 /* a message you send or receive rises from the composer; history renders still */
@@ -33,6 +34,407 @@
 .story,
 .info-actions button {
   will-change: auto;
+}
+
+/* =====================================================================
+   Exits — a closed sheet, menu, toast or side panel leaves the way it came.
+   React removes them at once; motion.ts leaves a short-lived copy carrying
+   `.closing`, and these rules play its way out (faster than the way in).
+   ===================================================================== */
+.closing {
+  pointer-events: none !important;
+}
+.closing * {
+  animation: none !important;
+}
+.overlay.closing {
+  animation: fade-out 180ms ease-in forwards !important;
+}
+.overlay.closing .modal,
+.overlay.closing .action-sheet {
+  animation: pop-out 170ms ease-in forwards !important;
+}
+.menu-overlay.closing {
+  animation: none !important;
+}
+.menu-overlay.closing .menu {
+  animation: menu-out 130ms ease-in forwards !important;
+}
+.toast.closing {
+  animation: toast-out 180ms ease-in forwards !important;
+}
+.scroll-down.closing {
+  animation: pop-out 160ms ease-in forwards !important;
+}
+.side-scrim.closing {
+  animation: fade-out 240ms ease forwards !important;
+}
+.col-side.closing {
+  position: absolute;
+  z-index: 20;
+  top: 0;
+  bottom: 0;
+  inset-inline-end: 0;
+  width: var(--side-w);
+  animation: side-fade-out 200ms ease-in forwards !important;
+}
+[dir="rtl"] .col-side.closing {
+  animation-name: side-fade-out-rtl !important;
+}
+.dash-card.compact .col-side.closing {
+  animation: side-out 280ms var(--ease-drawer) forwards !important;
+}
+[dir="rtl"] .dash-card.compact .col-side.closing {
+  animation-name: side-out-rtl !important;
+}
+@media (max-width: 760px) {
+  .overlay.sheet-overlay.closing {
+    animation: fade-out 260ms ease forwards !important;
+  }
+  .overlay.sheet-overlay.closing .modal,
+  .overlay.action-overlay.closing .action-sheet {
+    animation: sheet-down 260ms cubic-bezier(0.4, 0, 0.9, 0.6) forwards !important;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes pop-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@keyframes menu-out {
+  to {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+}
+@keyframes sheet-down {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes side-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes side-out-rtl {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes side-fade-out {
+  to {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+@keyframes side-fade-out-rtl {
+  to {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+
+/* =====================================================================
+   Ripple — ink spreading from under the mouse (desktop; motion.ts).
+   ===================================================================== */
+:where(
+  .btn,
+  .menu button,
+  .as-group button,
+  .as-cancel,
+  .tile,
+  .ft-row,
+  .segmented button,
+  .conv-head .tabs button
+) {
+  position: relative;
+}
+.ripple-box {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  contain: strict;
+}
+.ripple-ink {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.08;
+  will-change: transform;
+}
+.btn-primary .ripple-ink {
+  opacity: 0.18;
+}
+
+/* =====================================================================
+   Theme change — the new theme opens as a circle from the click.
+   ===================================================================== */
+html.theme-reveal::view-transition-old(root),
+html.theme-reveal::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.theme-reveal::view-transition-old(root) {
+  z-index: 0;
+}
+html.theme-reveal::view-transition-new(root) {
+  z-index: 1;
+}
+
+/* =====================================================================
+   Small things everywhere
+   ===================================================================== */
+input,
+textarea {
+  caret-color: var(--accent);
+}
+
+/* a counter pops when it appears or changes */
+.badge:not(.mark) {
+  animation: badge-pop 340ms var(--spring) both;
+}
+@keyframes badge-pop {
+  from {
+    opacity: 0;
+    scale: 0.5;
+  }
+}
+
+/* dialogs settle into place instead of only scaling */
+.modal {
+  animation: modal-in 280ms var(--ease-out);
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.965);
+  }
+}
+
+/* the mic turning into "send" (and back) */
+.field-pill .send > svg {
+  animation: send-swap 220ms var(--spring);
+}
+
+/* fields answer focus softly */
+.field-pill {
+  transition: box-shadow 220ms ease;
+}
+.field-pill:focus-within {
+  box-shadow:
+    var(--shadow-bubble),
+    0 0 0 1.5px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+.search input {
+  transition:
+    box-shadow 200ms ease,
+    background-color 200ms ease;
+}
+.search input:focus {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+.search svg {
+  transition: color 200ms ease;
+}
+.search:focus-within > svg {
+  color: var(--accent);
+}
+
+.chat-cell .avatar,
+.story .avatar,
+.me-photo .avatar {
+  transition: scale 260ms var(--ease-out);
+}
+.chat-cell:active .avatar {
+  scale: 0.95;
+}
+
+/* =====================================================================
+   Desktop — a card that feels alive under the mouse
+   ===================================================================== */
+
+/* opening a chat: its messages settle in; other panes rise a little */
+.dash .conv > .messages {
+  animation: conv-in 300ms var(--ease-out);
+}
+.dash .conv-head .who {
+  animation: fade-in 260ms ease;
+}
+@keyframes conv-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.992);
+  }
+}
+.col-main > :not(.conv),
+.col-list > .screen {
+  animation: pane-in 300ms var(--ease-out);
+}
+@keyframes pane-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* the side column glides in from its edge */
+.dash-card:not(.compact) .col-side {
+  animation: side-rise 340ms var(--ease-drawer);
+}
+[dir="rtl"] .dash-card:not(.compact) .col-side {
+  animation-name: side-rise-rtl;
+}
+@keyframes side-rise {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+@keyframes side-rise-rtl {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+
+@media (min-width: 761px) {
+  /* dialogs float over a softly blurred app */
+  .overlay:not(.menu-overlay) {
+    -webkit-backdrop-filter: blur(6px) saturate(120%);
+    backdrop-filter: blur(6px) saturate(120%);
+  }
+  /* context menus are frosted glass */
+  .menu {
+    background: color-mix(in srgb, var(--sheet) 78%, transparent);
+    -webkit-backdrop-filter: var(--material);
+    backdrop-filter: var(--material);
+    box-shadow:
+      var(--shadow-pop),
+      inset 0 0 0 0.5px var(--card-edge);
+  }
+  .menu button {
+    transition: background-color 90ms ease;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* scrollbars stay out of the way until the pointer is over their list */
+  .dash * {
+    scrollbar-color: transparent transparent;
+  }
+  .dash *:hover {
+    scrollbar-color: var(--fill-2) transparent;
+  }
+
+  .rail-btn svg {
+    transition: scale 240ms var(--ease-out);
+  }
+  .rail-btn:hover svg {
+    scale: 1.1;
+  }
+  .rail-btn:active svg {
+    scale: 0.9;
+  }
+  .rail-me {
+    transition:
+      transform 120ms var(--ease-out),
+      box-shadow 220ms ease;
+  }
+  .rail-me:hover {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+
+  .story:hover .avatar,
+  .me-photo:hover .avatar {
+    scale: 1.05;
+  }
+
+  .btn {
+    transition:
+      transform 150ms var(--ease-out),
+      translate 220ms var(--ease-out),
+      box-shadow 220ms ease,
+      opacity 150ms ease,
+      background-color 150ms ease,
+      filter 150ms ease;
+  }
+  .btn-primary:not(:disabled):hover {
+    translate: 0 -1px;
+    box-shadow: 0 10px 22px color-mix(in srgb, var(--accent) 32%, transparent);
+  }
+  .btn-primary:not(:disabled):active {
+    translate: 0 0;
+  }
+
+  .field-pill .send {
+    transition:
+      transform 120ms var(--ease-out),
+      translate 220ms var(--ease-out),
+      box-shadow 220ms ease,
+      filter 150ms ease;
+  }
+  .field-pill .send:hover {
+    translate: 0 -1px;
+    box-shadow: 0 10px 20px color-mix(in srgb, var(--accent) 36%, transparent);
+  }
+  .field-pill .send:active {
+    translate: 0 0;
+  }
+
+  .tile {
+    transition:
+      transform 160ms var(--ease-out),
+      translate 240ms var(--ease-out),
+      box-shadow 240ms ease;
+  }
+  button.tile:hover {
+    translate: 0 -2px;
+    box-shadow: 0 10px 22px rgba(23, 32, 64, 0.08);
+  }
+
+  .react-chip {
+    transition:
+      scale 180ms var(--ease-out),
+      background-color 150ms ease,
+      border-color 150ms ease;
+  }
+  .react-chip:hover {
+    scale: 1.06;
+  }
+  .react-chip:active {
+    scale: 0.96;
+  }
+
+  .scroll-down {
+    transition:
+      translate 220ms var(--ease-out),
+      box-shadow 220ms ease,
+      color 150ms ease;
+  }
+  .scroll-down:hover {
+    translate: 0 -2px;
+    color: var(--label);
+    box-shadow: 0 10px 24px rgba(23, 32, 64, 0.16);
+  }
+  .scroll-down:active {
+    translate: 0 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

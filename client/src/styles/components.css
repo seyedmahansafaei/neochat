@@ -747,3 +747,257 @@
   align-items: stretch;
   gap: 0;
 }
+
+/* A row with a dropdown: the label keeps its width, the dropdown fits its value and moves under
+   the label when the row is too narrow (it used to squeeze the label to one word per line). */
+.card-group > .item > .grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.card-group > .item:has(> .select) {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.card-group > .item:has(> .select) > .grow {
+  flex-basis: 160px;
+}
+.card-group > .item > .select {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 14px;
+  margin-inline-start: auto;
+}
+
+/* Cards keep their full height in a flex column (they clip their corners, which otherwise lets
+   the column squash them to one row instead of scrolling). */
+.card-group,
+.section-label {
+  flex-shrink: 0;
+}
+
+/* ---------- 2.3: folders, notes, tools, bot buttons ---------- */
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 14px;
+}
+.chip-row .chip {
+  cursor: pointer;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+.chat-picker {
+  padding: 8px 12px 12px;
+}
+.chat-picker-list {
+  max-height: 240px;
+  overflow-y: auto;
+  margin-top: 8px;
+}
+.chat-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-size: 14.5px;
+  cursor: pointer;
+}
+.chat-pick span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.biz-day .input {
+  width: 96px;
+  min-height: 34px;
+  padding: 4px 8px;
+}
+.quick-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--sep);
+}
+.quick-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.quick-head .input {
+  flex: 1;
+}
+.bot-new {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 14px;
+  flex-wrap: wrap;
+}
+.bot-new .input {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.bot-token {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: var(--fill);
+}
+.bot-token code,
+.hook-url {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 12.5px;
+}
+.hook-url {
+  color: var(--text-2);
+}
+.hook-example {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--fill);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.import-steps {
+  margin: 0 0 14px;
+  padding-inline-start: 20px;
+  line-height: 1.7;
+  font-size: 14px;
+}
+.acct {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-align: start;
+}
+.acct > span {
+  display: flex;
+  flex-direction: column;
+}
+.contact-note {
+  white-space: pre-wrap;
+  font-size: 14.5px;
+}
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+.bday-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 12px 8px;
+  padding: 8px 10px 8px 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, #ff375f 12%, transparent);
+  color: var(--text);
+  font-size: 14px;
+}
+.bday-strip > svg {
+  color: #ff375f;
+}
+.bday-strip .grow {
+  flex: 1;
+  min-width: 0;
+}
+.slash-pop .grow {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.slash-pop .grow span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+  font-size: 13px;
+}
+/* Buttons a bot puts under its message. */
+.ikb {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+.ikb-row {
+  display: flex;
+  gap: 4px;
+}
+.ikb-btn {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent-text, var(--accent));
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: transform 120ms ease;
+}
+.msg.out .ikb-btn {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  color: inherit;
+}
+.ikb-btn:active {
+  transform: scale(0.97);
+}
+.ikb-btn.busy {
+  opacity: 0.55;
+}
+/* Sign in with NeoChat: the approval card. */
+.oauth-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.oauth-card h2 {
+  margin: 6px 0 0;
+  font-size: 20px;
+}
+.oauth-me {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--fill);
+  text-align: start;
+}
+.oauth-me span {
+  display: flex;
+  flex-direction: column;
+}
+.oauth-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+.oauth-actions .btn {
+  flex: 1;
+}

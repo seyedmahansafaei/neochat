@@ -171,24 +171,35 @@ export function TtlBadge({ m }: { m: Message }) {
 }
 
 /** Reactions under a message: one chip per emoji with a count; tap to add or remove yours. */
-export function Reactions({ m }: { m: Message }) {
+/** Reactions I just added, so their pill pops once (message id + emoji). */
+const fresh = new Set<string>();
+
+export function Reactions({ m, inside }: { m: Message; inside?: boolean }) {
   const meId = useApp((s) => s.me?.id);
   const lang = useApp((s) => s.lang);
   if (!m.reactions?.length) return null;
   return (
-    <div className="reactions">
+    <div className={`reactions${inside ? " inside" : ""}`}>
       {m.reactions.map((r) => {
         const mine = !!meId && r.users.includes(meId);
+        const key = `${m.id}:${r.emoji}`;
+        const pop = mine && fresh.has(key);
+        if (pop) window.setTimeout(() => fresh.delete(key), 700);
         return (
           <button
             key={r.emoji}
-            className={`react-chip${mine ? " mine" : ""}`}
+            className={`react-chip${mine ? " mine" : ""}${pop ? " pop" : ""}`}
             onClick={(e) => {
               e.stopPropagation();
               react(m, mine ? "" : r.emoji);
             }}
           >
-            <span>{r.emoji}</span>
+            <span className="re">{r.emoji}</span>
+            {pop && (
+              <span className="re-burst" aria-hidden="true">
+                {r.emoji}
+              </span>
+            )}
             {r.users.length > 1 && (
               <b>
                 {lang === "fa"
@@ -208,6 +219,7 @@ export async function react(m: Message, emoji: string) {
   const s = useApp.getState();
   const me = s.me?.id;
   if (!me || m.id < 0) return;
+  if (emoji) fresh.add(`${m.id}:${emoji}`);
   const without = (m.reactions || [])
     .map((r) => ({ ...r, users: r.users.filter((u) => u !== me) }))
     .filter((r) => r.users.length);

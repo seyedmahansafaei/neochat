@@ -385,6 +385,7 @@ func (s *Server) handleAdminStorageCleanup(w http.ResponseWriter, r *http.Reques
 			s.makeRoom(uid, "")
 		}
 	}
+	s.audit(u.ID, "storage_cleanup", "", map[string]any{"files": files, "bytes": bytes})
 	writeJSON(w, 200, map[string]any{"files": files, "bytes": bytes})
 	return nil
 }

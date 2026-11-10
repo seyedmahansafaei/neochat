@@ -5,6 +5,7 @@ import { Icon } from "../components/Icon";
 import { fileSize, num } from "../format";
 import { Avatar } from "../components/ui";
 import { useApp } from "../store";
+import { Insights } from "./Insights";
 import { useL } from "./l10n";
 
 interface Stats {
@@ -179,14 +180,8 @@ export function DashboardPage() {
           </div>
         ))}
       </div>
-      <Bars
-        label={L("پیام‌ها در ۱۴ روز اخیر", "Messages, last 14 days")}
-        data={s.series.map((d) => ({ day: d.day, value: d.messages }))}
-      />
-      <Bars
-        label={L("ثبت‌نام‌ها در ۱۴ روز اخیر", "Sign-ups, last 14 days")}
-        data={s.series.map((d) => ({ day: d.day, value: d.signups }))}
-      />
+      <Insights />
+      <h2 className="ins-title">{L("فضا", "Storage")}</h2>
       <StorageCard />
     </>
   );

@@ -6,6 +6,7 @@ import { useApp } from "./store";
 import type { User } from "./types";
 import { onEvent, wsSend } from "./ws";
 import { releaseMic } from "./voice";
+import { audioConstraints } from "./gcall";
 import { askMotionPermission } from "./app/EarGuard";
 
 type Phase = "idle" | "outgoing" | "incoming" | "connecting" | "active" | "ended";
@@ -48,6 +49,10 @@ interface CallState {
   answeredAt: number;
   endReason: string;
   facing: "user" | "environment";
+  /** I show my screen instead of my camera; the other side shows theirs. */
+  sharing: boolean;
+  peerSharing: boolean;
+  toggleShare(): Promise<void>;
   start(peer: User, video: boolean): Promise<void>;
   accept(): Promise<void>;
   hangup(): void;
@@ -72,6 +77,7 @@ let poorRuns = 0;
 let hintShown = false;
 let lastIn: { bytes: number; lost: number; recv: number; at: number } | null = null;
 let wakeLock: { release(): Promise<void> } | null = null;
+let screenTrack: MediaStreamTrack | null = null;
 
 /** Gives up on a connection that stayed down this long (matches the server's grace period). */
 const RECOVER_MS = 30_000;
@@ -132,7 +138,7 @@ const camera = (facing: "user" | "environment"): MediaTrackConstraints => ({
 async function getMedia(video: boolean, facing: "user" | "environment" = "user") {
   // A microphone still held for voice messages can block the call's own on some phones.
   releaseMic();
-  const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+  const audio = audioConstraints();
   try {
     return await navigator.mediaDevices.getUserMedia({
       audio,
@@ -494,6 +500,9 @@ function clearCallNotice(chatId: number | null) {
 }
 
 function cleanup(reason = "") {
+  screenTrack?.stop();
+  screenTrack = null;
+  useCall.setState({ sharing: false, peerSharing: false });
   stopTone();
   clearCallNotice(useCall.getState().chatId);
   pc?.close();
@@ -560,6 +569,8 @@ export const useCall = create<CallState>((set, getState) => ({
   swapped: false,
   answeredAt: 0,
   endReason: "",
+  sharing: false,
+  peerSharing: false,
   facing: "user",
 
   async start(peer, video) {
@@ -720,6 +731,50 @@ export const useCall = create<CallState>((set, getState) => ({
     set({ outputId: id });
   },
 
+  async toggleShare() {
+    const st = getState();
+    if (!pc) return;
+    const camTrack = st.localStream?.getVideoTracks()[0] || null;
+    if (st.sharing && screenTrack) {
+      const sender = pc.getSenders().find((x) => x.track === screenTrack);
+      screenTrack.stop();
+      screenTrack = null;
+      await sender?.replaceTrack(st.cameraOff ? null : camTrack).catch(() => {});
+      set({ sharing: false });
+      signal({ type: "screen", on: false });
+      return;
+    }
+    let track: MediaStreamTrack;
+    try {
+      const display = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: 30 },
+        audio: false,
+      });
+      track = display.getVideoTracks()[0];
+    } catch {
+      return; // the picker was closed
+    }
+    (track as MediaStreamTrack & { contentHint: string }).contentHint = "detail";
+    screenTrack = track;
+    track.addEventListener("ended", () => {
+      if (screenTrack === track) getState().toggleShare();
+    });
+    const sender = pc.getSenders().find((x) => x.track?.kind === "video");
+    if (sender) await sender.replaceTrack(track).catch(() => {});
+    else {
+      const free = pc
+        .getTransceivers()
+        .find((tr) => tr.receiver.track.kind === "video" && !tr.sender.track);
+      if (free) {
+        await free.sender.replaceTrack(track);
+        free.direction = "sendrecv"; // fires negotiationneeded
+      } else pc.addTrack(track, st.localStream || new MediaStream([track]));
+    }
+    tuneVideo(pc);
+    set({ sharing: true, video: true });
+    signal({ type: "screen", on: true });
+  },
+
   async flip() {
     const st = getState();
     if (!st.video || !st.localStream || st.cameraOff) return;
@@ -875,6 +930,9 @@ onEvent("call_signal", async (d) => {
       useCall.setState({
         peerState: { muted: !!x.muted, cameraOff: !!x.cameraOff, away: !!x.away },
       });
+    } else if (data.type === "screen") {
+      const on = !!(data as unknown as { on?: boolean }).on;
+      useCall.setState(on ? { peerSharing: true, video: true } : { peerSharing: false });
     } else if (data.type === "video-on") {
       const st = useCall.getState();
       if (!st.localStream?.getVideoTracks().length) useCall.setState({ videoAsk: true });

@@ -138,6 +138,11 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request, u *User) e
 // storeUpload saves one file. estimate is the request size, used to refuse an upload that cannot
 // fit the user's quota before any of it is written.
 func (s *Server) storeUpload(part *multipart.Part, uid int64, requested string, estimate int64) (*Media, error) {
+	return s.storeFile(part, part.FileName(), part.Header.Get("Content-Type"), uid, requested, estimate)
+}
+
+// storeFile saves a file from any source (an upload, a bot, an imported archive) as media.
+func (s *Server) storeFile(part io.Reader, fileName, declared string, uid int64, requested string, estimate int64) (*Media, error) {
 	// Profile, room and brand pictures are kept out of quotas and expiry.
 	keep := requested == "avatar" || requested == "sticker" || requested == "gif"
 	if !keep {
@@ -145,8 +150,7 @@ func (s *Server) storeUpload(part *multipart.Part, uid int64, requested string, 
 			return nil, err
 		}
 	}
-	name := trimLen(filepath.Base(part.FileName()), 120)
-	declared := part.Header.Get("Content-Type")
+	name := trimLen(filepath.Base(fileName), 120)
 	id := randomHex(16)
 	dir := filepath.Join(s.mediaDir, id[:2])
 	if err := os.MkdirAll(dir, 0o750); err != nil {

@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { inFolder, useOrg } from "../org";
+import { BirthdayStrip } from "./ChatTools23";
 import { adHref, adsFor, adTarget, trackImpression } from "../ads";
 import { get, mediaUrl, post } from "../api";
 import { Icon } from "../components/Icon";
@@ -30,6 +32,7 @@ import { haptic } from "../haptics";
 export function matchesFilter(c: Chat, f: Filter) {
   if (f === "archive") return c.archived;
   if (c.archived) return false;
+  if (f.startsWith("f")) return inFolder(c, Number(f.slice(1)));
   switch (f) {
     case "direct":
       return c.type === "direct";
@@ -231,6 +234,7 @@ export function ChatList() {
         ) : (
           <>
             {filter === "all" && <StoriesStrip />}
+            {filter === "all" && <BirthdayStrip />}
             {filter === "all" && <SecretEntry />}
             {filter === "all" && <AdBanner />}
             {rows}
@@ -323,6 +327,9 @@ function ListHead({ onNew }: { onNew: (anchor: HTMLElement) => void }) {
     { id: "groups", icon: "group", label: t("nav.groups") },
     { id: "channels", icon: "megaphone", label: t("nav.channels") },
     { id: "unread", icon: "bell", label: t("nav.unread") },
+    ...useOrg
+      .getState()
+      .folders.map((f) => ({ id: `f${f.id}` as Filter, icon: "folder", label: f.title })),
     ...(archived ? [{ id: "archive" as Filter, icon: "archive", label: t("nav.archive") }] : []),
   ];
   const label =
@@ -366,6 +373,7 @@ function ListHead({ onNew }: { onNew: (anchor: HTMLElement) => void }) {
 /** Telegram-style folder tabs with an underline that slides to the active folder. */
 function FolderTabs() {
   const t = useT();
+  const myFolders = useOrg((s) => s.folders);
   const lang = useApp((s) => s.lang);
   const chats = useApp((s) => s.chats);
   const filter = useApp((s) => s.filter);
@@ -379,12 +387,13 @@ function FolderTabs() {
     { id: "direct", label: t("nav.direct") },
     { id: "groups", label: t("nav.groups") },
     { id: "channels", label: t("nav.channels") },
+    ...myFolders.map((f) => ({ id: `f${f.id}` as Filter, label: f.title })),
     ...(archived ? [{ id: "archive" as Filter, label: t("nav.archive") }] : []),
   ];
   useEffect(() => {
     const el = ref.current?.querySelector<HTMLElement>('[aria-selected="true"]');
     if (el && ref.current) setInk({ x: el.offsetLeft, w: el.offsetWidth });
-  }, [filter, lang, archived]);
+  }, [filter, lang, archived, myFolders]);
   return (
     <div className="folder-tabs" role="tablist" ref={ref}>
       {tabs.map((f) => {
@@ -718,7 +727,9 @@ export function ChatRow({ chat: c, compact }: { chat: Chat; compact?: boolean })
           </span>
         )}
         {c.unread > 0 ? (
-          <span className={`badge${c.muted ? " muted" : ""}`}>{num(c.unread, lang)}</span>
+          <span key={c.unread} className={`badge${c.muted ? " muted" : ""}`}>
+            {num(c.unread, lang)}
+          </span>
         ) : (
           c.unreadMark && <span className={`badge mark${c.muted ? " muted" : ""}`} />
         )}

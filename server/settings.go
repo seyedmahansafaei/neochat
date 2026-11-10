@@ -55,6 +55,9 @@ type Settings struct {
 	TurnPort          int      `json:"turnPort"`
 	ExtraICEServers   []string `json:"extraIceServers"`
 	CallRingSeconds   int      `json:"callRingSeconds"`
+	// Group calls, voice chats and live streams (through the media server in the binary).
+	GroupCallsEnabled bool `json:"groupCallsEnabled"`
+	GroupCallMax      int  `json:"groupCallMax"`
 
 	// Reactions people may put on messages.
 	ReactionEmojis []string `json:"reactionEmojis"`
@@ -100,6 +103,8 @@ func defaultSettings() Settings {
 		TurnEnabled:          true,
 		TurnPort:             3478,
 		CallRingSeconds:      45,
+		GroupCallsEnabled:    true,
+		GroupCallMax:         100,
 		ReactionEmojis:       []string{"👍", "❤️", "😂", "😮", "😢", "🙏", "🔥", "👏"},
 		AdsEnabled:           true,
 		AdsChannelEvery:      20,
@@ -163,6 +168,7 @@ func (st *Settings) normalize() {
 	clamp(&st.MediaCacheDays, 0, 3650)
 	clamp(&st.TurnPort, 1, 65535)
 	clamp(&st.CallRingSeconds, 10, 180)
+	clamp(&st.GroupCallMax, 2, 1000)
 	clamp(&st.AdsChannelEvery, 3, 1000)
 	st.TurnPublicIP = strings.TrimSpace(st.TurnPublicIP)
 	var ice []string
@@ -262,6 +268,7 @@ func (s *Server) publicConfig() map[string]any {
 		"mediaRetentionDays":  st.MediaRetentionDays,
 		"callsEnabled":        st.CallsEnabled,
 		"videoCallsEnabled":   st.VideoCallsEnabled,
+		"groupCallsEnabled":   st.GroupCallsEnabled && st.CallsEnabled,
 		"adsEnabled":          st.AdsEnabled,
 		"reactionEmojis":      st.ReactionEmojis,
 		"adsChannelEvery":     st.AdsChannelEvery,

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useGroupCall } from "../gcall";
 import { createPortal } from "react-dom";
 import { get, mediaUrl } from "../api";
 import { useDragDismiss } from "../components/dragDismiss";
 import { Icon } from "../components/Icon";
-import { Avatar } from "../components/ui";
+import { Avatar, Menu } from "../components/ui";
 import { PhotoEditor } from "./Editors";
 import { CloseFriendsModal } from "./StoryExtras";
 import { num } from "../format";
@@ -114,8 +115,14 @@ export function StoriesStrip() {
   const groups = useStories((s) => s.groups);
   const posting = useStories((s) => s.posting);
   const drag = useDragScroll();
+  const active = useGroupCall((s) => s.active);
+  const lives = Object.values(active).filter((a) => a.owner > 0);
+  const config = useApp((s) => s.config);
+  const [addMenu, setAddMenu] = useState<{ x: number; y: number } | null>(null);
   useTick(60_000); // stories run out of their day while the list is open
   if (!me) return null;
+  const canLive = !!config?.groupCallsEnabled && !!config.videoCallsEnabled;
+  const meLive = lives.some((l) => l.owner === me.id);
   const mine = live(groups.find((g) => g.user.id === me.id));
   const others = groups.filter((g) => g.user.id !== me.id && live(g).length);
   return (
@@ -134,10 +141,36 @@ export function StoriesStrip() {
           </span>
           <span className="name">{t("story.mine")}</span>
         </button>
-        <button className="story-add" onClick={addStory} aria-label={t("story.add")}>
+        <button
+          className="story-add"
+          onClick={(e) => (canLive ? setAddMenu({ x: e.clientX, y: e.clientY }) : addStory())}
+          aria-label={t("story.add")}
+        >
           <Icon name="plus" size={12} stroke={3.2} />
         </button>
+        {meLive && <span className="story-live">{t("gc.live")}</span>}
       </div>
+      {lives
+        .filter((l) => l.owner !== me.id)
+        .map((l) => (
+          <button
+            key={"live" + l.owner}
+            className="story"
+            onClick={() => useGroupCall.getState().join({ owner: l.owner })}
+            title={l.title}
+          >
+            <span className="story-ring live">
+              <Avatar
+                id={l.owner}
+                name={l.title}
+                media={l.faces.find((f) => f.id === l.owner)?.avatar}
+                size={54}
+              />
+            </span>
+            <span className="story-live">{t("gc.live")}</span>
+            <span className="name">{l.title}</span>
+          </button>
+        ))}
       {others.map((g) => (
         <button
           key={g.user.id}
@@ -151,6 +184,21 @@ export function StoriesStrip() {
           <span className="name">{g.user.displayName}</span>
         </button>
       ))}
+      {addMenu && (
+        <Menu
+          x={addMenu.x}
+          y={addMenu.y}
+          onClose={() => setAddMenu(null)}
+          items={[
+            { icon: "plus", label: t("story.add"), onClick: addStory },
+            {
+              icon: "live",
+              label: t("gc.liveStory"),
+              onClick: () => useGroupCall.getState().join({ owner: me.id }),
+            },
+          ]}
+        />
+      )}
     </div>
   );
 }

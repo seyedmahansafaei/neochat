@@ -18,6 +18,7 @@ func newStorageTestServer(t *testing.T) *Server {
 	s := &Server{db: db, limiter: newLimiter(), mediaDir: filepath.Join(dir, "media")}
 	s.hub = newHub(s)
 	s.calls = newCallManager(s)
+	s.gcalls = newGroupCalls(s)
 	if err := s.loadSettings(); err != nil {
 		t.Fatal(err)
 	}

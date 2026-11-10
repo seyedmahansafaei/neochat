@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { GroupCallBanner } from "./GroupCallView";
 import { adHref, adsFor, adTarget, closeChatTopAd, nextChatTopAd, trackImpression } from "../ads";
 import { del, get, mediaUrl, post } from "../api";
 import { useCall } from "../call";
@@ -7,6 +8,7 @@ import { startDownload } from "../downloads";
 import { Avatar, Menu, type MenuItem } from "../components/ui";
 import { chatTitle, dayLabel, num, presenceText, timeOf, ttlLabel } from "../format";
 import { useT } from "../i18n";
+import { useExitGhost } from "../motion";
 import { useApp } from "../store";
 import type { Ad, Chat, Message } from "../types";
 import { Composer } from "./Composer";
@@ -67,6 +69,7 @@ export function Conversation({
   const prevHeight = useRef(0);
   const prevLen = useRef(0);
   const [showDown, setShowDown] = useState(false);
+  const downExit = useExitGhost<HTMLButtonElement>({ ms: 180 });
   const convRef = useRef<HTMLElement>(null);
   const wallpaper = useMemo(() => parseWallpaper(chat.wallpaper), [chat.wallpaper]);
   const topRef = useRef<HTMLDivElement>(null);
@@ -966,6 +969,7 @@ export function Conversation({
             </button>
           </div>
         )}
+        {!selected && <GroupCallBanner chat={chat} />}
         {!selected && pins && pins.length > 0 && (
           <button
             className="pinned-bar"
@@ -1043,12 +1047,17 @@ export function Conversation({
 
       {showDown && (
         <button
+          ref={downExit}
           className="scroll-down glass-float"
           onClick={scrollDown}
           aria-label={t("chat.scrollDown")}
         >
           <Icon name="down" size={20} />
-          {chat.unread > 0 && <span className="badge">{num(chat.unread, lang)}</span>}
+          {chat.unread > 0 && (
+            <span className="badge" key={chat.unread}>
+              {num(chat.unread, lang)}
+            </span>
+          )}
         </button>
       )}
       {marks.mentions.length > 0 && (
