@@ -2,6 +2,48 @@
 
 All notable changes to NeoChat are documented in this file.
 
+## [2.5.0] - 2026-11-10
+
+Two planned steps at once (2.2 and 2.3), a pass over how the app moves, and a round of fixes. The database upgrades itself on the first start. Group calls use one more UDP port: the top port of the call relay's range (49359 by default), which the installer already opened; on servers set up with random relay ports it is the call relay's port + 1.
+
+### Added
+
+- Group calls, voice chats and live streams through a small media server inside the binary (no extra software): group video calls, voice chats where listeners raise their hand and admins let them speak, and live streams in channels and groups with comments and floating reactions; admins mute or remove people, make a call link that asks the host before letting someone in, and can record their own live stream, which is posted to the chat when it ends
+- Live story: go live for the people you talk to from the stories row
+- Screen sharing in one-to-one video calls on computers
+- Noise suppression and automatic volume for calls, each with an on/off switch in Settings
+- Chat folders of your own (chat types, chosen chats, chats left out, only unread, without muted), kept on the server so every device has the same tabs
+- A private name, a note and a birthday for each person; your own birthday with its own privacy rule; a reminder above the chat list on someone's birthday
+- Tools for a support account: quick replies with "/", a greeting for new people (again after a quiet spell) and an away message, always or outside opening hours
+- Bots: make one in Settings and get a token; programs talk to it with a subset of Telegram's Bot API at /bot<token>/ (getMe, getUpdates, webhooks, sendMessage and files, buttons under messages with callback answers, the "/" command menu, editing and deleting), so most existing bots work by changing the server address
+- Incoming webhooks for channels and groups: anything sent to the address is posted (Slack, Mattermost and Discord style JSON, or plain text)
+- Export a chat as a readable page or JSON, with its photos and files, in one ZIP
+- Import a chat from Telegram Desktop's export (JSON, zipped) into a new group or one you run, with times, authors, replies, photos, videos, voice messages and files
+- Several accounts on one device, switching without signing out
+- Sign in with NeoChat: an OpenID Connect provider, so the organization's other systems (portal, wiki, GitLab, Grafana…) let people in with their NeoChat account; admins register each system in the admin panel
+- Admin panel: daily, weekly and monthly active people, a 30-day chart of messages, active senders, sign-ups and calls, busy hours by weekday, what kinds of messages are sent, the busiest groups and the most active people, calls, security and feature use (counts only, never content); a window for each account (devices, two-step, passkeys, activity) with signing out everywhere and turning off two-step, a window for each group or channel with its members and handing it over to a new owner; announcements from the server's account to everyone or to people active lately; a log of every admin action
+- Sheets, menus, confirmations, notices, the side panel and the "scroll down" button now leave with a short animation instead of vanishing
+- On computers: an ink ripple under the mouse on rows, menu items and buttons; frosted-glass context menus and a softly blurred app behind dialogs; messages settle in when a chat opens; scrollbars appear only under the pointer
+- Changing the theme opens the new one as a circle from where you clicked (in browsers that support it)
+- Unread counters pop when they change, and photos and profile pictures fade in as they load
+
+### Changed
+
+- Profile photos are larger, and a tap opens them full screen
+- Settings rows carry less explanatory text
+- Reactions sit inside the bubble as pills, yours filled, with a small pop when added, like Telegram
+- Hiding your own last seen also hides everyone else's from you
+- The emoji panel opens at once and closes when you tap anywhere else
+
+### Fixed
+
+- Settings rows with a menu (like automatic deletion) no longer squeeze their label
+- The privacy cards in Settings were squashed on phones
+- The settings header on the installed iPhone app lined its buttons up differently from other screens
+- Swiping from the edge on iPhone did not close a profile
+- Less empty space under the bottom bar on iPhones with Face ID
+- On computers, the pinned message and topic bars were hidden under the chat header
+
 ## [2.1.0] - 2026-11-10
 
 This release brings five planned steps at once (1.7 to 2.1). The database upgrades itself on the first start; nothing needs to be done by hand.

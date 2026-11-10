@@ -24,7 +24,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-var version = "2.1.0"
+var version = "2.5.0"
 
 // defaultAdFeed is the NeoAurora license worker that serves network ads (override with -ad-feed).
 var defaultAdFeed = "https://license.hossein-m466.workers.dev"
@@ -59,6 +59,7 @@ type Server struct {
 	settings  atomic.Pointer[Settings]
 	hub       *Hub
 	calls     *CallManager
+	gcalls    *GroupCalls
 	limiter   *limiter
 	turn      *turnServer
 	netads    *netAdsClient
@@ -195,6 +196,7 @@ func serve(o Options) error {
 	s.dummyHash, _ = bcrypt.GenerateFromPassword([]byte(randomToken(16)), 11)
 	s.hub = newHub(s)
 	s.calls = newCallManager(s)
+	s.gcalls = newGroupCalls(s)
 	if err := s.loadSettings(); err != nil {
 		return fmt.Errorf("settings: %w", err)
 	}
@@ -439,7 +441,48 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("GET /go/ad/{id}", s.handleAdClick)
 	mux.HandleFunc("GET /go/net/{id}", s.handleNetAdClick)
 
+	h("GET /api/folders", s.authed(s.handleFolders))
+	h("PUT /api/folders", s.authed(s.handleFolders))
+	h("GET /api/contact-notes", s.authed(s.handleContactNotes))
+	h("PUT /api/contact-notes/{id}", s.authed(s.handleSaveContact))
+	h("PUT /api/me/birthday", s.authed(s.handleMyBirthday))
+	h("GET /api/me/business", s.authed(s.handleBusiness))
+	h("PUT /api/me/business", s.authed(s.handleBusiness))
+	h("GET /api/quick-replies", s.authed(s.handleQuickReplies))
+	h("PUT /api/quick-replies", s.authed(s.handleQuickReplies))
+	h("GET /api/bots", s.authed(s.handleMyBots))
+	h("POST /api/bots", s.authed(s.handleCreateBot))
+	h("PATCH /api/bots/{id}", s.authed(s.handleUpdateBot))
+	h("DELETE /api/bots/{id}", s.authed(s.handleDeleteBot))
+	h("GET /api/bots/{id}/commands", s.authed(s.handleBotCommands))
+	h("POST /api/messages/{id}/callback", s.authed(s.handleBotCallback))
+	h("GET /api/chats/{id}/webhooks", s.authed(s.handleChatWebhooks))
+	h("POST /api/chats/{id}/webhooks", s.authed(s.handleChatWebhooks))
+	h("DELETE /api/chats/{id}/webhooks", s.authed(s.handleChatWebhooks))
+	h("POST /hooks/{token}", s.handleIncomingWebhook)
+	h("POST /api/chats/{id}/export", s.authed(s.handleExportStart))
+	h("GET /api/export/{ticket}", s.handleExportDownload)
+	h("POST /api/import/telegram", s.authed(s.handleTelegramImport))
+	h("GET /.well-known/openid-configuration", s.handleOIDCDiscovery)
+	h("GET /oauth/jwks", s.handleOIDCJWKS)
+	h("POST /oauth/token", s.handleOAuthToken)
+	h("GET /oauth/userinfo", s.handleOAuthUserinfo)
+	h("POST /oauth/userinfo", s.handleOAuthUserinfo)
+	h("GET /api/oauth/client", s.authed(s.handleOAuthClientInfo))
+	h("POST /api/oauth/authorize", s.authed(s.handleOAuthAuthorize))
+	h("GET /api/admin/oauth-clients", s.admin(s.handleAdminOAuthClients))
+	h("POST /api/admin/oauth-clients", s.admin(s.handleAdminOAuthClients))
+	h("DELETE /api/admin/oauth-clients", s.admin(s.handleAdminOAuthClients))
+	h("GET /api/group-calls", s.authed(s.handleGroupCalls))
+	h("GET /api/group-calls/link/{code}", s.authed(s.handleGroupCallLink))
 	h("GET /api/admin/stats", s.admin(s.handleAdminStats))
+	h("GET /api/admin/insights", s.admin(s.handleAdminInsights))
+	h("GET /api/admin/users/{id}", s.admin(s.handleAdminUserDetail))
+	h("POST /api/admin/users/{id}/action", s.admin(s.handleAdminUserAction))
+	h("GET /api/admin/rooms/{id}", s.admin(s.handleAdminRoomDetail))
+	h("PATCH /api/admin/rooms/{id}", s.admin(s.handleAdminUpdateRoom))
+	h("POST /api/admin/broadcast", s.admin(s.handleAdminBroadcast))
+	h("GET /api/admin/audit", s.admin(s.handleAdminAudit))
 	h("GET /api/admin/system", s.admin(s.handleAdminSystem))
 	h("GET /api/admin/users", s.admin(s.handleAdminUsers))
 	h("PATCH /api/admin/users/{id}", s.admin(s.handleAdminUpdateUser))
@@ -470,5 +513,15 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
 	mux.Handle("GET /api/", handlerFn(func(w http.ResponseWriter, r *http.Request) error { return errNotFound }))
 	mux.Handle("GET /", s.staticHandler())
-	return mux
+	// The Bot API lives at /bot<token>/<method>, like Telegram's, which a route pattern can't
+	// express (the token is glued to "bot").
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if rest, ok := strings.CutPrefix(r.URL.Path, "/bot"); ok {
+			if token, method, ok := strings.Cut(rest, "/"); ok && strings.Contains(token, ":") && method != "" && !strings.Contains(method, "/") {
+				s.handleBotAPI(w, r, token, method)
+				return
+			}
+		}
+		mux.ServeHTTP(w, r)
+	})
 }
