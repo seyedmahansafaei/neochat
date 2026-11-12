@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { mediaUrl } from "../api";
+import { PHONE_QUERY } from "../app/hooks";
 import { useLayer } from "../app/nav";
 import { initials } from "../format";
 import { useExitGhost } from "../motion";
@@ -85,7 +86,7 @@ export function Modal({
 
   // Drag the sheet down by its header; a quick flick dismisses regardless of distance.
   const onHeadDown = (e: React.PointerEvent) => {
-    if (!sheet || !window.matchMedia("(max-width: 760px)").matches) return;
+    if (!sheet || !window.matchMedia(PHONE_QUERY).matches) return;
     if ((e.target as HTMLElement).closest("button")) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { y: e.clientY, t: e.timeStamp };

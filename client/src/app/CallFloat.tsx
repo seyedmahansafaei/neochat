@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useCall } from "../call";
+import { MEDIA_KICK, useCall } from "../call";
 import { Icon } from "../components/Icon";
 import { Avatar } from "../components/ui";
 import { duration } from "../format";
@@ -13,16 +13,72 @@ type Corner = "tl" | "tr" | "bl" | "br";
 // Apple's momentum projection: where a flick would come to rest.
 const project = (v: number, rate = 0.99) => ((v / 1000) * rate) / (1 - rate);
 
+/**
+ * Keeps a call player playing. Phones pause media when something takes the sound or the screen for
+ * a moment (an alert, a notification, a dialog, another app) and never start it again by
+ * themselves: the call would go silent and the picture freeze. A pause the app did not ask for is
+ * undone as soon as the app is in front; after an interruption the audio is attached anew, which
+ * also puts it back on the speaker it was on.
+ */
+function keepPlaying(el: HTMLMediaElement) {
+  let interrupted = false;
+  let quietUntil = 0;
+  const live = () =>
+    el.srcObject instanceof MediaStream &&
+    el.srcObject.getTracks().some((tr) => tr.readyState === "live");
+  const resume = () => {
+    if (document.visibilityState !== "visible" || !live()) return;
+    if (interrupted && el instanceof HTMLAudioElement) {
+      // Reattaching may report a pause of its own; that one is not an interruption.
+      quietUntil = performance.now() + 600;
+      const s = el.srcObject;
+      el.srcObject = null;
+      el.srcObject = s;
+    }
+    interrupted = false;
+    if (el.paused) el.play().catch(() => {});
+  };
+  const onPause = () => {
+    if (!live() || performance.now() < quietUntil) return;
+    interrupted = true;
+    window.setTimeout(resume, 250);
+  };
+  const onHidden = () => {
+    if (document.visibilityState === "hidden") interrupted = true;
+    else resume();
+  };
+  el.addEventListener("pause", onPause);
+  document.addEventListener("visibilitychange", onHidden);
+  window.addEventListener(MEDIA_KICK, resume);
+  return () => {
+    el.removeEventListener("pause", onPause);
+    document.removeEventListener("visibilitychange", onHidden);
+    window.removeEventListener(MEDIA_KICK, resume);
+  };
+}
+
 /** Plays a MediaStream in a <video>/<audio> element and keeps it in sync. */
 export function useStream<T extends HTMLMediaElement>(stream: MediaStream | null | undefined) {
   const ref = useRef<T>(null);
+  const bound = useRef<{ el: HTMLMediaElement; off: () => void } | null>(null);
   useEffect(() => {
     const el = ref.current;
+    if (bound.current?.el !== el) {
+      bound.current?.off();
+      bound.current = el ? { el, off: keepPlaying(el) } : null;
+    }
     if (el && el.srcObject !== (stream || null)) {
       el.srcObject = stream || null;
       if (stream) el.play().catch(() => {});
     }
   });
+  useEffect(
+    () => () => {
+      bound.current?.off();
+      bound.current = null;
+    },
+    [],
+  );
   return ref;
 }
 

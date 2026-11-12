@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { canPickOutput, useCall } from "../call";
+import { canPickOutput, MEDIA_KICK, useCall } from "../call";
 import { Icon } from "../components/Icon";
 import { Avatar, Menu, type MenuItem } from "../components/ui";
 import { duration } from "../format";
@@ -10,16 +10,29 @@ import { useApp } from "../store";
 import type { Message } from "../types";
 import { CallFloat, useStream } from "./CallFloat";
 import { EarGuard } from "./EarGuard";
-import { useMobile, useTick } from "./hooks";
+import { useMedia, useMobile, useTick } from "./hooks";
 
 // Apple's momentum projection: where a flick would come to rest.
+const ratio = (aspect: string) => {
+  const [w, h] = aspect.split("/").map(Number);
+  return h ? w / h : 0;
+};
 const project = (v: number, rate = 0.99) => ((v / 1000) * rate) / (1 - rate);
 
 /**
  * Small video that follows the finger 1:1 and snaps to the corner its momentum points at.
  * A tap (no drag) swaps the two pictures, like FaceTime.
  */
-function DraggablePip({ children, onTap }: { children: React.ReactNode; onTap?: () => void }) {
+function DraggablePip({
+  children,
+  onTap,
+  aspect,
+}: {
+  children: React.ReactNode;
+  onTap?: () => void;
+  /** The picture's own shape, so a camera turned sideways is not cut to a portrait box. */
+  aspect?: string;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [corner, setCorner] = useState<"tl" | "tr" | "bl" | "br">("tr");
   const drag = useRef<{
@@ -32,7 +45,11 @@ function DraggablePip({ children, onTap }: { children: React.ReactNode; onTap?: 
   const onDown = (e: React.PointerEvent) => {
     e.stopPropagation();
     const el = ref.current!;
-    el.setPointerCapture(e.pointerId);
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch {
+      /* the pointer is already gone (a dialog took the touch) */
+    }
     drag.current = {
       x: e.clientX,
       y: e.clientY,
@@ -88,7 +105,8 @@ function DraggablePip({ children, onTap }: { children: React.ReactNode; onTap?: 
   return (
     <div
       ref={ref}
-      className={`pip ${corner}`}
+      className={`pip ${corner}${aspect && ratio(aspect) > 1 ? " wide" : ""}`}
+      style={aspect ? { aspectRatio: aspect } : undefined}
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
@@ -131,6 +149,31 @@ function useCallMessages(chatId: number | null, watching: boolean) {
   return { unread, bubble, clear: () => setUnread(0) };
 }
 
+/**
+ * The shape of what a <video> is showing right now. It changes when either phone turns sideways
+ * (the camera then sends wide frames), so the views follow it instead of keeping the first shape.
+ */
+function useVideoShape(ref: React.RefObject<HTMLVideoElement>, on: boolean) {
+  const [shape, setShape] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!on || !el) return setShape(null);
+    const read = () => {
+      const w = el.videoWidth;
+      const h = el.videoHeight;
+      setShape((s) => (!w || !h ? null : s && s.w === w && s.h === h ? s : { w, h }));
+    };
+    read();
+    el.addEventListener("loadedmetadata", read);
+    el.addEventListener("resize", read);
+    return () => {
+      el.removeEventListener("loadedmetadata", read);
+      el.removeEventListener("resize", read);
+    };
+  }, [ref, on]);
+  return shape;
+}
+
 /** Call panel from the reference: squircle portrait, name, timer and a glass pill of controls. */
 export function CallView({ embedded }: { embedded?: boolean }) {
   const t = useT();
@@ -148,11 +191,20 @@ export function CallView({ embedded }: { embedded?: boolean }) {
   const full = !st.minimized && st.phase !== "idle";
   const msgs = useCallMessages(st.chatId, full && !st.chatOpen && st.phase === "active");
 
-  // Route the call audio to the output picked in the speaker menu (Android, desktop).
+  // Route the call audio to the output picked in the speaker menu (Android, desktop). After an
+  // interruption the system may have moved the sound elsewhere, so the choice is applied again.
   useEffect(() => {
-    const el = remoteAudio.current as
-      (HTMLAudioElement & { setSinkId?(id: string): Promise<void> }) | null;
-    if (el?.setSinkId && canPickOutput) el.setSinkId(st.outputId).catch(() => {});
+    const apply = () => {
+      const el = remoteAudio.current as
+        (HTMLAudioElement & { setSinkId?(id: string): Promise<void> }) | null;
+      if (!el?.setSinkId || !canPickOutput) return;
+      const id = useCall.getState().outputId;
+      // Setting the same output again is ignored, so step through the default to re-route.
+      (id ? el.setSinkId("").then(() => el.setSinkId!(id)) : el.setSinkId("")).catch(() => {});
+    };
+    apply();
+    window.addEventListener(MEDIA_KICK, apply);
+    return () => window.removeEventListener(MEDIA_KICK, apply);
   }, [st.outputId, st.minimized, embedded, remoteAudio]);
   const [outputs, setOutputs] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
   const pickOutput = async (e: React.MouseEvent) => {
@@ -189,6 +241,16 @@ export function CallView({ embedded }: { embedded?: boolean }) {
   // of a frozen or black frame.
   const peerPicture = remoteHasVideo && !st.peerState.cameraOff && !st.peerState.away;
   const showVideo = st.phase === "active" && (st.swapped ? localHasVideo : peerPicture);
+  const showSmall = st.phase === "active" && (st.swapped ? remoteHasVideo : localHasVideo);
+
+  // Turned sideways (or the other phone was): a picture of the other shape is shown whole instead
+  // of a narrow strip cut out of it, and the small view takes the shape of its own camera.
+  const landscape = useMedia("(orientation: landscape)");
+  const mainShape = useVideoShape(mainVideo, showVideo);
+  const smallShape = useVideoShape(smallVideo, showSmall);
+  const mainFit =
+    !embedded && mainShape && mainShape.w > mainShape.h !== landscape ? " contain" : "";
+  const smallAspect = smallShape ? `${smallShape.w} / ${smallShape.h}` : undefined;
 
   // In video the controls fade after a few seconds; any touch brings them back.
   const poke = () => {
@@ -201,10 +263,36 @@ export function CallView({ embedded }: { embedded?: boolean }) {
     return () => window.clearTimeout(hideTimer.current);
   }, [showVideo]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const pokeRef = useRef(poke);
+  pokeRef.current = poke;
+  // Something covered the call for a moment (a dialog, the notification shade, the app switcher):
+  // a drag it cut off is dropped and the controls come back, so the screen never stays stuck.
+  useEffect(() => {
+    const reset = () => {
+      swipe.current = null;
+      const el = panelRef.current;
+      if (el) {
+        el.style.transition = "";
+        el.style.transform = "";
+        el.style.borderRadius = "";
+      }
+      if (document.visibilityState === "visible") pokeRef.current();
+    };
+    window.addEventListener("blur", reset);
+    window.addEventListener("focus", reset);
+    document.addEventListener("visibilitychange", reset);
+    window.addEventListener("orientationchange", reset);
+    return () => {
+      window.removeEventListener("blur", reset);
+      window.removeEventListener("focus", reset);
+      document.removeEventListener("visibilitychange", reset);
+      window.removeEventListener("orientationchange", reset);
+    };
+  }, []);
+
   // Drag the full-screen call down to shrink it into the floating window.
   const swipe = useRef<{ y: number; t: number; id: number } | null>(null);
   const onSwipeDown = (e: React.PointerEvent) => {
-    poke();
     if (embedded || st.phase === "incoming") return;
     if ((e.target as HTMLElement).closest("button, .pip, .cp-bubble")) return;
     swipe.current = { y: e.clientY, t: e.timeStamp, id: e.pointerId };
@@ -302,6 +390,10 @@ export function CallView({ embedded }: { embedded?: boolean }) {
       className={`call-panel${embedded ? " embedded" : " full"}${showVideo ? " video" : ""}${chrome ? "" : " chrome-off"}${st.phase === "ended" ? " ended" : ""}`}
       role="dialog"
       aria-label={label}
+      // Capture: a tap anywhere brings the controls back, whatever is under the finger. Touch too,
+      // for the moments after an interruption when a phone delivers touches but no pointer events.
+      onPointerDownCapture={poke}
+      onTouchStart={poke}
       onPointerDown={onSwipeDown}
       onPointerMove={onSwipeMove}
       onPointerUp={onSwipeUp}
@@ -319,7 +411,7 @@ export function CallView({ embedded }: { embedded?: boolean }) {
       {(st.video || localHasVideo) && (
         <video
           ref={mainVideo}
-          className={`cp-remote${st.peerSharing && !st.swapped ? " contain" : ""}`}
+          className={`cp-remote${(st.peerSharing && !st.swapped) || mainFit ? " contain" : ""}`}
           autoPlay
           playsInline
           muted
@@ -421,8 +513,8 @@ export function CallView({ embedded }: { embedded?: boolean }) {
         </button>
       )}
 
-      {st.phase === "active" && (st.swapped ? remoteHasVideo : localHasVideo) && (
-        <DraggablePip onTap={st.toggleSwap}>
+      {showSmall && (
+        <DraggablePip onTap={st.toggleSwap} aspect={smallAspect}>
           <video
             ref={smallVideo}
             autoPlay

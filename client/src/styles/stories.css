@@ -95,7 +95,7 @@
   overflow: hidden;
   background: #000;
 }
-@media (min-width: 761px) {
+@media (min-width: 761px) and (min-height: 521px), (min-width: 761px) and (pointer: fine) {
   .story-viewer {
     --story-w: min(440px, calc((100dvh - 48px) * 0.5625));
   }

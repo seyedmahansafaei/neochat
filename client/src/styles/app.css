@@ -2494,7 +2494,7 @@ button.tile:active {
 .as-cancel:hover {
   background: var(--fill-press);
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (pointer: coarse) and (max-height: 520px) {
   .overlay.action-overlay {
     place-items: end center;
     padding: 0 8px calc(8px + env(safe-area-inset-bottom, 0px));
@@ -6121,7 +6121,7 @@ html.privacy-blur #root {
   background: var(--panel);
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
 }
-@media (min-width: 761px) {
+@media (min-width: 761px) and (min-height: 521px), (min-width: 761px) and (pointer: fine) {
   .secret-screen {
     inset: 5vh auto 5vh 50%;
     width: min(560px, 92vw);
@@ -6883,7 +6883,7 @@ html.privacy-blur #root {
   object-fit: contain !important;
   background: #000;
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (pointer: coarse) and (max-height: 520px) {
   .gc-body {
     flex-direction: column;
   }

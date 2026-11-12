@@ -335,6 +335,62 @@
   top: calc(70px + env(safe-area-inset-top, 0px));
 }
 
+/* the self-view of a camera turned sideways */
+.pip.wide {
+  width: 150px;
+}
+
+/* ---------- phone turned sideways: the call fills the wide screen ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+  .call-panel.full {
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  }
+  .call-panel.full .cp-top {
+    padding: 6px 14px 0;
+  }
+  .call-panel.full .cp-center {
+    gap: 2px;
+    padding: 2px 20px;
+  }
+  .call-panel.full .cp-center h2 {
+    font-size: 20px;
+  }
+  .call-panel.full .cp-portrait {
+    zoom: 0.6;
+    margin-bottom: 10px;
+  }
+  .call-panel.full .cp-pill {
+    margin-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  .call-panel.full .cp-answer {
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  .call-panel.full .pip,
+  .call-panel.full .pip.wide {
+    width: auto;
+    height: min(38vh, 150px);
+  }
+  .call-panel.full .pip.tl,
+  .call-panel.full .pip.tr {
+    top: calc(12px + env(safe-area-inset-top, 0px));
+  }
+  .call-panel.full .pip.bl,
+  .call-panel.full .pip.br {
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  }
+  .call-panel.full .pip.tl,
+  .call-panel.full .pip.bl {
+    left: calc(16px + env(safe-area-inset-left, 0px));
+  }
+  .call-panel.full .pip.tr,
+  .call-panel.full .pip.br {
+    right: calc(16px + env(safe-area-inset-right, 0px));
+  }
+  .call-panel.full .cp-bubble {
+    bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* minimized: "return to call" pill */
 .call-mini {
   position: fixed;

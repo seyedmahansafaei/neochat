@@ -87,7 +87,7 @@
 [dir="rtl"] .dash-card.compact .col-side.closing {
   animation-name: side-out-rtl !important;
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (pointer: coarse) and (max-height: 520px) {
   .overlay.sheet-overlay.closing {
     animation: fade-out 260ms ease forwards !important;
   }
@@ -313,7 +313,7 @@ textarea {
   }
 }
 
-@media (min-width: 761px) {
+@media (min-width: 761px) and (min-height: 521px), (min-width: 761px) and (pointer: fine) {
   /* dialogs float over a softly blurred app */
   .overlay:not(.menu-overlay) {
     -webkit-backdrop-filter: blur(6px) saturate(120%);

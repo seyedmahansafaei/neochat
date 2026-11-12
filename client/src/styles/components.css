@@ -389,7 +389,7 @@
   display: none;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (pointer: coarse) and (max-height: 520px) {
   .overlay.sheet-overlay {
     place-items: end stretch;
     padding: 0;

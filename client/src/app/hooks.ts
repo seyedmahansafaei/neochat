@@ -14,7 +14,14 @@ export function useMedia(query: string) {
   return match;
 }
 
-export const useMobile = () => useMedia("(max-width: 760px)");
+/**
+ * The phone layout: narrow screens, and a phone turned sideways (a touch screen this short is never
+ * a tablet or a computer). Without the second part, turning the phone to watch a video call wide
+ * switched to the computer layout with the chat list and profile beside it.
+ * Keep in sync with the same media queries in the stylesheets.
+ */
+export const PHONE_QUERY = "(max-width: 760px), (pointer: coarse) and (max-height: 520px)";
+export const useMobile = () => useMedia(PHONE_QUERY);
 
 /**
  * The link to the server as the titles show it: "ok", or after a short grace (so a quick reconnect

@@ -202,6 +202,13 @@ async function createPeer(): Promise<RTCPeerConnection> {
     });
     if (!e.streams[0] && !remote.getTracks().includes(e.track)) remote.addTrack(e.track);
     useCall.setState({ remoteStream: remote });
+    // Their side was interrupted for a moment: show their photo meanwhile (not a frozen frame),
+    // then play again when the picture or the sound returns.
+    e.track.addEventListener("mute", () => useCall.setState({ remoteStream: remote }));
+    e.track.addEventListener("unmute", () => {
+      useCall.setState({ remoteStream: remote });
+      window.dispatchEvent(new Event(MEDIA_KICK));
+    });
     if (e.track.kind === "video") {
       // A camera turned on mid-call (voice -> video): the view follows the picture.
       const show = () => useCall.setState({ video: true, remoteStream: remote });
@@ -435,13 +442,67 @@ async function keepAwake() {
   }
 }
 
-document.addEventListener("visibilitychange", () => {
-  // The system drops the lock whenever the app is hidden; take it again on return.
-  if (document.visibilityState === "visible" && useCall.getState().phase === "active") {
-    keepAwake();
-    reviveCamera();
+/**
+ * Back from an interruption: the app was in the background, or something covered it for a moment
+ * (a permission or system dialog, an alarm, another app taking the camera or the sound). Phones
+ * pause the call's players and may end the camera or the microphone then; everything is picked up
+ * again so the call does not stay silent or frozen.
+ */
+function recover() {
+  if (document.visibilityState !== "visible") return;
+  const phase = useCall.getState().phase;
+  if (phase !== "active" && phase !== "connecting") return;
+  // The system drops the screen lock whenever the app is hidden; take it again.
+  keepAwake();
+  once("camera", reviveCamera);
+  once("mic", reviveMic);
+  window.dispatchEvent(new Event(MEDIA_KICK));
+}
+
+/** Focus, visibility and pageshow arrive together: one revive of each kind at a time. */
+const busy = new Set<string>();
+function once(key: string, fn: () => Promise<void>) {
+  if (busy.has(key)) return;
+  busy.add(key);
+  fn().finally(() => busy.delete(key));
+}
+
+/** Players listen for this and start again (and re-take their audio output) after an interruption. */
+export const MEDIA_KICK = "neochat:call-media";
+
+document.addEventListener("visibilitychange", recover);
+window.addEventListener("focus", recover);
+window.addEventListener("pageshow", recover);
+
+/** Like reviveCamera, for a microphone the system took away (a phone call, Siri, an alarm). */
+async function reviveMic() {
+  const st = useCall.getState();
+  const stream = st.localStream;
+  if (!stream || !pc) return;
+  if (stream.getAudioTracks().some((tr) => tr.readyState === "live")) return;
+  let track: MediaStreamTrack;
+  try {
+    track = (
+      await navigator.mediaDevices.getUserMedia({ audio: audioConstraints() })
+    ).getAudioTracks()[0];
+  } catch {
+    return;
   }
-});
+  const now = useCall.getState();
+  const cur = now.localStream;
+  if (!pc || !cur || cur.getAudioTracks().some((tr) => tr.readyState === "live")) {
+    track.stop();
+    return;
+  }
+  track.enabled = !now.muted;
+  const sender =
+    pc.getSenders().find((x) => x.track?.kind === "audio") ||
+    pc.getTransceivers().find((x) => x.receiver.track.kind === "audio")?.sender;
+  cur.getAudioTracks().forEach((tr) => cur.removeTrack(tr));
+  cur.addTrack(track);
+  await sender?.replaceTrack(track).catch(() => {});
+  useCall.setState({ localStream: new MediaStream(cur.getTracks()) });
+}
 
 /**
  * iOS stops the camera while the app is in the background. Back in the app, a camera that was on
@@ -461,12 +522,14 @@ async function reviveCamera() {
   } catch {
     return;
   }
-  if (useCall.getState().cameraOff || !pc) {
+  const now = useCall.getState();
+  const cur = now.localStream;
+  if (now.cameraOff || !pc || !cur || cur.getVideoTracks().some((tr) => tr.readyState === "live")) {
     track.stop();
     return;
   }
-  stream.getVideoTracks().forEach((tr) => stream.removeTrack(tr));
-  stream.addTrack(track);
+  cur.getVideoTracks().forEach((tr) => cur.removeTrack(tr));
+  cur.addTrack(track);
   const sender = pc
     .getTransceivers()
     .find(
@@ -475,7 +538,8 @@ async function reviveCamera() {
         (!x.sender.track || x.sender.track.readyState === "ended"),
     )?.sender;
   await sender?.replaceTrack(track).catch(() => {});
-  useCall.setState({ localStream: new MediaStream(stream.getTracks()) });
+  if (pc) tuneVideo(pc);
+  useCall.setState({ localStream: new MediaStream(cur.getTracks()) });
 }
 
 /** Whether this browser can route call audio to a chosen output (not iOS, where the system decides). */
@@ -813,6 +877,20 @@ export const useCall = create<CallState>((set, getState) => ({
     set({ videoAsk: false });
   },
 }));
+
+// A camera or microphone that the system ended (not the user) comes back as soon as it can.
+const watchedTracks = new WeakSet<MediaStreamTrack>();
+let watched: MediaStream | null = null;
+useCall.subscribe((st) => {
+  if (st.localStream === watched) return;
+  watched = st.localStream;
+  st.localStream?.getTracks().forEach((tr) => {
+    if (watchedTracks.has(tr)) return;
+    watchedTracks.add(tr);
+    // stop() (camera off, flip, hang up) does not fire "ended"; only the system does.
+    tr.addEventListener("ended", () => window.setTimeout(recover, 300));
+  });
+});
 
 // --- signaling events from the server ---
 

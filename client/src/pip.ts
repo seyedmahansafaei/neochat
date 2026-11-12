@@ -103,21 +103,44 @@ export async function openDocPip(): Promise<boolean> {
   }
 }
 
+/**
+ * Phones: the system window is only for while the app is away. Android plays it by making the
+ * hidden <video> full screen; when the app comes back (or the window closes) that full-screen layer
+ * can stay behind, invisible, on top of the page, so every touch lands on it: the call buttons stop
+ * answering and the chat no longer scrolls. Back in the app it is always taken down.
+ */
+function dropSystemPip() {
+  if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
+  const fs =
+    document.fullscreenElement ||
+    (document as Document & { webkitFullscreenElement?: Element }).webkitFullscreenElement;
+  if (fs && (fs === video || fs.closest(".call-panel, .call-float"))) {
+    const d = document as Document & { webkitExitFullscreen?: () => void };
+    if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    else d.webkitExitFullscreen?.();
+  }
+  usePip.setState({ system: false });
+}
+
 export function closePips() {
   usePip.getState().docWindow?.close();
   usePip.setState({ docWindow: null });
-  if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
+  dropSystemPip();
 }
+
+const touchDevice = () => window.matchMedia("(pointer: coarse)").matches;
 
 // Leaving the app during a video call: try the system window (works where the browser allows it
 // without a tap, e.g. Chrome with the video-conferencing auto picture-in-picture).
 document.addEventListener("visibilitychange", () => {
   const st = useCall.getState();
-  if (
-    document.visibilityState === "hidden" &&
-    st.phase === "active" &&
-    st.video &&
-    !usePip.getState().docWindow
-  )
-    enterSystemPip();
+  if (document.visibilityState === "visible") {
+    if (touchDevice()) dropSystemPip();
+    return;
+  }
+  if (st.phase === "active" && st.video && !usePip.getState().docWindow) enterSystemPip();
+});
+// A dialog over the app (permission, low battery, another app's alert) only takes the focus.
+window.addEventListener("focus", () => {
+  if (touchDevice() && document.visibilityState === "visible") dropSystemPip();
 });
