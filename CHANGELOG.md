@@ -2,6 +2,17 @@
 
 All notable changes to NeoChat are documented in this file.
 
+## [2.5.1] - 2026-11-12
+
+Fixes for one-to-one calls on phones. Nothing changes on the server side.
+
+### Fixed
+
+- After something covered the app for a moment during a video call (a system dialog, an alert, the app switcher), the screen could stop answering: tapping no longer brought back the call buttons, and after the call the chat would not scroll. A leftover invisible picture-in-picture layer caught every touch; it is now removed whenever the app comes back
+- The call no longer goes silent or freezes after such an interruption: the sound and picture start again by themselves, the sound goes back to the speaker it was on, and a camera or microphone the phone took away comes back
+- Turning a phone sideways no longer switches to the computer layout with the chat list and profile beside the call; the call fills the wide screen
+- A picture of the other shape (a phone held upright seen on a phone turned sideways, or the other way round) is shown whole and upright instead of a cropped strip, and your own small view follows your camera's shape
+
 ## [2.5.0] - 2026-11-10
 
 Two planned steps at once (2.2 and 2.3), a pass over how the app moves, and a round of fixes. The database upgrades itself on the first start. Group calls use one more UDP port: the top port of the call relay's range (49359 by default), which the installer already opened; on servers set up with random relay ports it is the call relay's port + 1.
