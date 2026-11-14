@@ -244,6 +244,16 @@ const en = {
   "call.failed": "The call could not be started. Try again.",
   "call.disabled": "Calls are disabled on this server",
   "call.noMedia": "Microphone/camera access was denied. Calls need HTTPS and permission.",
+  "call.micDenied":
+    "The browser refused the microphone. Allow it for this site (the lock icon next to the address, or the phone's settings for the browser) and try again.",
+  "call.camDenied":
+    "The browser refused the camera, so the call goes on with voice. Allow the camera for this site to be seen.",
+  "call.deviceBusy":
+    "The microphone or camera is in use by another app (another call, the camera, a recorder). Close it and try again.",
+  "call.noMic": "No microphone was found on this device.",
+  "call.noCamera": "The camera could not be started, so the call goes on with voice.",
+  "call.unsupported":
+    "This browser cannot make calls. Open NeoChat in Chrome, Samsung Internet, Firefox or Safari.",
   "call.ended": "Call ended",
   "call.backToCall": "Return to call",
   "call.secure": "Secure call on your server",
@@ -1432,6 +1442,16 @@ const fa: Dict = {
   "call.failed": "تماس برقرار نشد. دوباره امتحان کنید.",
   "call.disabled": "تماس روی این سرور غیرفعال است",
   "call.noMedia": "دسترسی به میکروفون/دوربین داده نشد. تماس به HTTPS و اجازه نیاز دارد.",
+  "call.micDenied":
+    "مرورگر اجازه‌ی میکروفون را نداد. از آیکون قفل کنار آدرس (یا تنظیمات گوشی برای مرورگر) میکروفون را برای این سایت مجاز کنید و دوباره تماس بگیرید.",
+  "call.camDenied":
+    "مرورگر اجازه‌ی دوربین را نداد، تماس صوتی ادامه پیدا می‌کند. برای دیده شدن، دوربین را برای این سایت مجاز کنید.",
+  "call.deviceBusy":
+    "میکروفون یا دوربین دست برنامه‌ی دیگری است (تماس دیگر، دوربین، ضبط صدا). آن را ببندید و دوباره امتحان کنید.",
+  "call.noMic": "میکروفونی روی این دستگاه پیدا نشد.",
+  "call.noCamera": "دوربین روشن نشد، تماس صوتی ادامه پیدا می‌کند.",
+  "call.unsupported":
+    "این مرورگر نمی‌تواند تماس بگیرد. نئوچت را در Chrome، Samsung Internet، Firefox یا Safari باز کنید.",
   "call.ended": "تماس پایان یافت",
   "call.backToCall": "بازگشت به تماس",
   "call.secure": "تماس امن روی سرور شما",

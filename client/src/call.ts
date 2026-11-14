@@ -135,28 +135,77 @@ const camera = (facing: "user" | "environment"): MediaTrackConstraints => ({
   frameRate: { ideal: 30, max: 30 },
 });
 
+const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+const errName = (e: unknown) => (e as { name?: string })?.name || "Error";
+
+/**
+ * One getUserMedia request that tries a few shapes before giving up. Many Android phones release
+ * the microphone or camera a moment late (a voice message just recorded, the previous call, the
+ * ringtone), so "busy" is retried after a short wait; settings a device cannot meet fall back to
+ * plain ones. A refusal is final: asking again would only be refused again.
+ */
+async function grab(shapes: MediaStreamConstraints[]): Promise<MediaStream> {
+  let last: unknown = null;
+  for (const c of shapes) {
+    for (const delay of [0, 400, 1000]) {
+      if (delay) await wait(delay);
+      try {
+        return await navigator.mediaDevices.getUserMedia(c);
+      } catch (e) {
+        last = e;
+        const n = errName(e);
+        if (n === "NotAllowedError" || n === "SecurityError") throw e;
+        // Busy or interrupted: the same request again after a pause. Anything else: next shape.
+        if (n !== "NotReadableError" && n !== "AbortError" && n !== "TrackStartError") break;
+      }
+    }
+  }
+  throw last;
+}
+
+/** The camera alone, with the same fallbacks as at the start of a call. */
+const cameraTrack = (facing: "user" | "environment") =>
+  grab([{ video: camera(facing) }, { video: { facingMode: facing } }, { video: true }]);
+
+/** What went wrong with the microphone or camera, in words the person can act on. */
+export function mediaProblem(e: unknown, what: "mic" | "camera"): Parameters<typeof translate>[1] {
+  if (!navigator.mediaDevices?.getUserMedia)
+    return window.isSecureContext ? "call.unsupported" : "call.noMedia";
+  const n = errName(e);
+  if (n === "NotAllowedError" || n === "PermissionDeniedError" || n === "SecurityError")
+    return what === "mic" ? "call.micDenied" : "call.camDenied";
+  if (n === "NotReadableError" || n === "TrackStartError" || n === "AbortError")
+    return "call.deviceBusy";
+  if (n === "NotFoundError" || n === "DevicesNotFoundError")
+    return what === "mic" ? "call.noMic" : "call.noCamera";
+  return "call.noMedia";
+}
+
+/**
+ * The call's microphone, and for a video call its camera. They are asked for separately: a camera
+ * that will not start (busy, picky, missing) no longer stops the call, which goes on with voice and
+ * says why. Only a microphone that cannot be had stops it.
+ */
 async function getMedia(video: boolean, facing: "user" | "environment" = "user") {
   // A microphone still held for voice messages can block the call's own on some phones.
   releaseMic();
+  if (!navigator.mediaDevices?.getUserMedia) throw new DOMException("no mediaDevices", "TypeError");
   const audio = audioConstraints();
+  if (!video) return grab([{ audio }, { audio: true }]);
+  // Both at once first: one permission prompt instead of two where nothing was granted yet.
   try {
-    return await navigator.mediaDevices.getUserMedia({
-      audio,
-      video: video ? camera(facing) : false,
-    });
-  } catch (e) {
-    const name = (e as DOMException)?.name;
-    if (name === "NotAllowedError" || name === "SecurityError") throw e;
-    // The camera is picky about the size or busy elsewhere: plain settings, then sound only.
-    if (video) {
-      try {
-        return await navigator.mediaDevices.getUserMedia({ audio, video: true });
-      } catch {
-        /* try without the camera */
-      }
-    }
-    return navigator.mediaDevices.getUserMedia({ audio });
+    return await navigator.mediaDevices.getUserMedia({ audio, video: camera(facing) });
+  } catch {
+    // One of the two failed; asking for each alone tells which, and keeps whatever works.
   }
+  const stream = await grab([{ audio }, { audio: true }]);
+  try {
+    const cam = await cameraTrack(facing);
+    cam.getVideoTracks().forEach((tr) => stream.addTrack(tr));
+  } catch (e) {
+    useApp.getState().toast(t(mediaProblem(e, "camera")), "error");
+  }
+  return stream;
 }
 
 /**
@@ -194,14 +243,19 @@ async function createPeer(): Promise<RTCPeerConnection> {
   const conn = new RTCPeerConnection({ iceServers, bundlePolicy: "max-bundle" });
   const st = useCall.getState();
   st.localStream?.getTracks().forEach((tr) => conn.addTrack(tr, st.localStream!));
-  const remote = new MediaStream();
+  let remote = new MediaStream();
   useCall.setState({ remoteStream: remote });
+  const publish = () => useCall.setState({ remoteStream: remote });
   conn.ontrack = (e) => {
-    e.streams[0]?.getTracks().forEach((tr) => {
-      if (!remote.getTracks().includes(tr)) remote.addTrack(tr);
-    });
-    if (!e.streams[0] && !remote.getTracks().includes(e.track)) remote.addTrack(e.track);
-    useCall.setState({ remoteStream: remote });
+    const incoming = [...(e.streams[0]?.getTracks() ?? []), e.track];
+    const fresh = incoming.filter(
+      (tr, i) => incoming.indexOf(tr) === i && !remote.getTracks().includes(tr),
+    );
+    // A new stream object each time, never tracks added to the one a player already has: iOS keeps
+    // playing what the stream held when it was attached, so a track added later (the sound, if it
+    // arrived after the player started) stayed silent for the whole call.
+    if (fresh.length) remote = new MediaStream([...remote.getTracks(), ...fresh]);
+    publish();
     // Their side was interrupted for a moment: show their photo meanwhile (not a frozen frame),
     // then play again when the picture or the sound returns.
     e.track.addEventListener("mute", () => useCall.setState({ remoteStream: remote }));
@@ -482,9 +536,7 @@ async function reviveMic() {
   if (stream.getAudioTracks().some((tr) => tr.readyState === "live")) return;
   let track: MediaStreamTrack;
   try {
-    track = (
-      await navigator.mediaDevices.getUserMedia({ audio: audioConstraints() })
-    ).getAudioTracks()[0];
+    track = (await grab([{ audio: audioConstraints() }, { audio: true }])).getAudioTracks()[0];
   } catch {
     return;
   }
@@ -516,9 +568,7 @@ async function reviveCamera() {
   if (live.length) return;
   let track: MediaStreamTrack;
   try {
-    track = (
-      await navigator.mediaDevices.getUserMedia({ video: camera(st.facing) })
-    ).getVideoTracks()[0];
+    track = (await cameraTrack(st.facing)).getVideoTracks()[0];
   } catch {
     return;
   }
@@ -657,8 +707,8 @@ export const useCall = create<CallState>((set, getState) => ({
     let stream: MediaStream;
     try {
       stream = await getMedia(video);
-    } catch {
-      app.toast(t("call.noMedia"), "error");
+    } catch (e) {
+      app.toast(t(mediaProblem(e, "mic")), "error");
       cleanup();
       return;
     }
@@ -686,8 +736,8 @@ export const useCall = create<CallState>((set, getState) => ({
     try {
       const stream = await getMedia(st.video);
       set({ localStream: stream });
-    } catch {
-      useApp.getState().toast(t("call.noMedia"), "error");
+    } catch (e) {
+      useApp.getState().toast(t(mediaProblem(e, "mic")), "error");
       wsSend("call_reject", { callId: st.callId });
       cleanup();
       return;
@@ -724,11 +774,9 @@ export const useCall = create<CallState>((set, getState) => ({
       }
       let track: MediaStreamTrack;
       try {
-        track = (
-          await navigator.mediaDevices.getUserMedia({ video: camera(st.facing) })
-        ).getVideoTracks()[0];
-      } catch {
-        useApp.getState().toast(t("call.noMedia"), "error");
+        track = (await cameraTrack(st.facing)).getVideoTracks()[0];
+      } catch (e) {
+        useApp.getState().toast(t(mediaProblem(e, "camera")), "error");
         return;
       }
       stream.addTrack(track);
@@ -764,11 +812,9 @@ export const useCall = create<CallState>((set, getState) => ({
     } else {
       let track: MediaStreamTrack;
       try {
-        track = (
-          await navigator.mediaDevices.getUserMedia({ video: camera(st.facing) })
-        ).getVideoTracks()[0];
-      } catch {
-        useApp.getState().toast(t("call.noMedia"), "error");
+        track = (await cameraTrack(st.facing)).getVideoTracks()[0];
+      } catch (e) {
+        useApp.getState().toast(t(mediaProblem(e, "camera")), "error");
         return;
       }
       const cur = getState().localStream || stream;
@@ -843,22 +889,43 @@ export const useCall = create<CallState>((set, getState) => ({
     const st = getState();
     if (!st.video || !st.localStream || st.cameraOff) return;
     const facing = st.facing === "user" ? "environment" : "user";
+    const stream = st.localStream;
+    const sender = pc?.getSenders().find((s) => s.track?.kind === "video");
+    const old = stream.getVideoTracks();
+    let track: MediaStreamTrack;
     try {
       // Same constraints as the first camera; a bare facingMode request falls back to 640×480.
-      const cam = await navigator.mediaDevices.getUserMedia({ video: camera(facing) });
-      const track = cam.getVideoTracks()[0];
-      const sender = pc?.getSenders().find((s) => s.track?.kind === "video");
-      await sender?.replaceTrack(track);
-      if (pc) tuneVideo(pc);
-      st.localStream.getVideoTracks().forEach((tr) => {
-        tr.stop();
-        st.localStream!.removeTrack(tr);
-      });
-      st.localStream.addTrack(track);
-      set({ facing, localStream: st.localStream });
+      track = (
+        await navigator.mediaDevices.getUserMedia({ video: camera(facing) })
+      ).getVideoTracks()[0];
     } catch {
-      /* device has a single camera */
+      // Many Android phones open one camera at a time: let go of this one, then take the other.
+      old.forEach((tr) => tr.stop());
+      try {
+        track = (await cameraTrack(facing)).getVideoTracks()[0];
+      } catch {
+        // A single camera after all: take the first one back.
+        try {
+          track = (await cameraTrack(st.facing)).getVideoTracks()[0];
+        } catch (e) {
+          useApp.getState().toast(t(mediaProblem(e, "camera")), "error");
+          return;
+        }
+        old.forEach((tr) => stream.removeTrack(tr));
+        stream.addTrack(track);
+        await sender?.replaceTrack(track).catch(() => {});
+        set({ localStream: new MediaStream(stream.getTracks()) });
+        return;
+      }
     }
+    await sender?.replaceTrack(track).catch(() => {});
+    if (pc) tuneVideo(pc);
+    old.forEach((tr) => {
+      tr.stop();
+      stream.removeTrack(tr);
+    });
+    stream.addTrack(track);
+    set({ facing, localStream: new MediaStream(stream.getTracks()) });
   },
 
   setMinimized(v) {
@@ -945,6 +1012,13 @@ async function onAccepted() {
   stopTone();
   useCall.setState({ phase: "connecting" });
   pc = await createPeer();
+  // A video call whose camera would not start here: still offer a video slot, so the other
+  // person's picture arrives and our camera can join later without a lost renegotiation.
+  if (
+    useCall.getState().video &&
+    !pc.getTransceivers().some((x) => x.receiver.track.kind === "video")
+  )
+    pc.addTransceiver("video", { direction: "recvonly" });
   const offer = await pc.createOffer();
   await pc.setLocalDescription(offer);
   tuneVideo(pc);

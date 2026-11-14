@@ -5,6 +5,7 @@ import { Icon } from "../components/Icon";
 import { Avatar } from "../components/ui";
 import { duration } from "../format";
 import { useT } from "../i18n";
+import { isIOS } from "../pwa";
 import { useApp } from "../store";
 import { useTick } from "./hooks";
 
@@ -20,6 +21,24 @@ const project = (v: number, rate = 0.99) => ((v / 1000) * rate) / (1 - rate);
  * undone as soon as the app is in front; after an interruption the audio is attached anew, which
  * also puts it back on the speaker it was on.
  */
+/**
+ * play() that does not give up: when the browser refuses to start sound on its own (iOS does this
+ * now and then, most often on the side that answered), it starts on the next touch anywhere, so a
+ * call never stays silent until it is ended.
+ */
+function play(el: HTMLMediaElement) {
+  el.play().catch((e) => {
+    if ((e as { name?: string })?.name !== "NotAllowedError") return;
+    const again = () => {
+      document.removeEventListener("pointerdown", again, true);
+      document.removeEventListener("touchend", again, true);
+      if (el.isConnected && el.paused && el.srcObject) el.play().catch(() => {});
+    };
+    document.addEventListener("pointerdown", again, true);
+    document.addEventListener("touchend", again, true);
+  });
+}
+
 function keepPlaying(el: HTMLMediaElement) {
   let interrupted = false;
   let quietUntil = 0;
@@ -36,7 +55,7 @@ function keepPlaying(el: HTMLMediaElement) {
       el.srcObject = s;
     }
     interrupted = false;
-    if (el.paused) el.play().catch(() => {});
+    if (el.paused) play(el);
   };
   const onPause = () => {
     if (!live() || performance.now() < quietUntil) return;
@@ -69,7 +88,7 @@ export function useStream<T extends HTMLMediaElement>(stream: MediaStream | null
     }
     if (el && el.srcObject !== (stream || null)) {
       el.srcObject = stream || null;
-      if (stream) el.play().catch(() => {});
+      if (stream) play(el);
     }
   });
   useEffect(
@@ -86,7 +105,8 @@ export function useStream<T extends HTMLMediaElement>(stream: MediaStream | null
 function useLevel(stream: MediaStream | null) {
   const [level, setLevel] = useState(0);
   useEffect(() => {
-    if (!stream?.getAudioTracks().length || typeof AudioContext === "undefined") return;
+    // iOS: feeding the call's sound into WebAudio can silence its player, so no wave there.
+    if (!stream?.getAudioTracks().length || typeof AudioContext === "undefined" || isIOS) return;
     let ctx: AudioContext;
     try {
       ctx = new AudioContext();

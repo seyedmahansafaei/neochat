@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { get, post, upload } from "./api";
 import { translate } from "./i18n";
+import { isIOS } from "./pwa";
 import { useApp } from "./store";
 import { releaseMic } from "./voice";
 import { onEvent, wsSend } from "./ws";
@@ -258,6 +259,15 @@ function startMeters() {
     const speaking: Record<number, boolean> = {};
     for (const [uid, stream] of sources) {
       if (!stream?.getAudioTracks().length) continue;
+      // iOS: other people's sound fed into WebAudio can go silent in its player, so their level
+      // comes from the connection itself instead.
+      if (isIOS && uid !== me) {
+        const tr = stream.getAudioTracks()[0];
+        const rx = pc?.getReceivers().find((r) => r.track === tr);
+        const level = rx?.getSynchronizationSources?.()[0]?.audioLevel ?? 0;
+        if (level > 0.05) speaking[uid] = true;
+        continue;
+      }
       const key = `${uid}:${stream.id}`;
       let n = nodes.get(key);
       if (!n) {
