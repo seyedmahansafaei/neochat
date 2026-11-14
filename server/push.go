@@ -243,6 +243,8 @@ type pushPayload struct {
 	Ring bool `json:"ring,omitempty"`
 	// Silent: shown without sound or vibration (the sender chose "send without sound").
 	Silent bool `json:"silent,omitempty"`
+	// URL opens a page of the app instead of a chat (a meeting's call link).
+	URL string `json:"url,omitempty"`
 }
 
 var mediaLabels = map[string][2]string{ // kind -> {en, fa}
@@ -459,6 +461,18 @@ func (s *Server) pushCall(call *Call, from *User) {
 	label := fmt.Sprintf("incoming:%v", call.Video)
 	s.deliver(subs, func(lang string) (pushPayload, bool) {
 		return pushPayload{Title: from.DisplayName, Body: pick(callLabels[label], lang), ChatID: call.ChatID, Tag: callTag(call.ChatID), Ring: true}, true
+	})
+}
+
+// pushMeeting rings someone invited to a meeting; the notification opens the meeting.
+func (s *Server) pushMeeting(gc *GroupCall, from *User, uid int64) {
+	subs := s.pushSubs(`SELECT id, endpoint, p256dh, auth, lang, user_id, session_id FROM push_subscriptions WHERE user_id=?`, uid)
+	s.deliver(subs, func(lang string) (pushPayload, bool) {
+		body := "Invites you to a video meeting: " + gc.Title
+		if lang == "fa" {
+			body = "شما را به جلسه‌ی تصویری دعوت کرده است: " + gc.Title
+		}
+		return pushPayload{Title: from.DisplayName, Body: body, Tag: "meet-" + gc.ID, Ring: true, URL: "/call/" + gc.link}, true
 	})
 }
 

@@ -197,3 +197,70 @@ func TestGroupCallForwardsMediaAndRules(t *testing.T) {
 	b.pc.Close()
 	g.pc.Close()
 }
+
+func TestMeeting(t *testing.T) {
+	s, _ := newGroupServer(t)
+	s.opts.RelayPorts = "52120-52130"
+
+	// The host starts a meeting with a waiting room and invites person 2.
+	b := newTestPeer(t, s, 2, false)
+	a := newTestPeer(t, s, 1, true)
+	a.send("gc_join", map[string]any{"mode": "meeting", "title": "Weekly", "users": []int64{2}, "lobby": true})
+	j := a.waitEvent("gc_joined")
+	if j["meeting"] != true || j["admin"] != true || j["title"] != "Weekly" || j["link"] == "" {
+		t.Fatalf("joined: %v", j)
+	}
+	link := j["link"].(string)
+
+	// Person 2's app rings, and they get in without knocking.
+	inv := b.waitEvent("gc_invite")
+	if inv["link"] != link || inv["title"] != "Weekly" {
+		t.Fatalf("invite: %v", inv)
+	}
+	b.send("gc_join", map[string]any{"link": link})
+	if e := b.waitEvent("gc_joined"); e["meeting"] != true || e["admin"] == true {
+		t.Fatalf("invited join: %v", e)
+	}
+
+	// The meeting is listed for its own people only.
+	if _, list := callList(t, s, s.handleGroupCalls, 2, nil); len(list) != 1 || list[0]["meeting"] != true {
+		t.Fatalf("invited list: %v", list)
+	}
+	if _, list := callList(t, s, s.handleGroupCalls, 3, nil); len(list) != 0 {
+		t.Fatalf("stranger sees the meeting: %v", list)
+	}
+
+	// Someone else with the link waits for the host while the waiting room is on.
+	c := newTestPeer(t, s, 3, false)
+	c.send("gc_join", map[string]any{"link": link})
+	if e := c.waitEvent("gc_failed"); e["reason"] != "forbidden" {
+		t.Fatalf("stranger walked in: %v", e)
+	}
+	c.send("gc_knock", map[string]any{"link": link})
+	c.waitEvent("gc_waiting")
+	a.send("gc_admin", map[string]any{"id": j["id"], "action": "admit", "user": 3})
+	c.waitEvent("gc_admitted")
+	c.send("gc_join", map[string]any{"link": link})
+	c.waitEvent("gc_joined")
+
+	// A device that shows nobody's picture is sent none; sound is not affected.
+	b.send("gc_view", map[string]any{"id": j["id"], "users": []int64{}})
+	gc := s.gcalls.get(j["id"].(string))
+	gc.mu.Lock()
+	p := gc.peers[2]
+	shows := p.wants(1)
+	gc.mu.Unlock()
+	if shows {
+		t.Fatal("view ignored")
+	}
+
+	// Without the host, the meeting goes on; ending it closes it for everyone.
+	a.send("gc_admin", map[string]any{"id": j["id"], "action": "end"})
+	b.waitEvent("gc_ended")
+	if s.gcalls.activeCount() != 0 {
+		t.Fatal("meeting not ended")
+	}
+	a.pc.Close()
+	b.pc.Close()
+	c.pc.Close()
+}

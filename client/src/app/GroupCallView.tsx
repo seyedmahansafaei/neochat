@@ -8,9 +8,36 @@ import { useT } from "../i18n";
 import { useApp } from "../store";
 import type { Chat } from "../types";
 import { useMobile, useTick } from "./hooks";
+import { InvitePeopleModal, MeetingInvite } from "./Meeting";
 import { useLayer } from "./nav";
 
 const REACTIONS = ["👍", "❤️", "😂", "🔥", "👏", "😮"];
+
+/**
+ * The order of the grid in a big call: whoever shows a screen, then the people who spoke most
+ * recently, then by arrival; I stay on the first page. Re-sorted at most every two seconds so
+ * tiles do not jump around while people talk over each other.
+ */
+function useGridOrder(parts: GCPart[], me: number | undefined, pageSize: number) {
+  const speaking = useGroupCall((s) => s.speaking);
+  const lastSpoke = useRef<Record<number, number>>({});
+  const now = Date.now();
+  for (const id of Object.keys(speaking)) lastSpoke.current[Number(id)] = now;
+  const slot = Math.floor(now / 2000);
+  return useMemo(() => {
+    const others = parts
+      .filter((p) => p.id !== me)
+      .sort(
+        (a, b) =>
+          Number(!!b.screen) - Number(!!a.screen) ||
+          (lastSpoke.current[b.id] || 0) - (lastSpoke.current[a.id] || 0) ||
+          a.joined - b.joined,
+      );
+    const mine = parts.find((p) => p.id === me);
+    if (mine) others.splice(Math.min(pageSize - 1, others.length), 0, mine);
+    return others;
+  }, [parts, me, pageSize, slot]); // eslint-disable-line react-hooks/exhaustive-deps
+}
 
 function Media({
   stream,
@@ -270,6 +297,9 @@ export function GroupCallView() {
   const me = useApp((s) => s.me?.id);
   const [people, setPeople] = useState(false);
   const [reacts, setReacts] = useState(false);
+  const [chat, setChat] = useState(false);
+  const [inviting, setInviting] = useState(false);
+  const [page, setPage] = useState(0);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   useLayer(true, () => st.setMinimized(true));
   const mine = info.participants.find((p) => p.id === me);
@@ -287,8 +317,23 @@ export function GroupCallView() {
       ps[0]
     );
   }, [info.participants]);
-  const visible = live ? info.participants.filter((p) => p.canTalk) : info.participants;
+  const everyone = live ? info.participants.filter((p) => p.canTalk) : info.participants;
+  // Big rooms are paged: a phone shows 6 at a time, a computer 9.
+  const pageSize = mobile ? 6 : 9;
+  const ordered = useGridOrder(everyone, me, pageSize);
+  const pages = Math.max(1, Math.ceil(ordered.length / pageSize));
+  const at = Math.min(page, pages - 1);
+  const visible = ordered.slice(at * pageSize, at * pageSize + pageSize);
   const count = info.participants.length;
+  // Only the pictures on screen are sent to this device (see setView): the stage of a live stream,
+  // or the page of the grid.
+  const shown = (live && host ? [host] : visible)
+    .filter((p) => p.id !== me && (p.video || p.screen))
+    .map((p) => p.id);
+  const shownKey = shown.join(",");
+  useEffect(() => {
+    useGroupCall.getState().setView(shownKey ? shownKey.split(",").map(Number) : []);
+  }, [shownKey]);
   const adminItems: MenuItem[] = [
     {
       icon: "link",
@@ -298,6 +343,19 @@ export function GroupCallView() {
         navigator.clipboard?.writeText(`${location.origin}/call/${info.link}`);
         useApp.getState().toast(t("gc.linkCopied"));
       },
+      hidden: !info.admin && !info.link,
+    },
+    {
+      icon: "user-plus",
+      label: t("meet.invite"),
+      onClick: () => setInviting(true),
+      hidden: !info.meeting || !info.admin,
+    },
+    {
+      icon: "lock",
+      label: info.lobby ? t("meet.lobbyOff") : t("meet.lobbyOn"),
+      onClick: () => st.admin("lobby", 0, !info.lobby),
+      hidden: !info.meeting || !info.admin,
     },
     {
       icon: st.recordingLocal ? "pause" : "play",
@@ -316,8 +374,10 @@ export function GroupCallView() {
       label: t("gc.endAll"),
       onClick: () => confirm(t("gc.endAsk")) && st.end(),
       danger: true,
+      hidden: !info.admin,
     },
   ];
+  const hasMenu = adminItems.some((i) => !i.hidden);
 
   return createPortal(
     <div className={`gc-view mode-${info.mode}`} role="dialog" aria-label={info.title}>
@@ -334,13 +394,13 @@ export function GroupCallView() {
           <b>{info.title}</b>
           <span>
             {live && <i className="gc-live-dot">{t("gc.live")}</i>}
-            {t(modeKey(info.mode))} ·{" "}
+            {info.meeting ? t("meet.label") : t(modeKey(info.mode))} ·{" "}
             {t("gc.count").replace("{n}", num(count, useApp.getState().lang))} ·{" "}
             {duration(Math.floor((Date.now() - info.startedAt) / 1000), useApp.getState().lang)}
             {info.recording && <i className="gc-rec"> · {t("gc.recording")}</i>}
           </span>
         </div>
-        {info.admin ? (
+        {hasMenu ? (
           <button
             className="icon-btn"
             onClick={(e) => setMenu({ x: e.clientX, y: e.clientY })}
@@ -362,13 +422,38 @@ export function GroupCallView() {
             </span>
           </div>
         ) : (
-          <div className={`gc-grid n${Math.min(visible.length, 9)}`}>
-            {visible.map((p) => (
-              <Tile p={p} key={p.id} />
-            ))}
+          <div className="gc-grid-wrap">
+            <div className={`gc-grid n${Math.min(visible.length, 9)}`}>
+              {visible.map((p) => (
+                <Tile p={p} key={p.id} />
+              ))}
+            </div>
+            {pages > 1 && (
+              <div className="gc-pager">
+                <button
+                  className="icon-btn"
+                  disabled={at === 0}
+                  onClick={() => setPage(at - 1)}
+                  aria-label={t("gc.prevPage")}
+                >
+                  <Icon name="back" size={20} className="flip-rtl" />
+                </button>
+                <span>
+                  {num(at + 1, useApp.getState().lang)} / {num(pages, useApp.getState().lang)}
+                </span>
+                <button
+                  className="icon-btn"
+                  disabled={at >= pages - 1}
+                  onClick={() => setPage(at + 1)}
+                  aria-label={t("gc.nextPage")}
+                >
+                  <Icon name="forward" size={20} className="flip-rtl" />
+                </button>
+              </div>
+            )}
           </div>
         )}
-        {info.mode !== "call" && <Comments live={live} />}
+        {(info.mode !== "call" || chat) && <Comments live={live} />}
       </div>
       <Floating />
       {reacts && (
@@ -410,6 +495,12 @@ export function GroupCallView() {
             <span>{t("gc.screen")}</span>
           </button>
         )}
+        {info.mode === "call" && (
+          <button className={`gc-btn${chat ? " on" : ""}`} onClick={() => setChat(!chat)}>
+            <Icon name="chat" size={24} />
+            <span>{t("gc.chat")}</span>
+          </button>
+        )}
         <button className={`gc-btn${reacts ? " on" : ""}`} onClick={() => setReacts(!reacts)}>
           <Icon name="smile" size={24} />
           <span>{t("gc.react")}</span>
@@ -424,6 +515,7 @@ export function GroupCallView() {
         </button>
       </footer>
       {people && <People onClose={() => setPeople(false)} />}
+      {inviting && <InvitePeopleModal onClose={() => setInviting(false)} />}
       {menu && <Menu x={menu.x} y={menu.y} items={adminItems} onClose={() => setMenu(null)} />}
     </div>,
     document.body,
@@ -493,9 +585,10 @@ export function GroupCallLayer() {
   const min = useGroupCall((s) => s.minimized);
   const waiting = useGroupCall((s) => !!s.waiting);
   const joining = useGroupCall((s) => s.joining);
-  if (waiting) return <Waiting />;
-  if (!on)
-    return joining
+  let layer: React.ReactNode = null;
+  if (waiting) layer = <Waiting />;
+  else if (!on)
+    layer = joining
       ? createPortal(
           <div className="gc-wait" role="status">
             <span className="spinner" />
@@ -503,7 +596,13 @@ export function GroupCallLayer() {
           document.body,
         )
       : null;
-  return min ? <GroupCallBar /> : <GroupCallView />;
+  else layer = min ? <GroupCallBar /> : <GroupCallView />;
+  return (
+    <>
+      {layer}
+      <MeetingInvite />
+    </>
+  );
 }
 
 /** Above a chat's messages while a room is on there: who is in it, and a button to join. */

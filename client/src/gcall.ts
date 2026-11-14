@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { get, post, upload } from "./api";
 import { translate } from "./i18n";
+import { grab, mediaProblem } from "./media";
+import { chime } from "./notify";
 import { isIOS } from "./pwa";
 import { useApp } from "./store";
 import { releaseMic } from "./voice";
@@ -35,6 +37,18 @@ export interface GCSummary {
   startedAt: number;
   faces: { id: number; name: string; avatar: string }[];
   ended?: boolean;
+  /** A meeting (video conference) that belongs to no chat. */
+  meeting?: boolean;
+  link?: string;
+  host?: number;
+}
+
+/** Someone rings me into their meeting. */
+export interface GCInvite {
+  id: string;
+  link: string;
+  title: string;
+  from: { id: number; name: string; avatar: string };
 }
 
 interface GCInfo {
@@ -51,6 +65,9 @@ interface GCInfo {
   channel: boolean;
   link?: string;
   knocks?: { id: number; name: string; avatar: string; at: number }[];
+  meeting?: boolean;
+  lobby?: boolean;
+  host?: number;
 }
 
 export interface GCComment {
@@ -84,9 +101,19 @@ interface GCState {
   floating: GCComment[];
   /** Rooms on in my chats (by chat id) and live stories (by person, key -owner). */
   active: Record<number, GCSummary>;
+  /** Meetings I was invited to (or host) that are on now, by id. */
+  meetings: Record<string, GCSummary>;
   waiting: { link: string; title: string } | null;
   recordingLocal: boolean;
+  invite: GCInvite | null;
   join(target: { chatId?: number; owner?: number; link?: string }, mode?: GCMode): Promise<void>;
+  /** Starts a meeting (video conference), rings the people chosen and joins it. */
+  startMeeting(title: string, users: number[], lobby: boolean): Promise<void>;
+  /** The host rings more people into the meeting. */
+  inviteMore(users: number[]): void;
+  /** Whose camera or screen this device shows now; the server sends only those. */
+  setView(users: number[]): void;
+  answerInvite(join: boolean): void;
   leave(): void;
   end(): void;
   toggleMic(): void;
@@ -147,6 +174,73 @@ async function attachTracks() {
     senderAt(1)?.replaceTrack(cam),
     senderAt(2)?.replaceTrack(scr),
   ]);
+  tuneSend(true);
+}
+
+/**
+ * How much my camera sends depends on how many people are in the room: each of them may be
+ * showing it on a small tile, and phones on mobile data receive many at once. Fewer bits and a
+ * smaller picture as the room grows keep a big meeting smooth for everyone.
+ */
+let sentTier = -1;
+function tuneSend(force = false) {
+  const n = useGroupCall.getState().info?.participants.length || 1;
+  const tier = n >= 9 ? 2 : n >= 4 ? 1 : 0;
+  if (!pc || (!force && tier === sentTier)) return;
+  sentTier = tier;
+  const set = async (sender: RTCRtpSender | undefined, bitrate: number, scale: number) => {
+    if (!sender?.track) return;
+    const prm = sender.getParameters();
+    if (!prm.encodings?.length) return;
+    prm.encodings.forEach((e) => {
+      e.maxBitrate = bitrate;
+      e.scaleResolutionDownBy = scale;
+    });
+    await sender.setParameters(prm).catch(() => {});
+  };
+  set(senderAt(1), [1_200_000, 650_000, 320_000][tier], [1, 1.5, 2][tier]);
+  set(senderAt(2), 1_500_000, 1);
+}
+
+// --- which pictures this device shows -----------------------------------------------------------
+
+let wantView: number[] | null = null;
+let sentView = "";
+/** Nothing is shown while the call is tucked away or the app is in the background. */
+function pushView() {
+  const st = useGroupCall.getState();
+  if (!st.info || wantView === null) return;
+  const ids = st.minimized || document.visibilityState === "hidden" ? [] : wantView;
+  const key = ids.join(",");
+  if (key === sentView) return;
+  if (send("gc_view", { users: ids })) sentView = key;
+}
+document.addEventListener("visibilitychange", pushView);
+
+// --- meeting invitations ---------------------------------------------------------------------------
+
+let ring: { stop(): void } | null = null;
+function stopRing() {
+  ring?.stop();
+  ring = null;
+}
+function startRing() {
+  stopRing();
+  const beat = () => {
+    chime();
+    navigator.vibrate?.([300, 150, 300]);
+  };
+  beat();
+  const id = window.setInterval(beat, 2500);
+  // Nobody answered: the invitation goes quiet and leaves.
+  const quiet = window.setTimeout(() => useGroupCall.getState().answerInvite(false), 45_000);
+  ring = {
+    stop() {
+      window.clearInterval(id);
+      window.clearTimeout(quiet);
+      navigator.vibrate?.(0);
+    },
+  };
 }
 
 function canTalk() {
@@ -159,7 +253,7 @@ async function ensureMic() {
   const st = useGroupCall.getState();
   if (st.local?.getAudioTracks().length) return;
   releaseMic();
-  const s = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints() });
+  const s = await grab([{ audio: audioConstraints() }, { audio: true }]);
   const local = st.local || new MediaStream();
   s.getAudioTracks().forEach((tr) => local.addTrack(tr));
   useGroupCall.setState({ local });
@@ -302,6 +396,9 @@ function startMeters() {
 }
 
 function cleanup() {
+  wantView = null;
+  sentView = "";
+  sentTier = -1;
   const st = useGroupCall.getState();
   st.local?.getTracks().forEach((tr) => tr.stop());
   st.screen?.getTracks().forEach((tr) => tr.stop());
@@ -382,8 +479,45 @@ export const useGroupCall = create<GCState>((set, getState) => ({
   comments: [],
   floating: [],
   active: {},
+  meetings: {},
   waiting: null,
   recordingLocal: false,
+  invite: null,
+
+  async startMeeting(title, users, lobby) {
+    if (getState().info || getState().joining) {
+      set({ minimized: false });
+      return;
+    }
+    set({ joining: true, waiting: null });
+    try {
+      pc = await createPeer();
+    } catch {
+      set({ joining: false });
+      toast("gc.failed", "error");
+      return;
+    }
+    if (!wsSend("gc_join", { mode: "meeting", title, users, lobby })) {
+      cleanup();
+      toast("gc.offline", "error");
+    }
+  },
+
+  inviteMore(users) {
+    if (users.length) send("gc_admin", { action: "invite", users });
+  },
+
+  setView(users) {
+    wantView = users;
+    pushView();
+  },
+
+  answerInvite(join) {
+    const inv = getState().invite;
+    stopRing();
+    set({ invite: null });
+    if (join && inv) getState().join({ link: inv.link });
+  },
 
   async join(target, mode) {
     if (getState().info || getState().joining) {
@@ -425,8 +559,8 @@ export const useGroupCall = create<GCState>((set, getState) => ({
     const unmute = async () => {
       try {
         await ensureMic();
-      } catch {
-        toast("gc.noMic", "error");
+      } catch (e) {
+        toast(mediaProblem(e, "mic"), "error");
         return;
       }
       getState()
@@ -460,15 +594,24 @@ export const useGroupCall = create<GCState>((set, getState) => ({
       return;
     }
     try {
-      const cam = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 24, max: 30 } },
-      });
+      const cam = await grab([
+        {
+          video: {
+            facingMode: "user",
+            width: { ideal: 960 },
+            height: { ideal: 540 },
+            frameRate: { ideal: 24, max: 30 },
+          },
+        },
+        { video: { facingMode: "user" } },
+        { video: true },
+      ]);
       const local = new MediaStream([...(st.local?.getTracks() || []), ...cam.getVideoTracks()]);
       set({ camOn: true, local });
       await attachTracks();
       send("gc_state", { video: true });
-    } catch {
-      toast("gc.noCam", "error");
+    } catch (e) {
+      toast(mediaProblem(e, "camera"), "error");
     }
   },
 
@@ -518,6 +661,7 @@ export const useGroupCall = create<GCState>((set, getState) => ({
 
   setMinimized(v) {
     set({ minimized: v });
+    pushView();
   },
 
   knock(link) {
@@ -546,8 +690,12 @@ export const useGroupCall = create<GCState>((set, getState) => ({
     try {
       const list = await get<GCSummary[]>("/api/group-calls");
       const active: Record<number, GCSummary> = {};
-      list.forEach((c) => (active[c.chatId || -c.owner] = c));
-      set({ active });
+      const meetings: Record<string, GCSummary> = {};
+      list.forEach((c) => {
+        if (c.meeting) meetings[c.id] = c;
+        else active[c.chatId || -c.owner] = c;
+      });
+      set({ active, meetings });
     } catch {
       /* stays as it was */
     }
@@ -557,7 +705,9 @@ export const useGroupCall = create<GCState>((set, getState) => ({
 onEvent("gc_joined", async (d: GCInfo) => {
   const me = useApp.getState().me?.id;
   const mine = d.participants.find((p) => p.id === me);
+  sentView = "";
   useGroupCall.setState({ info: d, joining: false, minimized: false, muted: true });
+  pushView();
   // People who may talk get their microphone ready (still muted) so unmuting is instant.
   if (mine?.canTalk && d.mode !== "live") {
     try {
@@ -615,6 +765,7 @@ onEvent("gc_update", (d: GCInfo) => {
   const streams: GCStreams = {};
   for (const [k, v] of Object.entries(st.streams)) if (ids.has(Number(k))) streams[Number(k)] = v;
   useGroupCall.setState({ info: d, streams });
+  tuneSend();
 });
 onEvent("gc_muted", () => {
   const st = useGroupCall.getState();
@@ -655,6 +806,15 @@ onEvent("gc_react", (d: Omit<GCComment, "key">) => {
   );
 });
 onEvent("gc_active", (d: GCSummary) => {
+  if (d.meeting) {
+    useGroupCall.setState((st) => {
+      const meetings = { ...st.meetings };
+      if (d.ended) delete meetings[d.id];
+      else meetings[d.id] = d;
+      return { meetings };
+    });
+    return;
+  }
   useGroupCall.setState((st) => {
     const active = { ...st.active };
     const key = d.chatId || -d.owner;
@@ -673,6 +833,21 @@ onEvent("gc_admitted", (d: { link: string }) => {
 onEvent("gc_denied", () => {
   useGroupCall.setState({ waiting: null });
   toast("gc.denied", "error");
+});
+onEvent("gc_invite", (d: GCInvite) => {
+  const st = useGroupCall.getState();
+  if (st.info?.id === d.id) return; // already in it
+  useGroupCall.setState({ invite: d });
+  // In another call already: the invitation shows, without ringing over that call.
+  if (!st.info) startRing();
+});
+onEvent("gc_active", (d: GCSummary) => {
+  // The meeting I was rung for ended before I answered.
+  const inv = useGroupCall.getState().invite;
+  if (d.ended && inv?.id === d.id) {
+    stopRing();
+    useGroupCall.setState({ invite: null });
+  }
 });
 onEvent("ready", () => {
   useGroupCall.getState().loadActive();

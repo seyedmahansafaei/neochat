@@ -30,6 +30,14 @@ import (
 //
 // A live story is a "live" room that belongs to a person instead of a chat; the people who can see
 // that person's stories can watch.
+//
+// A meeting (video conference) is a "call" room that belongs to no chat: its host starts it from the
+// Calls tab, invites people (their phones ring) and shares its link. Anyone on this server with the
+// link joins, or knocks first when the host turned on the waiting room.
+//
+// Big rooms: every device tells the server whose camera it is showing right now (the page of the
+// grid on screen), and only those pictures are sent to it. Sound always reaches everyone, and only
+// from people who are not muted.
 
 // GroupCall is one room.
 type GroupCall struct {
@@ -53,6 +61,9 @@ type GroupCall struct {
 	link      string
 	recording bool
 	isChannel bool
+	meeting   bool           // a video conference that belongs to no chat
+	lobby     bool           // meeting: people with the link knock first
+	invited   map[int64]bool // meeting: who the host invited (they join without knocking)
 	peak      int
 	emptyT    *time.Timer
 	ended     bool
@@ -71,6 +82,8 @@ type gcPeer struct {
 	hand     int64
 	joinedAt int64
 	senders  map[string]*webrtc.RTPSender
+	// view: whose camera and screen this device shows; nil (an older app) means everyone's.
+	view map[int64]bool
 
 	nmu         sync.Mutex
 	negotiating bool
@@ -83,10 +96,39 @@ type gcPeer struct {
 type gcTrack struct {
 	key    string
 	uid    int64
-	source string // mic | cam | screen
-	local  *webrtc.TrackLocalStaticRTP
+	source string                      // mic | cam | screen
+	local  *webrtc.TrackLocalStaticRTP // the microphone: one copy for everyone
+	// outs: a camera or screen gets one copy per viewer, so it is sent only to those showing it.
+	outs   map[int64]*webrtc.TrackLocalStaticRTP
 	remote *webrtc.TrackRemote
 	pub    *webrtc.PeerConnection
+}
+
+// wants: does this device show that person's picture right now?
+func (p *gcPeer) wants(uid int64) bool {
+	return p.view == nil || p.view[uid]
+}
+
+// subscribe sends a track to one more device. Call with gc.mu held.
+func (g *GroupCalls) subscribe(t *gcTrack, o *gcPeer) bool {
+	local := t.local
+	if t.source != "mic" {
+		l, err := webrtc.NewTrackLocalStaticRTP(t.remote.Codec().RTPCodecCapability, t.key, "u"+t.key)
+		if err != nil {
+			return false
+		}
+		local = l
+	}
+	sender, err := o.pc.AddTrack(local)
+	if err != nil {
+		return false
+	}
+	if t.source != "mic" {
+		t.outs[o.uid] = local
+	}
+	o.senders[t.key] = sender
+	go g.readRTCP(t, sender)
+	return true
 }
 
 // GroupCalls holds the rooms that are on.
@@ -175,6 +217,17 @@ func (g *GroupCalls) webrtcAPI() (*webrtc.API, error) {
 // they run it.
 func (g *GroupCalls) access(chatID, owner, uid int64, gc *GroupCall) (ok, admin bool) {
 	s := g.s
+	if gc != nil && gc.meeting {
+		gc.mu.Lock()
+		defer gc.mu.Unlock()
+		if uid == gc.StartedBy {
+			return true, true
+		}
+		if s.blocked(gc.StartedBy, uid) {
+			return false, false
+		}
+		return gc.invited[uid] || gc.admitted[uid] || !gc.lobby, false
+	}
 	if owner > 0 {
 		if owner == uid {
 			return true, true
@@ -243,13 +296,22 @@ func (g *GroupCalls) handle(c *Client, env wsEnvelope) {
 		Text      string          `json:"text"`
 		Emoji     string          `json:"emoji"`
 		On        bool            `json:"on"`
+		Title     string          `json:"title"`
+		Users     []int64         `json:"users"`
+		Lobby     bool            `json:"lobby"`
 	}
 	if json.Unmarshal(env.D, &d) != nil {
 		return
 	}
 	switch env.T {
 	case "gc_join":
+		if d.Mode == "meeting" && d.Link == "" && d.ChatID == 0 && d.Owner == 0 {
+			g.startMeeting(c, d.Title, d.Users, d.Lobby)
+			return
+		}
 		g.join(c, d.ChatID, d.Owner, d.Mode, d.Link)
+	case "gc_view":
+		g.setView(c, d.ID, d.Users)
 	case "gc_leave":
 		if gc := g.get(d.ID); gc != nil {
 			g.leave(gc, c.userID, c)
@@ -259,7 +321,7 @@ func (g *GroupCalls) handle(c *Client, env wsEnvelope) {
 	case "gc_state":
 		g.state(c, d.ID, d.Muted, d.Video, d.Screen, d.Hand)
 	case "gc_admin":
-		g.adminAction(c, d.ID, d.Action, d.User, d.On)
+		g.adminAction(c, d.ID, d.Action, d.User, d.On, d.Users)
 	case "gc_comment", "gc_react":
 		g.chatter(c, d.ID, env.T, d.Text, d.Emoji)
 	case "gc_knock":
@@ -396,10 +458,7 @@ func (g *GroupCalls) join(c *Client, chatID, owner int64, mode, link string) {
 	// Everything already being sent reaches the newcomer.
 	for _, t := range gc.tracks {
 		if t.uid != p.uid {
-			if sender, err := pc.AddTrack(t.local); err == nil {
-				p.senders[t.key] = sender
-				go g.readRTCP(t, sender)
-			}
+			g.subscribe(t, p)
 		}
 	}
 	gc.mu.Unlock()
@@ -494,7 +553,8 @@ func (g *GroupCalls) publish(gc *GroupCall, p *gcPeer, remote *webrtc.TrackRemot
 	if err != nil {
 		return
 	}
-	t := &gcTrack{key: key, uid: p.uid, source: source, local: local, remote: remote, pub: p.pc}
+	t := &gcTrack{key: key, uid: p.uid, source: source, local: local, remote: remote, pub: p.pc,
+		outs: map[int64]*webrtc.TrackLocalStaticRTP{}}
 	gc.mu.Lock()
 	if gc.ended || gc.peers[p.uid] != p {
 		gc.mu.Unlock()
@@ -503,12 +563,8 @@ func (g *GroupCalls) publish(gc *GroupCall, p *gcPeer, remote *webrtc.TrackRemot
 	gc.tracks[key] = t
 	var targets []*gcPeer
 	for _, o := range gc.peers {
-		if o.uid != p.uid {
-			if sender, err := o.pc.AddTrack(local); err == nil {
-				o.senders[key] = sender
-				targets = append(targets, o)
-				go g.readRTCP(t, sender)
-			}
+		if o.uid != p.uid && g.subscribe(t, o) {
+			targets = append(targets, o)
 		}
 	}
 	gc.mu.Unlock()
@@ -516,6 +572,7 @@ func (g *GroupCalls) publish(gc *GroupCall, p *gcPeer, remote *webrtc.TrackRemot
 		g.negotiate(gc, o)
 	}
 	buf := make([]byte, 1500)
+	var outs []*webrtc.TrackLocalStaticRTP
 	for {
 		n, _, err := remote.Read(buf)
 		if err != nil {
@@ -527,9 +584,22 @@ func (g *GroupCalls) publish(gc *GroupCall, p *gcPeer, remote *webrtc.TrackRemot
 			allowed = allowed && gc.canTalk(p)
 		} else {
 			allowed = gc.canShow(p)
+			// A picture goes only to the devices showing it.
+			outs = outs[:0]
+			for uid, l := range t.outs {
+				if o := gc.peers[uid]; o != nil && o.wants(p.uid) {
+					outs = append(outs, l)
+				}
+			}
 		}
 		gc.mu.Unlock()
 		if !allowed {
+			continue
+		}
+		if source != "mic" {
+			for _, l := range outs {
+				l.Write(buf[:n])
+			}
 			continue
 		}
 		if _, err := local.Write(buf[:n]); err != nil && !errors.Is(err, io.ErrClosedPipe) {
@@ -698,14 +768,14 @@ func (g *GroupCalls) state(c *Client, id string, muted, video, screen, hand *boo
 	g.broadcastState(gc)
 }
 
-func (g *GroupCalls) adminAction(c *Client, id, action string, target int64, on bool) {
+func (g *GroupCalls) adminAction(c *Client, id, action string, target int64, on bool, users []int64) {
 	gc := g.get(id)
 	if gc == nil {
 		return
 	}
 	gc.mu.Lock()
 	me := gc.peers[c.userID]
-	isAdmin := me != nil && me.admin
+	isAdmin := (me != nil && me.admin) || (gc.meeting && c.userID == gc.StartedBy)
 	gc.mu.Unlock()
 	if !isAdmin {
 		if gc.ChatID > 0 {
@@ -759,6 +829,17 @@ func (g *GroupCalls) adminAction(c *Client, id, action string, target int64, on 
 		}
 	case "joinMuted":
 		gc.joinMuted = on
+	case "lobby":
+		if gc.meeting {
+			gc.lobby = on
+		}
+	case "invite":
+		if gc.meeting {
+			gc.mu.Unlock()
+			g.invite(gc, c.userID, users)
+			g.broadcastState(gc)
+			return
+		}
 	case "record":
 		gc.recording = on
 	case "link":
@@ -855,6 +936,9 @@ func (g *GroupCalls) dropPeer(gc *GroupCall, p *gcPeer, emptyCheck bool) {
 	gc.mu.Lock()
 	if gc.peers[p.uid] == p {
 		delete(gc.peers, p.uid)
+		for _, t := range gc.tracks {
+			delete(t.outs, p.uid)
+		}
 	}
 	if p.awayT != nil {
 		p.awayT.Stop()
@@ -917,7 +1001,7 @@ func (g *GroupCalls) end(gc *GroupCall, reason string) {
 	g.s.db.Exec(`UPDATE group_calls SET ended_at=?, peak=? WHERE id=?`, nowMs(), gc.peak, gc.logID)
 	if gc.ChatID > 0 {
 		g.s.systemMessage(gc.ChatID, gc.StartedBy, fmt.Sprintf("gcall_end:%s:%d", gc.Mode, secs))
-	} else {
+	} else if gc.Owner > 0 {
 		g.s.notifyStories(gc.Owner, "contacts")
 	}
 	g.announce(gc)
@@ -977,7 +1061,12 @@ func (g *GroupCalls) info(gc *GroupCall, viewer int64) map[string]any {
 	})
 	out := map[string]any{"id": gc.ID, "chatId": gc.ChatID, "owner": gc.Owner, "mode": gc.Mode, "title": gc.Title,
 		"startedAt": gc.StartedAt, "participants": parts, "admin": isAdmin, "recording": gc.recording,
-		"joinMuted": gc.joinMuted, "channel": gc.isChannel}
+		"joinMuted": gc.joinMuted, "channel": gc.isChannel, "meeting": gc.meeting, "lobby": gc.lobby,
+		"host": gc.StartedBy}
+	// A meeting's link is for everyone in it to pass on, unless the host checks who comes in.
+	if gc.meeting && !gc.lobby {
+		out["link"] = gc.link
+	}
 	if isAdmin {
 		out["link"] = gc.link
 		knocks := []map[string]any{}
@@ -1013,14 +1102,23 @@ func (gc *GroupCall) summary() map[string]any {
 			faces = append(faces, map[string]any{"id": p.uid, "name": p.name, "avatar": p.avatar})
 		}
 	}
-	return map[string]any{"id": gc.ID, "chatId": gc.ChatID, "owner": gc.Owner, "mode": gc.Mode, "title": gc.Title,
+	out := map[string]any{"id": gc.ID, "chatId": gc.ChatID, "owner": gc.Owner, "mode": gc.Mode, "title": gc.Title,
 		"count": len(gc.peers), "startedAt": gc.StartedAt, "faces": faces, "ended": gc.ended}
+	if gc.meeting {
+		// Only the meeting's own people get its summary (see audience), so the link can go along.
+		out["meeting"] = true
+		out["link"] = gc.link
+		out["host"] = gc.StartedBy
+	}
+	return out
 }
 
 // announce tells the chat's members (or the person's story viewers) that the room changed.
 func (g *GroupCalls) announce(gc *GroupCall) {
 	var ids []int64
-	if gc.ChatID > 0 {
+	if gc.meeting {
+		ids = gc.audience()
+	} else if gc.ChatID > 0 {
 		ids, _ = g.s.memberIDs(gc.ChatID)
 	} else {
 		ids = append(g.s.directPartners(gc.Owner), gc.Owner)
@@ -1039,6 +1137,12 @@ func (s *Server) handleGroupCalls(w http.ResponseWriter, r *http.Request, u *Use
 	g.mu.Unlock()
 	out := []map[string]any{}
 	for _, gc := range list {
+		if gc.meeting {
+			if gc.inAudience(u.ID) {
+				out = append(out, gc.summary())
+			}
+			continue
+		}
 		if ok, _ := g.access(gc.ChatID, gc.Owner, u.ID, nil); ok {
 			out = append(out, gc.summary())
 		}
@@ -1067,4 +1171,174 @@ func (g *GroupCalls) activeCount() int {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	return len(g.byID)
+}
+
+// ---------------------------------------------------------------------------- meetings
+
+// startMeeting opens a video conference that belongs to no chat, puts its host in it and rings the
+// people invited.
+func (g *GroupCalls) startMeeting(c *Client, title string, users []int64, lobby bool) {
+	s := g.s
+	st := s.cfg()
+	if !st.CallsEnabled || !st.GroupCallsEnabled || !st.VideoCallsEnabled {
+		g.fail(c, "disabled")
+		return
+	}
+	if !s.limiter.allow("gcmeet:"+itoa(c.userID), 20, time.Hour) {
+		g.fail(c, "rate_limited")
+		return
+	}
+	u, err := s.userByID(c.userID)
+	if err != nil {
+		g.fail(c, "invalid")
+		return
+	}
+	title = trimLen(strings.TrimSpace(title), 80)
+	if title == "" {
+		title = u.DisplayName
+	}
+	gc := &GroupCall{ID: randomHex(8), Mode: "call", Title: title, StartedBy: c.userID, StartedAt: nowMs(),
+		peers: map[int64]*gcPeer{}, tracks: map[string]*gcTrack{}, speakers: map[int64]bool{},
+		kicked: map[int64]bool{}, admitted: map[int64]bool{}, knocks: map[int64]int64{},
+		meeting: true, lobby: lobby, invited: map[int64]bool{}, link: randomHex(6)}
+	g.mu.Lock()
+	g.byID[gc.ID] = gc
+	g.byLink[gc.link] = gc
+	g.mu.Unlock()
+	if res, err := s.db.Exec(`INSERT INTO group_calls(chat_id, owner_id, mode, started_by, started_at) VALUES(?,?,?,?,?)`,
+		0, 0, "meeting", c.userID, gc.StartedAt); err == nil {
+		gc.logID, _ = res.LastInsertId()
+	}
+	g.join(c, 0, 0, "call", gc.link)
+	gc.mu.Lock()
+	joined := gc.peers[c.userID] != nil
+	gc.mu.Unlock()
+	if !joined {
+		// The host could not get in (room full, media server down): nothing is left behind.
+		g.end(gc, "ended")
+		return
+	}
+	g.invite(gc, c.userID, users)
+}
+
+// invite rings people for a meeting: on their open app, and as a ringing notification.
+func (g *GroupCalls) invite(gc *GroupCall, from int64, users []int64) {
+	s := g.s
+	if len(users) == 0 {
+		return
+	}
+	if len(users) > 200 {
+		users = users[:200]
+	}
+	fu, err := s.userByID(from)
+	if err != nil {
+		return
+	}
+	max := s.cfg().GroupCallMax
+	gc.mu.Lock()
+	count := len(gc.invited)
+	var fresh []int64
+	for _, uid := range users {
+		if uid == from || uid <= 0 || gc.invited[uid] || count >= max {
+			continue
+		}
+		count++
+		fresh = append(fresh, uid)
+	}
+	gc.mu.Unlock()
+	if len(fresh) == 0 || !s.limiter.allow("gcinvite:"+itoa(from), 30, 10*time.Minute) {
+		return
+	}
+	var rung []int64
+	for _, uid := range fresh {
+		if s.blocked(uid, from) || s.blocked(from, uid) {
+			continue
+		}
+		if _, err := s.userByID(uid); err != nil {
+			continue
+		}
+		rung = append(rung, uid)
+	}
+	gc.mu.Lock()
+	for _, uid := range rung {
+		gc.invited[uid] = true
+	}
+	gc.mu.Unlock()
+	ev := map[string]any{"id": gc.ID, "link": gc.link, "title": gc.Title,
+		"from": map[string]any{"id": fu.ID, "name": fu.DisplayName, "avatar": fu.Avatar}}
+	for _, uid := range rung {
+		s.hub.sendTo(uid, "gc_invite", ev)
+		go s.pushMeeting(gc, fu, uid)
+	}
+	g.announce(gc)
+}
+
+// setView: the people whose camera this device shows now. Pictures that just came into view are
+// asked for a full frame, so they appear at once instead of after the next one.
+func (g *GroupCalls) setView(c *Client, id string, users []int64) {
+	gc := g.get(id)
+	if gc == nil {
+		return
+	}
+	if len(users) > 40 {
+		users = users[:40]
+	}
+	gc.mu.Lock()
+	p := gc.peers[c.userID]
+	if p == nil || p.client != c {
+		gc.mu.Unlock()
+		return
+	}
+	next := make(map[int64]bool, len(users))
+	var added []*gcTrack
+	for _, uid := range users {
+		next[uid] = true
+		if p.view != nil && p.view[uid] {
+			continue
+		}
+		for _, t := range gc.tracks {
+			if t.uid == uid && t.source != "mic" {
+				added = append(added, t)
+			}
+		}
+	}
+	p.view = next
+	gc.mu.Unlock()
+	for _, t := range added {
+		t.pub.WriteRTCP([]rtcp.Packet{&rtcp.PictureLossIndication{MediaSSRC: uint32(t.remote.SSRC())}})
+	}
+}
+
+// audience: everyone a meeting concerns (its host, who was invited or let in, who is in it).
+func (gc *GroupCall) audience() []int64 {
+	gc.mu.Lock()
+	defer gc.mu.Unlock()
+	seen := map[int64]bool{gc.StartedBy: true}
+	ids := []int64{gc.StartedBy}
+	add := func(uid int64) {
+		if !seen[uid] {
+			seen[uid] = true
+			ids = append(ids, uid)
+		}
+	}
+	for uid, ok := range gc.invited {
+		if ok {
+			add(uid)
+		}
+	}
+	for uid, ok := range gc.admitted {
+		if ok {
+			add(uid)
+		}
+	}
+	for uid := range gc.peers {
+		add(uid)
+	}
+	return ids
+}
+
+func (gc *GroupCall) inAudience(uid int64) bool {
+	gc.mu.Lock()
+	defer gc.mu.Unlock()
+	return uid == gc.StartedBy || gc.invited[uid] || gc.admitted[uid] || gc.peers[uid] != nil
 }

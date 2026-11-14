@@ -9,6 +9,7 @@ import { useApp } from "../store";
 import type { CallEntry } from "../types";
 import { SearchResults, useLargeTitle } from "./ChatList";
 import { useContacts, useMobile } from "./hooks";
+import { MeetingsSection } from "./Meeting";
 import { MobileHeader, PillSegment, RoundButton } from "./MobileHeader";
 import { useNewMenu } from "./NewMenu";
 
@@ -94,6 +95,7 @@ export function CallsPane() {
         />
       }
     >
+      {useApp.getState().config?.groupCallsEnabled !== false && <MeetingsSection big={isMobile} />}
       {list === null && (
         <div className="empty">
           <span className="spinner" />

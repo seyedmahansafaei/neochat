@@ -292,7 +292,7 @@ self.addEventListener("push", (e) => {
         tag: d.tag,
         renotify: !!d.tag,
         icon: "/app-icon/192.png",
-        data: { chatId: d.chatId },
+        data: { chatId: d.chatId, url: d.url },
         // An incoming call stays on screen and buzzes like a ringtone until it is handled.
         requireInteraction: !!d.ring,
         silent: !!d.silent,
@@ -305,16 +305,18 @@ self.addEventListener("push", (e) => {
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const chatId = e.notification.data && e.notification.data.chatId;
+  // A meeting invitation opens the meeting (its call link) instead of a chat.
+  const url = e.notification.data && e.notification.data.url;
   e.waitUntil(
     (async () => {
       const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       if (wins.length) {
         const win = wins.find((w) => w.focused) || wins[0];
         await win.focus();
-        win.postMessage({ type: "open-chat", chatId });
+        win.postMessage(url ? { type: "open-url", url } : { type: "open-chat", chatId });
         return;
       }
-      await self.clients.openWindow(chatId ? `/?chat=${chatId}` : "/");
+      await self.clients.openWindow(url || (chatId ? `/?chat=${chatId}` : "/"));
     })(),
   );
 });

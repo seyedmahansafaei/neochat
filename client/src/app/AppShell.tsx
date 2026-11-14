@@ -285,6 +285,9 @@ function DeepLinks() {
     if (!sw) return;
     const onMsg = (e: MessageEvent) => {
       if (e.data?.type === "open-chat" && e.data.chatId) useApp.getState().openChat(e.data.chatId);
+      const call =
+        e.data?.type === "open-url" && String(e.data.url || "").match(/^\/call\/([\w-]+)$/);
+      if (call) openCallLink(call[1]);
     };
     sw.addEventListener("message", onMsg);
     return () => sw.removeEventListener("message", onMsg);
