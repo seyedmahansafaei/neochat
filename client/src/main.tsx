@@ -1,5 +1,5 @@
 import { registerServiceWorker } from "./update";
-import { isIOS } from "./pwa";
+import { isIOS, isStandalone } from "./pwa";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
@@ -54,6 +54,25 @@ if (isIOS && window.visualViewport) {
   vv.addEventListener("resize", sync);
   vv.addEventListener("scroll", sync);
   sync();
+}
+
+// Installed iOS app: some iOS versions size the page to the screen minus the status bar, so
+// everything pinned to the bottom (the tab bar, the message box) floats a status bar's height above
+// the home indicator with an empty band under it. The phone screen is stretched by what is missing.
+if (isIOS && isStandalone()) {
+  const root = document.documentElement;
+  const fit = () => {
+    const portrait = window.innerHeight >= window.innerWidth;
+    const full = portrait
+      ? Math.max(screen.width, screen.height)
+      : Math.min(screen.width, screen.height);
+    const short = Math.round(full - window.innerHeight);
+    // Only the status bar's worth is the bug; anything else (split view, a keyboard) is real.
+    root.style.setProperty("--ios-short", short > 0 && short <= 64 ? `${short}px` : "0px");
+  };
+  fit();
+  window.addEventListener("resize", fit);
+  window.addEventListener("orientationchange", () => window.setTimeout(fit, 300));
 }
 
 // iOS scrolls the whole page up to make room for the keyboard and sometimes leaves it there after

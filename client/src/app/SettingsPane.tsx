@@ -8,8 +8,6 @@ import { DataStorage } from "./DataStorage";
 import { ChatAppearance } from "./ChatAppearance";
 import { useMobile } from "./hooks";
 import { goBack, useLayer } from "./nav";
-import { RoundButton } from "./MobileHeader";
-import { QrModal } from "./QrModal";
 import { MyStorage } from "./MyStorage";
 import { confirmAction } from "../components/sheet";
 import { Avatar, Modal, Toggle } from "../components/ui";
@@ -75,7 +73,6 @@ export function SettingsPane() {
   const [error, setError] = useState("");
   const [sessions, setSessions] = useState<Session[]>([]);
   const [pwOpen, setPwOpen] = useState(false);
-  const [qrOpen, setQrOpen] = useState(false);
   const [myPhoto, setMyPhoto] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
@@ -460,7 +457,6 @@ export function SettingsPane() {
           {isMobile ? (
             <div className="pf-me">
               <div className="pf-me-top">
-                <RoundButton icon="grid-qr" label={t("qr.mine")} onClick={() => setQrOpen(true)} />
                 <button
                   className={`pf-edit${editingProfile ? " on" : ""}`}
                   onClick={() => setEditingProfile((v) => !v)}
@@ -518,7 +514,6 @@ export function SettingsPane() {
               </div>
             </div>
           )}
-          {qrOpen && <QrModal onClose={() => setQrOpen(false)} />}
           {myPhoto && me.avatar && (
             <PhotoViewer
               media={me.avatar}

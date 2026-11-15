@@ -2411,3 +2411,15 @@ html:has(.phone) body {
   padding: 0 18px;
   border-radius: 25px;
 }
+
+/* Settings: the tab screen already leaves room for the status bar; the profile block no longer
+   adds it a second time, so Edit sits on the same line as the round buttons of the other tabs. */
+.phone .tab-screen .pf-me {
+  padding-top: 4px;
+}
+
+/* Installed iOS app with a page shorter than the screen (see main.tsx): the phone screen reaches
+   the real bottom, so the tab bar keeps its small gap above the home indicator. */
+html:not(.kb-open) .phone {
+  bottom: calc(-1 * var(--ios-short, 0px));
+}

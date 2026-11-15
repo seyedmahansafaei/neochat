@@ -2290,7 +2290,8 @@ button.tile:active {
 .me-card .avatar-edit {
   position: relative;
 }
-.me-card .avatar-edit button {
+/* Only the small camera button sits on the photo's edge; the photo itself is a button too. */
+.me-card .avatar-edit > .icon-btn {
   position: absolute;
   bottom: -2px;
   inset-inline-end: -2px;
