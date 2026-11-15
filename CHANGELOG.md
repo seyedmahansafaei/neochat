@@ -2,6 +2,24 @@
 
 All notable changes to NeoChat are documented in this file.
 
+## [2.6.0] - 2026-11-15
+
+Video meetings for many people, and calls that work on more phones. No new ports and no database changes: meetings use the group calls' media port opened since 2.5.0.
+
+### Added
+
+- Video meetings: a video conference that belongs to no chat. Start one from the Calls tab, give it a name and choose people to ring; their phones ring (in the app and as a ringing notification) and they join with one tap. The meeting has a link anyone on this server can use; with the waiting room on, people coming by link wait until the host lets them in. The host can ring more people, mute or remove someone, and end it for everyone. Meetings on now are listed at the top of the Calls tab for the people in them
+- Big rooms stay smooth: each device receives only the cameras it shows (none while the call is tucked away or the app is in the background), and cameras send less as the room grows
+- The group call grid is paged (6 on phones, 9 on computers), with whoever shows a screen and whoever spoke last first; video calls get a chat panel
+
+### Fixed
+
+- Video calls failed on many Android phones with "Microphone/camera access was denied" although HTTPS was on: the microphone and camera are now asked for separately, retried when the phone releases them late and tried with plainer settings; a camera that will not start no longer cancels the call, which goes on with voice
+- The error now says what actually went wrong (refused by the browser, in use by another app, not found, a browser that cannot make calls)
+- Switching between the front and back camera works on phones that open one camera at a time
+- Calls on iPhone could stay silent: sound that arrived after the call started was never played; it now always plays, and sound the browser refuses to start begins at the next touch
+- On phones the call buttons always fit on one row
+
 ## [2.5.1] - 2026-11-12
 
 Fixes for one-to-one calls on phones. Nothing changes on the server side.
