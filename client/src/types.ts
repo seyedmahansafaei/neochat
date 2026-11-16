@@ -263,6 +263,10 @@ export interface PublicConfig {
   mediaRetentionDays: number;
   callsEnabled: boolean;
   groupCallsEnabled?: boolean;
+  /** The in-app map (tiles through this server); off when the admin cleared its source. */
+  mapsEnabled?: boolean;
+  /** The map comes from OpenStreetMap, which asks to be credited on it. */
+  mapOSM?: boolean;
   videoCallsEnabled: boolean;
   adsEnabled: boolean;
   adsChannelEvery: number;

@@ -69,6 +69,8 @@ type Settings struct {
 	// LinkPreviews: "off", "public" (sites on the internet only) or "all" (internal sites too,
 	// for isolated networks; the server then fetches addresses inside your network).
 	LinkPreviews string `json:"linkPreviews"`
+	// MapTiles: where the server fetches map tiles ({z}/{x}/{y} address); empty turns the map off.
+	MapTiles string `json:"mapTiles"`
 }
 
 func defaultSettings() Settings {
@@ -109,6 +111,7 @@ func defaultSettings() Settings {
 		AdsEnabled:           true,
 		AdsChannelEvery:      20,
 		LinkPreviews:         "public",
+		MapTiles:             defaultMapTiles,
 	}
 }
 
@@ -138,6 +141,10 @@ func (st *Settings) normalize() {
 	}
 	if st.LinkPreviews != "off" && st.LinkPreviews != "public" && st.LinkPreviews != "all" {
 		st.LinkPreviews = d.LinkPreviews
+	}
+	st.MapTiles = strings.TrimSpace(st.MapTiles)
+	if !validMapTiles(st.MapTiles) {
+		st.MapTiles = d.MapTiles
 	}
 	clamp := func(v *int, min, max int) {
 		if *v < min {
@@ -269,6 +276,8 @@ func (s *Server) publicConfig() map[string]any {
 		"callsEnabled":        st.CallsEnabled,
 		"videoCallsEnabled":   st.VideoCallsEnabled,
 		"groupCallsEnabled":   st.GroupCallsEnabled && st.CallsEnabled,
+		"mapsEnabled":         st.MapTiles != "",
+		"mapOSM":              strings.Contains(st.MapTiles, "openstreetmap.org"),
 		"adsEnabled":          st.AdsEnabled,
 		"reactionEmojis":      st.ReactionEmojis,
 		"adsChannelEvery":     st.AdsChannelEvery,

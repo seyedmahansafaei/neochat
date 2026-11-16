@@ -45,6 +45,7 @@ interface Settings {
   callRingSeconds: number;
   groupCallsEnabled: boolean;
   groupCallMax: number;
+  mapTiles: string;
   adsEnabled: boolean;
   adsChannelEvery: number;
 }
@@ -585,6 +586,25 @@ export function SettingsPage({ section }: { section: "branding" | "access" | "li
                 value={(s.extraIceServers || []).join("\n")}
                 onChange={(e) => set("extraIceServers", e.target.value.split("\n"))}
                 placeholder="stun:stun.example.com:3478"
+              />
+            </div>
+          </Section>
+          <Section
+            icon="server"
+            title={L("نقشه", "Map")}
+            desc={L(
+              "نقشه‌ی داخل برنامه از این سرور بارگیری می‌شود: سرور هر کاشی نقشه را یک بار از این آدرس می‌گیرد و نگه می‌دارد. اگر OpenStreetMap از سرور در دسترس نیست، آدرس سرویس نقشه‌ی دیگری با {z}/{x}/{y} بدهید؛ خالی = نقشه خاموش.",
+              "The in-app map loads through this server: it fetches each map tile once from this address and keeps it. If OpenStreetMap is not reachable from the server, give another tile service with {z}/{x}/{y}; empty turns the map off.",
+            )}
+          >
+            <div className="field">
+              <label>{L("آدرس کاشی‌های نقشه", "Map tile address")}</label>
+              <input
+                className="input ltr"
+                dir="ltr"
+                value={s.mapTiles}
+                onChange={(e) => set("mapTiles", e.target.value)}
+                placeholder="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
               />
             </div>
           </Section>

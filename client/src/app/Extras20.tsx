@@ -8,6 +8,7 @@ import { errorText, useT } from "../i18n";
 import { useApp } from "../store";
 import type { ContactData, GifData, LocationData, Message, StickerData, User } from "../types";
 import { GifMedia, PackModal } from "./Expression";
+import { MapPicker, MapScreen, MapView, mapsOn } from "./MapView";
 
 // 2.0 message kinds: stickers, GIFs, round video messages, contact cards and locations.
 
@@ -217,25 +218,47 @@ export function LocationContent({ m }: { m: Message }) {
   const ago = d.updatedAt ? Math.max(0, Math.round((now - d.updatedAt) / 60_000)) : 0;
   const left = live ? Math.max(1, Math.round((d.liveUntil! - now) / 60_000)) : 0;
   const coords = `${d.lat.toFixed(5)}, ${d.lng.toFixed(5)}`;
+  const [full, setFull] = useState(false);
+  const at = { lat: d.lat, lng: d.lng };
   return (
     <div className={`loc-card${live ? " live" : ""}`}>
-      <a
-        className="loc-map"
-        href={`geo:${d.lat},${d.lng}`}
-        onClick={(e) => {
-          // Phones open their map app with geo:; computers get a web map.
-          if (!/Android|iPhone|iPad/i.test(navigator.userAgent)) {
-            e.preventDefault();
-            window.open(mapLinks(d.lat, d.lng)[0].href, "_blank", "noopener");
-          }
-        }}
-      >
-        <span className="loc-grid" aria-hidden="true" />
-        <span className="loc-pin">
-          <Icon name="pin" size={20} />
-        </span>
-        {live && <span className="loc-pulse" aria-hidden="true" />}
-      </a>
+      {mapsOn() ? (
+        // The real map, from this server; a tap opens it full screen.
+        <button
+          className="loc-map has-map"
+          onClick={() => setFull(true)}
+          aria-label={t("map.open")}
+        >
+          <MapView center={at} pin={at} zoom={15} />
+          {live && <span className="loc-pulse" aria-hidden="true" />}
+        </button>
+      ) : (
+        <a
+          className="loc-map"
+          href={`geo:${d.lat},${d.lng}`}
+          onClick={(e) => {
+            // Phones open their map app with geo:; computers get a web map.
+            if (!/Android|iPhone|iPad/i.test(navigator.userAgent)) {
+              e.preventDefault();
+              window.open(mapLinks(d.lat, d.lng)[0].href, "_blank", "noopener");
+            }
+          }}
+        >
+          <span className="loc-grid" aria-hidden="true" />
+          <span className="loc-pin">
+            <Icon name="pin" size={20} />
+          </span>
+          {live && <span className="loc-pulse" aria-hidden="true" />}
+        </a>
+      )}
+      {full && (
+        <MapScreen
+          title={live ? t("loc.live") : d.title || t("loc.location")}
+          at={at}
+          links={mapLinks(d.lat, d.lng)}
+          onClose={() => setFull(false)}
+        />
+      )}
       <div className="loc-info">
         <b>{live ? t("loc.live") : d.title || t("loc.location")}</b>
         <span className="ltr">{coords}</span>
@@ -295,10 +318,13 @@ export function ContactPicker({
   onPick,
   onClose,
   title,
+  exclude,
 }: {
   onPick: (u: User) => void;
   onClose: () => void;
   title?: string;
+  /** People who cannot be picked here (left out of the list). */
+  exclude?: (u: User) => boolean;
 }) {
   const t = useT();
   const chats = useApp((s) => s.chats);
@@ -321,7 +347,9 @@ export function ContactPicker({
       .then((r) => setFound(r.users || []))
       .catch(() => setFound([]));
   }, [dq]);
-  const list = [...people, ...found.filter((u) => !people.some((p) => p.id === u.id))];
+  const list = [...people, ...found.filter((u) => !people.some((p) => p.id === u.id))].filter(
+    (u) => !exclude?.(u),
+  );
   return (
     <Modal title={title || t("cc.pick")} onClose={onClose}>
       <SearchField value={q} onChange={setQ} placeholder={t("common.search")} />
@@ -355,6 +383,34 @@ export function LocationPicker({
   const lang = useApp((s) => s.lang);
   const [pos, setPos] = useState<GeolocationPosition | null>(null);
   const [err, setErr] = useState("");
+  const [picking, setPicking] = useState(false);
+  const pickOnMap = mapsOn() && (
+    <div className="card-group">
+      <button className="item" onClick={() => setPicking(true)}>
+        <span className="item-icon" style={{ background: "#0a84ff" }}>
+          <Icon name="marker" size={17} />
+        </span>
+        <div className="grow">
+          {t("map.pick")}
+          <div className="muted">{t("map.pickHint")}</div>
+        </div>
+      </button>
+    </div>
+  );
+  const picker = picking && (
+    <MapPicker
+      start={
+        pos
+          ? { lat: pos.coords.latitude, lng: pos.coords.longitude }
+          : { lat: 35.6997, lng: 51.338 } // nothing known yet: Tehran
+      }
+      onPick={(c) => {
+        onSend({ lat: c.lat, lng: c.lng });
+        onClose();
+      }}
+      onClose={() => setPicking(false)}
+    />
+  );
   useEffect(() => {
     if (!navigator.geolocation) return setErr(t("loc.unsupported"));
     const id = navigator.geolocation.watchPosition(
@@ -380,13 +436,28 @@ export function LocationPicker({
   return (
     <Modal title={t("loc.send")} onClose={onClose}>
       {err ? (
-        <div className="form-error">{err}</div>
+        <>
+          <div className="form-error">{err}</div>
+          {pickOnMap}
+        </>
       ) : !pos ? (
-        <div className="loc-wait">
-          <span className="spinner" /> {t("loc.finding")}
-        </div>
+        <>
+          <div className="loc-wait">
+            <span className="spinner" /> {t("loc.finding")}
+          </div>
+          {pickOnMap}
+        </>
       ) : (
         <>
+          {mapsOn() && (
+            <div className="loc-preview">
+              <MapView
+                center={{ lat: pos.coords.latitude, lng: pos.coords.longitude }}
+                pin={{ lat: pos.coords.latitude, lng: pos.coords.longitude }}
+                zoom={16}
+              />
+            </div>
+          )}
           <div className="card-group">
             <button className="item" onClick={() => send()}>
               <span className="item-icon" style={{ background: "#ff3b30" }}>
@@ -413,8 +484,10 @@ export function LocationPicker({
             ))}
           </div>
           <p className="muted ga-note">{t("loc.liveHint")}</p>
+          {pickOnMap}
         </>
       )}
+      {picker}
     </Modal>
   );
 }

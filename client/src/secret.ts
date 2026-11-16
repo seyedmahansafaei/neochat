@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import { del, get, post } from "./api";
-import { errorText } from "./i18n";
+import { del, get, post, upload } from "./api";
+import { errorText, translate } from "./i18n";
 import { useApp } from "./store";
 import type { User } from "./types";
 import { onEvent } from "./ws";
@@ -10,6 +10,10 @@ import { onEvent } from "./ws";
 // (non-extractable, kept in IndexedDB); the shared AES-GCM key is derived on both devices. The
 // server relays ciphertext and forgets each message once it is delivered. Messages live only in
 // this device's storage and disappear with the self-destruct timer.
+//
+// Photos, videos, files and voice messages are encrypted on the phone with a fresh key each
+// (AES-GCM) before upload; the server keeps only that ciphertext, and only until the other device
+// has fetched it. The file's key travels inside the encrypted message.
 
 export interface SecretChat {
   id: number;
@@ -22,18 +26,42 @@ export interface SecretChat {
   ttl: number;
   fingerprint?: string;
   createdAt: number;
+  /** Incoming messages newer than this were not on screen yet. */
+  seen: number;
+}
+
+export interface SecretFile {
+  name: string;
+  type: string;
+  size: number;
+  voice?: boolean;
+  /** Seconds, for a voice message. */
+  dur?: number;
+  /** The file itself, on this device only (absent while it is fetched and decrypted). */
+  blob?: Blob;
+  sending?: boolean;
+  failed?: boolean;
+}
+
+/** Where an incoming file waits on the server, and its key (until it is fetched). */
+interface FileRef {
+  id: string;
+  key: string;
+  iv: string;
 }
 
 export interface SecretMsg {
   key: string;
   chatId: number;
   out: boolean;
-  kind: "text" | "ttl";
+  kind: "text" | "ttl" | "file";
   text: string;
   ttl: number;
   at: number;
   /** When it is deleted (counting from when it was first on screen). */
   expiresAt?: number;
+  file?: SecretFile;
+  ref?: FileRef;
 }
 
 interface Stored {
@@ -43,6 +71,7 @@ interface Stored {
   aes?: CryptoKey;
   ttl: number;
   fingerprint?: string;
+  seen?: number;
 }
 
 interface SecretState {
@@ -96,6 +125,7 @@ async function tx<T>(
 }
 
 const getStored = (id: number) => tx<Stored | undefined>("chats", "readonly", (s) => s.get(id));
+const allStored = () => tx<Stored[]>("chats", "readonly", (s) => s.getAll());
 const putStored = (x: Stored) => tx("chats", "readwrite", (s) => void s.put(x));
 const delStored = (id: number) => tx("chats", "readwrite", (s) => void s.delete(id));
 const putMsg = (m: SecretMsg) => tx("msgs", "readwrite", (s) => void s.put(m));
@@ -162,10 +192,11 @@ async function open(aes: CryptoKey, body: string) {
   const { iv, ct } = JSON.parse(body);
   const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv) }, aes, unb64(ct));
   return JSON.parse(new TextDecoder().decode(pt)) as {
-    k: "text" | "ttl";
+    k: "text" | "ttl" | "file";
     t?: string;
     ttl: number;
     at: number;
+    f?: FileRef & Omit<SecretFile, "blob" | "sending" | "failed">;
   };
 }
 
@@ -196,6 +227,20 @@ export async function refreshSecrets() {
   } catch {
     return;
   }
+  // What the server no longer has (ended by the other side, declined, or by another device of
+  // mine) leaves this device too: its keys and every message and file it kept.
+  const live = new Set(list.map((c) => c.id));
+  const was = useSecret.getState();
+  for (const st of await allStored().catch(() => [] as Stored[])) {
+    if (live.has(st.id)) continue;
+    await wipeLocal(st.id);
+    const gone = was.chats.find((c) => c.id === st.id);
+    if (gone && was.open === st.id) {
+      const app = useApp.getState();
+      app.toast(translate(app.lang, "sc.ended").replace("{name}", gone.peer.displayName));
+      useSecret.setState({ open: null });
+    }
+  }
   const out: SecretChat[] = [];
   for (const c of list) {
     const st = c.forMe ? undefined : await getStored(c.id).catch(() => undefined);
@@ -214,10 +259,34 @@ export async function refreshSecrets() {
       ttl: st?.ttl || 0,
       fingerprint: st?.fingerprint,
       createdAt: c.createdAt,
+      seen: st?.seen || 0,
     });
+    if (st && !useSecret.getState().msgs[c.id]) loadSecretMessages(c.id);
     if (c.state === "active" && st?.aes) fetchInbox(c.id);
   }
   useSecret.setState({ chats: out });
+}
+
+async function wipeLocal(id: number) {
+  const msgs = await chatMsgs(id).catch(() => [] as SecretMsg[]);
+  await Promise.all(msgs.map((m) => delMsg(m.key).catch(() => {})));
+  await delStored(id).catch(() => {});
+  useSecret.setState((s) => {
+    const next = { ...s.msgs };
+    delete next[id];
+    return { msgs: next, chats: s.chats.filter((c) => c.id !== id) };
+  });
+}
+
+/** The chat is on screen: what came in so far counts as read. */
+export async function markSecretSeen(id: number) {
+  const st = await getStored(id).catch(() => undefined);
+  if (!st) return;
+  st.seen = Date.now();
+  await putStored(st).catch(() => {});
+  useSecret.setState((s) => ({
+    chats: s.chats.map((c) => (c.id === id ? { ...c, seen: st.seen! } : c)),
+  }));
 }
 
 export async function startSecret(peer: User) {
@@ -250,14 +319,8 @@ export async function closeSecret(id: number) {
   } catch {
     /* already gone on the server */
   }
-  const msgs = await chatMsgs(id).catch(() => [] as SecretMsg[]);
-  await Promise.all(msgs.map((m) => delMsg(m.key)));
-  await delStored(id).catch(() => {});
-  useSecret.setState((s) => ({
-    chats: s.chats.filter((c) => c.id !== id),
-    msgs: { ...s.msgs, [id]: [] },
-    open: s.open === id ? null : s.open,
-  }));
+  await wipeLocal(id);
+  useSecret.setState((s) => ({ open: s.open === id ? null : s.open }));
 }
 
 const keyOf = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -273,6 +336,8 @@ function addLocal(m: SecretMsg) {
 export async function loadSecretMessages(id: number) {
   const list = await chatMsgs(id).catch(() => [] as SecretMsg[]);
   useSecret.setState((s) => ({ msgs: { ...s.msgs, [id]: list.sort((a, b) => a.at - b.at) } }));
+  // Files that were still on their way when the app closed.
+  list.filter((m) => m.ref && !m.file?.blob).forEach((m) => fetchFile(m));
 }
 
 export async function sendSecret(id: number, text: string) {
@@ -286,6 +351,99 @@ export async function sendSecret(id: number, text: string) {
     addLocal({ key: keyOf(), chatId: id, out: true, kind: "text", text, ttl: st.ttl, at });
   } catch (e) {
     fail(e);
+  }
+}
+
+/**
+ * Sends a photo, video, file or voice message: encrypted here with its own key, uploaded as
+ * ciphertext, and announced in an encrypted message that carries the key.
+ */
+export async function sendSecretFile(
+  id: number,
+  file: Blob,
+  name: string,
+  opts: { voice?: boolean; dur?: number; caption?: string } = {},
+) {
+  const st = await getStored(id);
+  if (!st?.aes) return;
+  const at = Date.now();
+  const meta = {
+    name: name || "file",
+    type: file.type || "application/octet-stream",
+    size: file.size,
+    voice: opts.voice,
+    dur: opts.dur,
+  };
+  const msg: SecretMsg = {
+    key: keyOf(),
+    chatId: id,
+    out: true,
+    kind: "file",
+    text: opts.caption || "",
+    ttl: st.ttl,
+    at,
+    file: { ...meta, blob: file, sending: true },
+  };
+  addLocal(msg);
+  try {
+    const fk = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, [
+      "encrypt",
+      "decrypt",
+    ]);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, fk, await file.arrayBuffer());
+    const raw = await crypto.subtle.exportKey("raw", fk);
+    const m = await upload(new Blob([ct], { type: "application/octet-stream" }), {
+      name: "secret.bin",
+    });
+    await post(`/api/secret/${id}/messages`, {
+      body: await seal(st.aes, {
+        k: "file",
+        t: opts.caption || "",
+        ttl: st.ttl,
+        at,
+        f: { id: m.id, key: b64(raw), iv: b64(iv.buffer), ...meta },
+      }),
+    });
+    addLocal({ ...msg, file: { ...msg.file!, sending: false } });
+  } catch (e) {
+    addLocal({ ...msg, file: { ...msg.file!, sending: false, failed: true } });
+    fail(e);
+  }
+}
+
+/** Fetches an incoming file's ciphertext, decrypts it here, and lets the server drop its copy. */
+const gettingFile = new Set<string>();
+async function fetchFile(m: SecretMsg) {
+  if (!m.ref || gettingFile.has(m.key)) return;
+  gettingFile.add(m.key);
+  try {
+    const res = await fetch(`/media/${encodeURIComponent(m.ref.id)}`);
+    if (!res.ok) throw new Error(String(res.status));
+    const ct = await res.arrayBuffer();
+    const fk = await crypto.subtle.importKey("raw", unb64(m.ref.key), "AES-GCM", false, [
+      "decrypt",
+    ]);
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(m.ref.iv) }, fk, ct);
+    const blob = new Blob([pt], { type: m.file?.type || "application/octet-stream" });
+    const mediaId = m.ref.id;
+    // Still on this device (a self-destruct timer may have removed it meanwhile)?
+    const cur = useSecret.getState().msgs[m.chatId]?.find((x) => x.key === m.key);
+    if (cur) addLocal({ ...cur, ref: undefined, file: { ...cur.file!, blob, failed: false } });
+    post(`/api/secret/${m.chatId}/media-done`, { mediaId }).catch(() => {});
+  } catch {
+    const cur = useSecret.getState().msgs[m.chatId]?.find((x) => x.key === m.key);
+    if (cur) addLocal({ ...cur, file: { ...cur.file!, failed: true } });
+  } finally {
+    gettingFile.delete(m.key);
+  }
+}
+
+/** Tries a file that could not be fetched or sent once more. */
+export function retrySecretFile(m: SecretMsg) {
+  if (m.ref) {
+    addLocal({ ...m, file: { ...m.file!, failed: false } });
+    fetchFile(m);
   }
 }
 
@@ -326,7 +484,7 @@ async function fetchInbox(id: number) {
             chats: s.chats.map((c) => (c.id === id ? { ...c, ttl: p.ttl } : c)),
           }));
         }
-        addLocal({
+        const m: SecretMsg = {
           key: `in${x.id}`,
           chatId: id,
           out: false,
@@ -334,7 +492,14 @@ async function fetchInbox(id: number) {
           text: p.t || "",
           ttl: p.ttl,
           at: p.at || x.at,
-        });
+        };
+        if (p.k === "file" && p.f) {
+          const { id: mid, key, iv, ...meta } = p.f;
+          m.file = meta;
+          m.ref = { id: mid, key, iv };
+        }
+        addLocal(m);
+        if (m.ref) fetchFile(m);
       } catch {
         /* not for this key: dropped */
       }

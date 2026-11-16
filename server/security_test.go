@@ -427,3 +427,77 @@ func TestSecretChatRelay(t *testing.T) {
 		t.Fatal("sent into a closed secret chat")
 	}
 }
+
+func TestSecretFilesAndMapTiles(t *testing.T) {
+	s, _ := newChatTestServer(t)
+	key := func() string {
+		k, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+		b := append([]byte{4}, append(k.PublicKey.X.FillBytes(make([]byte, 32)), k.PublicKey.Y.FillBytes(make([]byte, 32))...)...)
+		return base64.StdEncoding.EncodeToString(b)
+	}
+	_, c := callSess(t, s, s.handleNewSecret, 1, 11, "POST", `{"userId":2,"key":"`+key()+`"}`, nil)
+	iv := map[string]string{"id": itoa(int64(c.(map[string]any)["id"].(float64)))}
+	callSess(t, s, s.handleAcceptSecret, 2, 21, "POST", `{"key":"`+key()+`"}`, iv)
+
+	// The sender's encrypted upload goes once the other device has it; nothing else of theirs can.
+	for _, m := range [][2]string{{"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", secretFileName}, {"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "holiday.jpg"}} {
+		s.db.Exec(`INSERT INTO media(id, owner_id, kind, mime, name, size, created_at) VALUES(?,1,'file','application/octet-stream',?,10,0)`, m[0], m[1])
+	}
+	if code, out := callSess(t, s, s.handleSecretMediaDone, 2, 21, "POST", `{"mediaId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}`, iv); code != 403 {
+		_, err := s.mediaByID("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+		t.Fatalf("a secret chat removed an ordinary file: %d %v (%v)", code, out, err)
+	}
+	if code, _ := callSess(t, s, s.handleSecretMediaDone, 2, 22, "POST", `{"mediaId":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}`, iv); code != 404 {
+		t.Fatal("another device of the receiver removed the file")
+	}
+	if code, _ := callSess(t, s, s.handleSecretMediaDone, 2, 21, "POST", `{"mediaId":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}`, iv); code != 200 {
+		t.Fatal("the receiving device could not drop the delivered file")
+	}
+	if _, err := s.mediaByID("eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"); err == nil {
+		if m, _ := s.mediaByID("eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"); !m.Expired {
+			t.Fatal("the delivered encrypted file is still served")
+		}
+	}
+
+	// Map tiles: fetched once from the provider, then served from the server's disk.
+	hits := 0
+	png := []byte("\x89PNG\r\n\x1a\nfake-tile")
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		w.Header().Set("Content-Type", "image/png")
+		w.Write(png)
+	}))
+	defer up.Close()
+	st := s.cfg()
+	st.MapTiles = up.URL + "/{z}/{x}/{y}.png"
+	s.settings.Store(&st)
+	s.opts.DataDir = t.TempDir()
+	get := func(z, x, y string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("GET", "/map/"+z+"/"+x+"/"+y, nil)
+		r.SetPathValue("z", z)
+		r.SetPathValue("x", x)
+		r.SetPathValue("y", y)
+		w := httptest.NewRecorder()
+		s.handleMapTile(w, r)
+		return w
+	}
+	for i := 0; i < 2; i++ {
+		if w := get("3", "4", "2"); w.Code != 200 || !bytes.Equal(w.Body.Bytes(), png) {
+			t.Fatalf("tile: %d %q", w.Code, w.Body.String())
+		}
+	}
+	if hits != 1 {
+		t.Fatalf("the provider was asked %d times for one tile", hits)
+	}
+	if w := get("3", "8", "2"); w.Code != 404 {
+		t.Fatal("a tile outside the world was fetched")
+	}
+	st.MapTiles = ""
+	s.settings.Store(&st)
+	if w := get("3", "4", "2"); w.Code != 404 {
+		t.Fatal("the map answered while turned off")
+	}
+	if !validMapTiles("") || validMapTiles("ftp://x/{z}/{x}/{y}") || validMapTiles("https://x/tiles") {
+		t.Fatal("map tile address check")
+	}
+}

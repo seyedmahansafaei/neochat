@@ -384,6 +384,7 @@ func (s *Server) routes() http.Handler {
 	h("POST /api/secret/{id}/messages", s.authed(s.handleSecretSend))
 	h("GET /api/secret/{id}/messages", s.authed(s.handleSecretInbox))
 	h("POST /api/secret/{id}/ack", s.authed(s.handleSecretAck))
+	h("POST /api/secret/{id}/media-done", s.authed(s.handleSecretMediaDone))
 	h("DELETE /api/secret/{id}", s.authed(s.handleCloseSecret))
 	// 2.0: stickers, GIFs, live locations, close friends, story archive and highlights.
 	h("GET /api/stickers", s.authed(s.handleStickers))
@@ -419,6 +420,7 @@ func (s *Server) routes() http.Handler {
 	h("PATCH /api/chats/{id}/ttl", s.authed(s.handleSetTTL))
 	h("DELETE /api/me/media/{id}", s.authed(s.handleDeleteMyMedia))
 	mux.HandleFunc("GET /media/{id}", s.handleServeMedia)
+	mux.HandleFunc("GET /map/{z}/{x}/{y}", s.handleMapTile)
 	mux.HandleFunc("GET /media/{id}/{variant}", s.handleServeMedia)
 
 	h("GET /api/stories", s.authed(s.handleListStories))

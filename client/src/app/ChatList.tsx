@@ -25,7 +25,7 @@ import { useNewMenu } from "./NewMenu";
 import { MobileHeader, RoundButton } from "./MobileHeader";
 import { RoomPreviewModal } from "./RoomPreviewModal";
 import { StoriesStrip } from "./Stories";
-import { SecretEntry } from "./SecretChats";
+import { SecretRows } from "./SecretChats";
 import { ChatPeek } from "./ChatPeek";
 import { haptic } from "../haptics";
 
@@ -171,7 +171,7 @@ export function ChatList() {
           ) : (
             <>
               {filter === "all" && <StoriesStrip />}
-              {filter === "all" && <SecretEntry />}
+              {(filter === "all" || filter === "direct") && <SecretRows />}
               <ListHead onNew={(el) => newMenu.open(el)} />
               {filter === "all" && <AdBanner />}
               {rows}
@@ -235,7 +235,7 @@ export function ChatList() {
           <>
             {filter === "all" && <StoriesStrip />}
             {filter === "all" && <BirthdayStrip />}
-            {filter === "all" && <SecretEntry />}
+            {(filter === "all" || filter === "direct") && <SecretRows />}
             {filter === "all" && <AdBanner />}
             {rows}
           </>

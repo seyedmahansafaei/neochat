@@ -13,6 +13,9 @@ import (
 
 const secretBodyMax = 64 << 10
 
+// secretFileName is the name every encrypted secret-chat upload carries (the real name is inside).
+const secretFileName = "secret.bin"
+
 type SecretChat struct {
 	ID        int64  `json:"id"`
 	Peer      *User  `json:"peer"`
@@ -240,6 +243,32 @@ func (s *Server) handleSecretAck(w http.ResponseWriter, r *http.Request, u *User
 	for _, mid := range req.IDs {
 		s.db.Exec(`DELETE FROM secret_messages WHERE id=? AND chat_id=? AND to_session=?`, mid, id, sessionOf(r))
 	}
+	writeJSON(w, 200, map[string]bool{"ok": true})
+	return nil
+}
+
+// handleSecretMediaDone: the other device has fetched an encrypted file of this chat, so the
+// server drops its copy at once (it only ever held ciphertext). Only the sender's uploads made for
+// secret chats can be removed this way.
+func (s *Server) handleSecretMediaDone(w http.ResponseWriter, r *http.Request, u *User) error {
+	_, other, _, _, err := s.secretSide(r, u)
+	if err != nil {
+		return err
+	}
+	var req struct {
+		MediaID string `json:"mediaId"`
+	}
+	if err := readJSON(r, &req); err != nil {
+		return err
+	}
+	m, err := s.mediaByID(req.MediaID)
+	if err != nil {
+		return errNotFound
+	}
+	if m.OwnerID != other || m.Keep || m.Name != secretFileName {
+		return errForbidden
+	}
+	s.dropMedia(m.ID)
 	writeJSON(w, 200, map[string]bool{"ok": true})
 	return nil
 }
