@@ -2,6 +2,25 @@
 
 All notable changes to NeoChat are documented in this file.
 
+## [2.7.0] - 2026-11-16
+
+Secret chats that are complete, an in-app map, and layout fixes. The database needs no change. The server now fetches map tiles from the internet (OpenStreetMap by default); where that is not reachable, an admin can set another tile service, or turn the map off, under Settings → Calls & network → Map.
+
+### Added
+
+- Secret chats carry photos, videos, files and voice messages, encrypted on the phone with a fresh key for each file; the server keeps only the ciphertext, and only until the other device has fetched it
+- Secret chats are rows of the chat list, under All and Private, with their last message and unread count; a request is accepted or declined right in its row, and a long press or right click deletes a chat
+- A real map for locations: the message shows the place on a map, a tap opens it full screen with zoom, and a place can be chosen by moving the map (also when the phone cannot tell its position). Map tiles come through the server, which fetches each tile once and keeps it
+
+### Fixed
+
+- A new secret chat seemed never to appear, and so could not be deleted, while the chat list was on Private: secret chats showed only under All
+- The server's own account was offered for a secret chat, which then failed
+- When the other person ended a secret chat it vanished without a word and its messages stayed in the browser's storage; now it says so and nothing is left on the device
+- Desktop settings: the profile photo spilled over the name
+- Installed app: the top row of Settings sat lower than on the other tabs, and on iPhone a large empty band showed under the tab bar
+- The QR code button is gone from Settings for now
+
 ## [2.6.0] - 2026-11-15
 
 Video meetings for many people, and calls that work on more phones. No new ports and no database changes: meetings use the group calls' media port opened since 2.5.0.
