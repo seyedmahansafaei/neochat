@@ -80,6 +80,10 @@ func (s *Server) handleManifest(w http.ResponseWriter, r *http.Request) {
 		"lang":             st.DefaultLang,
 		"dir":              dir,
 		"icons":            icons,
+		// Android: links to this server (chat.example.com/username) open in the installed app,
+		// in its open window, instead of a browser tab.
+		"handle_links":   "preferred",
+		"launch_handler": map[string]any{"client_mode": "navigate-existing"},
 	}
 	w.Header().Set("Content-Type", "application/manifest+json")
 	w.Header().Set("Cache-Control", "no-cache")

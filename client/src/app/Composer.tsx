@@ -942,12 +942,17 @@ export function Composer({
               <button
                 key="send"
                 className="send"
-                // The keyboard stays open after sending, like Telegram.
+                // The keyboard stays open after sending, like Telegram: the tap never takes the
+                // focus from the field, and the field is focused again inside the tap itself
+                // (iOS only keeps the keyboard up for a focus made during the user's gesture),
+                // since the button under the finger is swapped for the mic as the text clears.
+                onPointerDown={(e) => e.preventDefault()}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   if (Date.now() - sendPress.current < 600) return; // the long press opened the menu
+                  const typing = document.activeElement === ta.current;
                   if (text.trim() || newMedia) send();
-                  else ta.current?.focus();
+                  if (typing || !coarse) ta.current?.focus({ preventScroll: true });
                 }}
                 onContextMenu={(e) => {
                   e.preventDefault();

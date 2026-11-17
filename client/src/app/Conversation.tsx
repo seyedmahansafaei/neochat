@@ -388,6 +388,25 @@ export function Conversation({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chat.id, messages.length > 0]);
 
+  // Opened from a notification: the newest message is shown, also once the fresh ones arrive
+  // (the copy on the phone may be from before the app slept).
+  useEffect(() => {
+    const toLatest = (e: Event) => {
+      if ((e as CustomEvent<number>).detail !== chat.id) return;
+      atBottom.current = true;
+      const go = () => {
+        const el = scroller.current;
+        if (el) el.scrollTop = el.scrollHeight;
+      };
+      go();
+      requestAnimationFrame(go);
+      // the push screen slides in and images settle; land on the bottom after that too
+      window.setTimeout(go, 480);
+    };
+    window.addEventListener("neochat:to-latest", toLatest);
+    return () => window.removeEventListener("neochat:to-latest", toLatest);
+  }, [chat.id]);
+
   // Mark as read whenever the newest message is visible.
   useEffect(() => {
     const read = () => {
@@ -813,6 +832,13 @@ export function Conversation({
       if (messages[k].senderId === id) return messages[k].sender.displayName;
     return "";
   });
+  // The row stays mounted and folds open and shut; while it fades out it keeps the last name.
+  const lastTyping = useRef("");
+  if (typers.length)
+    lastTyping.current = typerNames[0]
+      ? t("conv.isTyping", { name: typerNames[0].split(" ")[0] })
+      : status;
+  const typingLabel = lastTyping.current;
 
   return (
     <section
@@ -855,7 +881,11 @@ export function Conversation({
                   <ConnectingLabel state={conn} />
                 </div>
               ) : (
-                status && <div className={`status${statusOn ? " on" : ""}`}>{status}</div>
+                status && (
+                  <div key={status} className={`status${statusOn ? " on" : ""}`}>
+                    {status}
+                  </div>
+                )
               )}
             </button>
             {canCall && (
@@ -890,7 +920,9 @@ export function Conversation({
             <button className="who" onClick={openInfo}>
               <span className="title">{title}</span>
               {chat.type === "direct" && status && (
-                <span className={`status${statusOn ? " on" : ""}`}>{status}</span>
+                <span key={status} className={`status${statusOn ? " on" : ""}`}>
+                  {status}
+                </span>
               )}
             </button>
             {hasMembers && (
@@ -1092,16 +1124,18 @@ export function Conversation({
             {t("sched.count", { n: scheduled.length })}
           </button>
         )}
-        {typers.length > 0 && view === "messages" && (
-          <div className="typing-row" aria-live="polite">
-            <span className="typing-dots">
-              <i />
-              <i />
-              <i />
-            </span>
-            <span>
-              {typerNames[0] ? t("conv.isTyping", { name: typerNames[0].split(" ")[0] }) : status}
-            </span>
+        {view === "messages" && (
+          <div className={`typing-wrap${typers.length ? " on" : ""}`} aria-live="polite">
+            <div className="typing-clip">
+              <div className="typing-row" aria-hidden={!typers.length}>
+                <span className="typing-dots">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                <span>{typingLabel}</span>
+              </div>
+            </div>
           </div>
         )}
 

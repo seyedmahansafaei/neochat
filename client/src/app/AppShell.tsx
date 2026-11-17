@@ -202,7 +202,91 @@ function OfflineBanner() {
   );
 }
 
-/** Handles /join/<code> and /@handle deep links. */
+/** Top-level pages of the app itself, never read as a username. */
+const RESERVED = new Set([
+  "admin",
+  "oauth",
+  "join",
+  "call",
+  "login",
+  "logout",
+  "settings",
+  "index",
+]);
+
+/**
+ * The username or public handle a link points at, like Telegram's t.me links:
+ * /hmrayserver, /@hmrayserver (and either with a trailing slash). Usernames start with a letter
+ * and are 4 to 32 letters, digits or underscores (the server's rule).
+ */
+function handleFromPath(pathname: string): string | null {
+  const m = pathname.match(/^\/(@?)([A-Za-z][A-Za-z0-9_]{3,31})\/?$/);
+  if (!m || (!m[1] && RESERVED.has(m[2].toLowerCase()))) return null;
+  return m[2];
+}
+
+/**
+ * Opens a username or public handle: a chat I am already in opens straight away, a channel or
+ * group I am not in shows its preview with Join, a person opens our private chat.
+ */
+async function openHandle(name: string, preview: (room: RoomPreview) => void) {
+  const s = useApp.getState();
+  try {
+    const r = await get<{ users: { id: number; username: string }[]; rooms: RoomPreview[] }>(
+      `/api/search?q=${encodeURIComponent(name)}`,
+    );
+    const rm = r.rooms.find((x) => x.handle.toLowerCase() === name.toLowerCase());
+    const u = r.users.find((x) => x.username.toLowerCase() === name.toLowerCase());
+    if (rm) {
+      if (rm.isMember) s.openChat(rm.id);
+      else preview(rm);
+    } else if (u) await s.openDirect(u.id);
+    else s.toast(translate(s.lang, "link.noUser", { name }), "error");
+  } catch {
+    s.toast(translate(s.lang, "link.noUser", { name }), "error");
+  }
+}
+
+/** Opened from a notification: that chat, fresh from the server, at its newest message. */
+function openFromPush(chatId: number) {
+  const s = useApp.getState();
+  const show = () => {
+    useApp.getState().openChat(chatId);
+    // The copy on the phone may be from before the app slept; the newest messages are fetched and
+    // the chat is shown at the bottom once they are in.
+    useApp
+      .getState()
+      .loadMessages(chatId)
+      .catch(() => {})
+      .finally(() =>
+        window.dispatchEvent(new CustomEvent("neochat:to-latest", { detail: chatId })),
+      );
+    window.dispatchEvent(new CustomEvent("neochat:to-latest", { detail: chatId }));
+  };
+  if (s.chats[chatId]) show();
+  s.refreshChat(chatId).then((c) => c && !s.chats[chatId] && show());
+}
+
+/**
+ * iOS sometimes drops the message the service worker posts on a notification tap (the page is
+ * still waking up) and opens the installed app at its start page instead of the link. The worker
+ * also leaves the tap in a small cache, which the app reads whenever it comes to the front.
+ */
+async function takePendingOpen(): Promise<{ chatId?: number; url?: string } | null> {
+  if (!("caches" in window)) return null;
+  try {
+    const c = await caches.open("neochat-pending");
+    const res = await c.match("/__pending-open");
+    if (!res) return null;
+    await c.delete("/__pending-open");
+    const d = (await res.json()) as { chatId?: number; url?: string; at?: number };
+    // Only a tap of the last minute; an old one must not pull the user away later.
+    return d.at && Date.now() - d.at < 60_000 ? d : null;
+  } catch {
+    return null;
+  }
+}
+
 /** /c/<chat>/<message>: the chat opens at that message (if I am in that chat). */
 function openMessageLink(chatId: number, messageId: number) {
   const s = useApp.getState();
@@ -221,7 +305,7 @@ function DeepLinks() {
   useEffect(() => {
     const path = decodeURIComponent(location.pathname);
     const join = path.match(/^\/join\/([\w-]+)/);
-    const handle = path.match(/^\/@(\w+)/);
+    const handle = handleFromPath(path);
     const msgLink = path.match(/^\/c\/(\d+)\/(\d+)/);
     const callLink = path.match(/^\/call\/([\w-]+)/);
     if (msgLink) openMessageLink(Number(msgLink[1]), Number(msgLink[2]));
@@ -231,22 +315,13 @@ function DeepLinks() {
         .then((r) => setRoom({ room: r, invite: join[1] }))
         .catch(() => useApp.getState().toast("Invite link is invalid", "error"));
     } else if (handle) {
-      get<{ users: { id: number; username: string }[]; rooms: RoomPreview[] }>(
-        `/api/search?q=${handle[1]}`,
-      ).then((r) => {
-        const rm = r.rooms.find((x) => x.handle.toLowerCase() === handle[1].toLowerCase());
-        const u = r.users.find((x) => x.username.toLowerCase() === handle[1].toLowerCase());
-        if (rm) setRoom({ room: rm });
-        else if (u) useApp.getState().openDirect(u.id);
-      });
+      openHandle(handle, (room) => setRoom({ room }));
     }
     // Opened from a notification while the app was closed: /?chat=<id>.
     const fromPush = Number(new URLSearchParams(location.search).get("chat"));
     if (fromPush) {
-      useApp
-        .getState()
-        .refreshChat(fromPush)
-        .then((c) => c && useApp.getState().openChat(c.id));
+      takePendingOpen(); // the same tap, left for iOS
+      openFromPush(fromPush);
     }
     if (join || handle || fromPush || msgLink || callLink)
       history.replaceState(history.state, "", "/");
@@ -270,9 +345,16 @@ function DeepLinks() {
         return;
       }
       const m = url.origin === location.origin && url.pathname.match(/^\/c\/(\d+)\/(\d+)/);
-      if (!m) return;
+      if (m) {
+        e.preventDefault();
+        openMessageLink(Number(m[1]), Number(m[2]));
+        return;
+      }
+      // A link to a person or a channel of this server (/name or /@name) opens it here.
+      const name = url.origin === location.origin && !url.search && handleFromPath(url.pathname);
+      if (!name) return;
       e.preventDefault();
-      openMessageLink(Number(m[1]), Number(m[2]));
+      openHandle(name, (room) => setRoom({ room }));
     };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
@@ -284,13 +366,38 @@ function DeepLinks() {
     const sw = navigator.serviceWorker;
     if (!sw) return;
     const onMsg = (e: MessageEvent) => {
-      if (e.data?.type === "open-chat" && e.data.chatId) useApp.getState().openChat(e.data.chatId);
+      if (e.data?.type === "open-chat" && e.data.chatId) {
+        // the same tap is also left in the cache for iOS; it is handled here, so it is dropped
+        takePendingOpen();
+        openFromPush(e.data.chatId);
+      }
       const call =
         e.data?.type === "open-url" && String(e.data.url || "").match(/^\/call\/([\w-]+)$/);
-      if (call) openCallLink(call[1]);
+      if (call) {
+        takePendingOpen();
+        openCallLink(call[1]);
+      }
     };
     sw.addEventListener("message", onMsg);
-    return () => sw.removeEventListener("message", onMsg);
+    // The tap the message did not bring (iOS): read when the app starts or comes to the front.
+    const pending = () => {
+      if (document.visibilityState !== "visible") return;
+      takePendingOpen().then((d) => {
+        const call = d?.url && d.url.match(/^\/call\/([\w-]+)$/);
+        if (call) openCallLink(call[1]);
+        else if (d?.chatId) openFromPush(d.chatId);
+      });
+    };
+    // a moment later, so a message that does arrive is handled first and the cache is empty
+    const later = () => window.setTimeout(pending, 400);
+    later();
+    document.addEventListener("visibilitychange", later);
+    window.addEventListener("focus", later);
+    return () => {
+      sw.removeEventListener("message", onMsg);
+      document.removeEventListener("visibilitychange", later);
+      window.removeEventListener("focus", later);
+    };
   }, []);
   return room ? (
     <RoomPreviewModal room={room.room} invite={room.invite} onClose={() => setRoom(null)} />

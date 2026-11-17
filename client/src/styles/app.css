@@ -1614,7 +1614,51 @@
   font-size: 10.5px;
   font-weight: 600;
   color: var(--label);
-  animation: fade-in 200ms ease;
+}
+/* The row folds open and shut instead of popping in, so the message box glides up and down. */
+.typing-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    grid-template-rows 280ms var(--ease-out),
+    opacity 220ms ease,
+    transform 280ms var(--ease-out);
+  pointer-events: none;
+}
+.typing-wrap.on {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: none;
+}
+/* the clip has no padding of its own, so the closed row takes no room at all */
+.typing-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+/* a status that changes (online, typing, last seen) crossfades in */
+.conv-head .status {
+  animation: status-in 260ms var(--ease-out);
+}
+.line2 .sub .typing {
+  display: inline-block;
+  animation: status-in 260ms var(--ease-out);
+}
+@keyframes status-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .typing-wrap,
+  .conv-head .status,
+  .line2 .sub .typing {
+    transition: opacity 150ms ease;
+    animation-name: fade-in;
+    transform: none;
+  }
 }
 .typing-dots {
   width: 30px;

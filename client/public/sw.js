@@ -309,10 +309,23 @@ self.addEventListener("notificationclick", (e) => {
   const url = e.notification.data && e.notification.data.url;
   e.waitUntil(
     (async () => {
+      // iOS may drop the message below while the app wakes, and opens the installed app at its
+      // start page whatever URL is asked for; the app also reads the tap from here when it shows.
+      try {
+        const c = await caches.open("neochat-pending");
+        await c.put(
+          "/__pending-open",
+          new Response(JSON.stringify({ chatId, url, at: Date.now() }), {
+            headers: { "Content-Type": "application/json" },
+          }),
+        );
+      } catch {
+        /* no cache: the message and the URL still work where they can */
+      }
       const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       if (wins.length) {
         const win = wins.find((w) => w.focused) || wins[0];
-        await win.focus();
+        await win.focus().catch(() => {});
         win.postMessage(url ? { type: "open-url", url } : { type: "open-chat", chatId });
         return;
       }
