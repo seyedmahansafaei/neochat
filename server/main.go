@@ -201,6 +201,7 @@ func serve(o Options) error {
 		return fmt.Errorf("settings: %w", err)
 	}
 	s.applyTURN()
+	s.releaseReservedNames()
 	s.netads = newNetAds(s, o.AdFeed)
 	go s.netads.run()
 	go s.runJobs()

@@ -123,6 +123,9 @@ func (s *Server) handleCreateBot(w http.ResponseWriter, r *http.Request, u *User
 	if !botUsernameRe.MatchString(username) {
 		return errf(400, "bad_request", "a bot's username ends in \"bot\", like weather_bot")
 	}
+	if isReservedName(username) {
+		return errf(400, "bad_request", "this username is reserved")
+	}
 	if !s.limiter.allow("botnew:"+itoa(u.ID), 10, 24*time.Hour) {
 		return errf(429, "rate_limited", "too many new bots today")
 	}

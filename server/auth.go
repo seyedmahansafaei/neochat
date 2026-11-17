@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"log"
 	"net/http"
 	"regexp"
 	"strings"
@@ -81,7 +82,29 @@ func (s *Server) public(u *User, viewerID int64) *User {
 
 var usernameRe = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9_]{3,31}$`)
 
-var reservedNames = map[string]bool{"admin": false, "api": true, "media": true, "join": true, "support": false, "system": true, "root": true, "go": true}
+// reservedNames can't be taken as a username, public link or bot username, because they would let
+// someone pass as the server, its staff or a route. Matching drops case and underscores, so
+// "Ad_Min" counts as "admin". A number at the end makes a name free again ("admin1").
+var reservedNames = func() map[string]bool {
+	m := map[string]bool{}
+	for _, n := range strings.Fields(`
+		admin admins administrator administrators adminbot superadmin sysadmin webmaster hostmaster postmaster
+		root sudo superuser system systembot server operator staff official verified
+		mod mods moderator moderators support supportbot helpdesk helpbot
+		security securitybot abuse safety
+		neochat neochatbot neochatteam neochatsupport neoaurora neoaurorasupport auroranet
+		bot bots botfather notifications notification notify noreply donotreply
+		api media join go login logout signin signup register setup settings account
+		null undefined`) {
+		m[n] = true
+	}
+	return m
+}()
+
+// isReservedName says whether a name is held back for the server (see reservedNames).
+func isReservedName(name string) bool {
+	return reservedNames[strings.ReplaceAll(strings.ToLower(name), "_", "")]
+}
 
 // handleTaken reports whether a username / public room handle is already used (they share one namespace).
 func (s *Server) handleTaken(name string, exceptChat int64) bool {
@@ -94,7 +117,7 @@ func validateUsername(name string) error {
 	if !usernameRe.MatchString(name) {
 		return errf(400, "invalid_username", "username must be 4-32 characters: English letters, digits and _ and start with a letter")
 	}
-	if reservedNames[strings.ToLower(name)] {
+	if isReservedName(name) {
 		return errf(400, "invalid_username", "this username is reserved")
 	}
 	return nil
@@ -127,7 +150,9 @@ type authReq struct {
 
 func (s *Server) createUser(req authReq, admin bool) (*User, error) {
 	req.Username = strings.TrimSpace(req.Username)
-	if err := validateUsername(req.Username); err != nil {
+	// The first account (setup, admin=true) may use a reserved name such as "admin": it is the
+	// server's real owner, so it impersonates nobody.
+	if err := validateUsername(req.Username); err != nil && !(admin && isReservedName(req.Username) && usernameRe.MatchString(req.Username)) {
 		return nil, err
 	}
 	if err := s.validatePassword(req.Password); err != nil {
@@ -499,4 +524,58 @@ func (s *Server) handleRevokeSession(w http.ResponseWriter, r *http.Request, u *
 	}
 	writeJSON(w, 200, map[string]bool{"ok": true})
 	return nil
+}
+
+// releaseReservedNames renames the accounts and public rooms that took a reserved name before it
+// was reserved: a number goes on the end ("admin" -> "admin1"). The server's own account and its
+// admins keep theirs. Each renamed person gets a note with the new name.
+func (s *Server) releaseReservedNames() {
+	type hit struct {
+		id   int64
+		name string
+	}
+	collect := func(q string) []hit {
+		rows, err := s.db.Query(q)
+		if err != nil {
+			return nil
+		}
+		defer rows.Close()
+		var out []hit
+		for rows.Next() {
+			var h hit
+			if rows.Scan(&h.id, &h.name) == nil && isReservedName(h.name) {
+				out = append(out, h)
+			}
+		}
+		return out
+	}
+	free := func(base string, chat int64) string {
+		for n := 1; ; n++ {
+			name := base + itoa(int64(n))
+			if !s.handleTaken(name, chat) {
+				return name
+			}
+		}
+	}
+	sys := s.systemUserID()
+	for _, h := range collect(`SELECT id, username FROM users WHERE is_admin=0`) {
+		if h.id == sys {
+			continue
+		}
+		name := free(h.name, 0)
+		if _, err := s.db.Exec(`UPDATE users SET username=? WHERE id=?`, name, h.id); err != nil {
+			log.Printf("reserved name %q: %v", h.name, err)
+			continue
+		}
+		log.Printf("reserved name: user %d renamed %s -> %s", h.id, h.name, name)
+		s.serviceNote(h.id, "username_changed", map[string]any{"old": h.name, "new": name})
+	}
+	for _, h := range collect(`SELECT id, handle FROM chats WHERE handle IS NOT NULL AND handle<>''`) {
+		name := free(h.name, h.id)
+		if _, err := s.db.Exec(`UPDATE chats SET handle=? WHERE id=?`, name, h.id); err != nil {
+			log.Printf("reserved link %q: %v", h.name, err)
+			continue
+		}
+		log.Printf("reserved name: chat %d link %s -> %s", h.id, h.name, name)
+	}
 }

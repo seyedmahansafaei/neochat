@@ -126,6 +126,10 @@ export function systemText(m: Message, lang: Lang, welcome?: string) {
       time: x.at ? `${dateOf(x.at, lang)} ${timeOf(x.at, lang)}` : "",
     });
   }
+  if (ev === "username_changed") {
+    const x = (m.extra || {}) as unknown as { old?: string; new?: string };
+    return translate(lang, "sys.usernameChanged", { old: x.old || "", new: x.new || "" });
+  }
   if (ev === "report_reviewed") {
     const x = (m.extra || {}) as unknown as { action?: string; response?: string };
     const base = translate(
