@@ -14,7 +14,7 @@ import type { Chat, RoomPreview } from "../types";
 import { CallPipWindow } from "./CallPipWindow";
 import { CallView } from "./CallView";
 import { GroupCallLayer } from "./GroupCallView";
-import { openCallLink } from "../gcall";
+import { openCallLink, useGroupCall } from "../gcall";
 import { ChatList, matchesFilter } from "./ChatList";
 import { Conversation } from "./Conversation";
 import { useMedia, useMobile } from "./hooks";
@@ -287,6 +287,12 @@ async function takePendingOpen(): Promise<{ chatId?: number; url?: string } | nu
   }
 }
 
+/** "/?chat=<id>&gcall=1": the notification that a room started in a chat; tapping it joins. */
+function roomFromUrl(url: string): number {
+  const m = url.match(/^\/\?chat=(\d+)&gcall=1$/);
+  return m ? Number(m[1]) : 0;
+}
+
 /** /c/<chat>/<message>: the chat opens at that message (if I am in that chat). */
 function openMessageLink(chatId: number, messageId: number) {
   const s = useApp.getState();
@@ -319,7 +325,11 @@ function DeepLinks() {
     }
     // Opened from a notification while the app was closed: /?chat=<id>.
     const fromPush = Number(new URLSearchParams(location.search).get("chat"));
-    if (fromPush) {
+    const room = roomFromUrl(location.pathname + location.search);
+    if (room) {
+      takePendingOpen(); // the same tap, left for iOS
+      useGroupCall.getState().joinStarted(room);
+    } else if (fromPush) {
       takePendingOpen(); // the same tap, left for iOS
       openFromPush(fromPush);
     }
@@ -377,6 +387,11 @@ function DeepLinks() {
         takePendingOpen();
         openCallLink(call[1]);
       }
+      const room = e.data?.type === "open-url" && roomFromUrl(String(e.data.url || ""));
+      if (room) {
+        takePendingOpen();
+        useGroupCall.getState().joinStarted(room);
+      }
     };
     sw.addEventListener("message", onMsg);
     // The tap the message did not bring (iOS): read when the app starts or comes to the front.
@@ -384,7 +399,9 @@ function DeepLinks() {
       if (document.visibilityState !== "visible") return;
       takePendingOpen().then((d) => {
         const call = d?.url && d.url.match(/^\/call\/([\w-]+)$/);
+        const room = d?.url && roomFromUrl(d.url);
         if (call) openCallLink(call[1]);
+        else if (room) useGroupCall.getState().joinStarted(room);
         else if (d?.chatId) openFromPush(d.chatId);
       });
     };

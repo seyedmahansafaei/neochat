@@ -41,6 +41,19 @@ export interface GCSummary {
   meeting?: boolean;
   link?: string;
   host?: number;
+  /** A Space: only the host, admins and people they let talk speak; the rest listen. */
+  space?: boolean;
+}
+
+/** A room just started in one of my chats (I am a member and did not mute it). */
+export interface GCStarted {
+  id: string;
+  chatId: number;
+  mode: GCMode;
+  space?: boolean;
+  title: string;
+  channel?: boolean;
+  from: { id: number; name: string; avatar: string };
 }
 
 /** Someone rings me into their meeting. */
@@ -106,7 +119,16 @@ interface GCState {
   waiting: { link: string; title: string } | null;
   recordingLocal: boolean;
   invite: GCInvite | null;
-  join(target: { chatId?: number; owner?: number; link?: string }, mode?: GCMode): Promise<void>;
+  /** "<name> started a voice chat in <group>": shown for a while, with a button to join. */
+  started: GCStarted | null;
+  /** Joins a room; mode (and space: listeners raise a hand to talk) when this starts it. */
+  join(
+    target: { chatId?: number; owner?: number; link?: string },
+    mode?: GCMode,
+    space?: boolean,
+  ): Promise<void>;
+  /** Opens the chat of a room that just started and joins it (the notice's or notification's tap). */
+  joinStarted(chatId: number): void;
   /** Starts a meeting (video conference), rings the people chosen and joins it. */
   startMeeting(title: string, users: number[], lobby: boolean): Promise<void>;
   /** The host rings more people into the meeting. */
@@ -483,6 +505,7 @@ export const useGroupCall = create<GCState>((set, getState) => ({
   waiting: null,
   recordingLocal: false,
   invite: null,
+  started: null,
 
   async startMeeting(title, users, lobby) {
     if (getState().info || getState().joining) {
@@ -519,7 +542,7 @@ export const useGroupCall = create<GCState>((set, getState) => ({
     if (join && inv) getState().join({ link: inv.link });
   },
 
-  async join(target, mode) {
+  async join(target, mode, space) {
     if (getState().info || getState().joining) {
       set({ minimized: false });
       return;
@@ -532,10 +555,26 @@ export const useGroupCall = create<GCState>((set, getState) => ({
       toast("gc.failed", "error");
       return;
     }
-    if (!wsSend("gc_join", { ...target, mode })) {
+    if (!wsSend("gc_join", { ...target, mode, space: !!space })) {
       cleanup();
       toast("gc.offline", "error");
     }
+  },
+
+  joinStarted(chatId) {
+    if (getState().started?.chatId === chatId) set({ started: null });
+    const go = () => {
+      useApp.getState().openChat(chatId);
+      getState().join({ chatId });
+    };
+    // Opened from a notification: the connection may still be coming up.
+    if (useApp.getState().connected) return go();
+    const off = useApp.subscribe((st) => {
+      if (st.connected) {
+        off();
+        go();
+      }
+    });
   },
 
   leave() {
@@ -822,6 +861,27 @@ onEvent("gc_active", (d: GCSummary) => {
     else active[key] = d;
     return { active };
   });
+});
+let startedTimer = 0;
+onEvent("gc_started", (d: GCStarted) => {
+  const st = useGroupCall.getState();
+  if (st.info?.chatId === d.chatId) return; // already in it
+  window.clearTimeout(startedTimer);
+  // The chat on screen shows the room's banner already; elsewhere a notice comes up.
+  if (useApp.getState().activeChatId === d.chatId && document.visibilityState === "visible") {
+    chime();
+    return;
+  }
+  useGroupCall.setState({ started: d });
+  chime();
+  startedTimer = window.setTimeout(() => {
+    if (useGroupCall.getState().started?.id === d.id) useGroupCall.setState({ started: null });
+  }, 30_000);
+});
+onEvent("gc_active", (d: GCSummary) => {
+  // The room ended before I joined: its notice goes.
+  if (d.ended && useGroupCall.getState().started?.id === d.id)
+    useGroupCall.setState({ started: null });
 });
 onEvent("gc_waiting", (d: { title: string }) => {
   useGroupCall.setState((st) => ({ waiting: st.waiting && { ...st.waiting, title: d.title } }));

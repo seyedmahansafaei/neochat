@@ -304,7 +304,11 @@ export function GroupCallView() {
   useLayer(true, () => st.setMinimized(true));
   const mine = info.participants.find((p) => p.id === me);
   const canTalk = !!mine?.canTalk;
-  const canShow = info.mode === "call" || !!mine?.admin || canTalk;
+  const videoOK = useApp((s) => !!s.config?.videoCallsEnabled);
+  // Like the server: in a voice chat (or a Space) whoever may talk may show a camera or screen,
+  // when the server allows video.
+  const canShow =
+    info.mode === "call" || (info.mode === "voice" ? canTalk && videoOK : !!mine?.admin || canTalk);
   const live = info.mode === "live";
   const screens = typeof navigator.mediaDevices?.getDisplayMedia === "function" && !mobile;
   // The stage of a live stream: the person showing their screen, else a camera, else the host.
@@ -394,8 +398,12 @@ export function GroupCallView() {
           <b>{info.title}</b>
           <span>
             {live && <i className="gc-live-dot">{t("gc.live")}</i>}
-            {info.meeting ? t("meet.label") : t(modeKey(info.mode))} ·{" "}
-            {t("gc.count").replace("{n}", num(count, useApp.getState().lang))} ·{" "}
+            {info.meeting
+              ? t("meet.label")
+              : info.mode === "voice" && info.joinMuted
+                ? t("gc.space")
+                : t(modeKey(info.mode))}{" "}
+            · {t("gc.count").replace("{n}", num(count, useApp.getState().lang))} ·{" "}
             {duration(Math.floor((Date.now() - info.startedAt) / 1000), useApp.getState().lang)}
             {info.recording && <i className="gc-rec"> · {t("gc.recording")}</i>}
           </span>
@@ -483,13 +491,13 @@ export function GroupCallView() {
             <span>{st.hand ? t("gc.handDown") : t("gc.raiseHand")}</span>
           </button>
         )}
-        {canShow && info.mode !== "voice" && (
+        {canShow && (
           <button className={`gc-btn${st.camOn ? " on" : ""}`} onClick={st.toggleCam}>
             <Icon name={st.camOn ? "video" : "video-off"} size={24} />
             <span>{t("gc.camera")}</span>
           </button>
         )}
-        {canShow && screens && info.mode !== "voice" && (
+        {canShow && screens && (
           <button className={`gc-btn${st.screenOn ? " on" : ""}`} onClick={st.toggleScreen}>
             <Icon name="screen" size={24} />
             <span>{t("gc.screen")}</span>
@@ -537,7 +545,9 @@ function GroupCallBar() {
         />
         <span>
           <b>{info.title}</b>
-          <small>{t(modeKey(info.mode))}</small>
+          <small>
+            {info.mode === "voice" && info.joinMuted ? t("gc.space") : t(modeKey(info.mode))}
+          </small>
         </span>
       </button>
       {info.participants.find((p) => p.id === useApp.getState().me?.id)?.canTalk && (
@@ -601,7 +611,52 @@ export function GroupCallLayer() {
     <>
       {layer}
       <MeetingInvite />
+      <RoomStarted />
     </>
+  );
+}
+
+/** "<name> started a voice chat in <group>", for a while after it starts, with a button to join. */
+function RoomStarted() {
+  const t = useT();
+  const d = useGroupCall((s) => s.started);
+  if (!d) return null;
+  const lang = useApp.getState().lang;
+  // "Ali started a voice chat": the mode's name in lower case inside the English sentence.
+  const what = d.space
+    ? t("gc.space")
+    : lang === "fa"
+      ? t(modeKey(d.mode))
+      : t(modeKey(d.mode)).toLowerCase();
+  return createPortal(
+    <div className="meet-invite" role="alertdialog" aria-label={d.title}>
+      <Avatar id={d.from.id} name={d.from.name} media={d.from.avatar} size={46} />
+      <span className="grow">
+        <b>{d.title}</b>
+        <small>
+          {t("gc.startedIn").replace("{name}", d.from.name).replace("{what}", what)}
+          {d.space && ` · ${t("gc.spaceHint")}`}
+        </small>
+      </span>
+      <button
+        className="meet-round decline"
+        onClick={() => useGroupCall.setState({ started: null })}
+        aria-label={t("gc.notNow")}
+      >
+        <Icon name="x" size={22} />
+      </button>
+      <button
+        className="meet-round accept"
+        onClick={() => useGroupCall.getState().joinStarted(d.chatId)}
+        aria-label={d.space ? t("gc.listen") : t("gc.join")}
+      >
+        <Icon
+          name={d.mode === "call" ? "video" : d.mode === "live" ? "live" : "megaphone"}
+          size={22}
+        />
+      </button>
+    </div>,
+    document.body,
   );
 }
 
@@ -618,15 +673,18 @@ export function GroupCallBanner({ chat }: { chat: Chat }) {
         size={18}
       />
       <span className="grow">
-        <b>{t(modeKey(a.mode))}</b>
-        <small>{t("gc.count").replace("{n}", num(a.count, useApp.getState().lang))}</small>
+        <b>{a.space ? t("gc.space") : t(modeKey(a.mode))}</b>
+        <small>
+          {t("gc.count").replace("{n}", num(a.count, useApp.getState().lang))}
+          {a.space && ` · ${t("gc.spaceHint")}`}
+        </small>
       </span>
       <span className="gc-faces">
         {a.faces.map((f) => (
           <Avatar key={f.id} id={f.id} name={f.name} media={f.avatar} size={24} />
         ))}
       </span>
-      <span className="btn btn-sm btn-primary">{t("gc.join")}</span>
+      <span className="btn btn-sm btn-primary">{a.space ? t("gc.listen") : t("gc.join")}</span>
     </button>
   );
 }

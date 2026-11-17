@@ -16,11 +16,12 @@ export function RoomCallButton({ chat, admin }: { chat: Chat; admin: boolean }) 
   if (active)
     return (
       <button onClick={() => useGroupCall.getState().join({ chatId: chat.id })}>
+        {/* a Space: I come in as a listener and raise a hand to talk */}
         <Icon
           name={active.mode === "live" ? "live" : active.mode === "call" ? "video" : "megaphone"}
           size={20}
         />
-        {t("gc.join")}
+        {active.space ? t("gc.listen") : t("gc.join")}
       </button>
     );
   if (!admin) return null;
@@ -28,6 +29,11 @@ export function RoomCallButton({ chat, admin }: { chat: Chat; admin: boolean }) 
     useGroupCall.getState().join({ chatId: chat.id }, mode);
   const items: MenuItem[] = [
     { icon: "megaphone", label: t("gc.startVoice"), onClick: () => start("voice") },
+    {
+      icon: "hand",
+      label: t("gc.startSpace"),
+      onClick: () => useGroupCall.getState().join({ chatId: chat.id }, "voice", true),
+    },
     {
       icon: "video",
       label: t("gc.startVideo"),
