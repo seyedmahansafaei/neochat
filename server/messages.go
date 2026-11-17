@@ -14,6 +14,7 @@ type MessageSender struct {
 	Username    string `json:"username"`
 	DisplayName string `json:"displayName"`
 	Avatar      string `json:"avatar"`
+	Verified    bool   `json:"verified,omitempty"`
 }
 
 type ReplyPreview struct {
@@ -100,7 +101,7 @@ const messageSelect = `
 SELECT m.id, m.chat_id, m.sender_id, m.kind, m.text, m.media_id, m.reply_to, m.edited_at, m.created_at,
 	m.ttl, m.destroy_at, m.once, m.fwd_name, m.story, m.entities, m.preview, m.silent, m.album, m.quote,
 	m.topic_id, m.views, m.author, m.thread_of, m.extra, m.fwd_user, m.markup,
-	u.username, u.display_name, u.avatar,
+	u.username, u.display_name, u.avatar, (u.verified=1 OR u.username='system'),
 	COALESCE(md.kind,''), COALESCE(md.mime,''), COALESCE(md.name,''), COALESCE(md.size,0),
 	COALESCE(md.width,0), COALESCE(md.height,0), COALESCE(md.has_thumb,0), COALESCE(md.expires_at,0), COALESCE(md.removed,0),
 	COALESCE(r.id,0), COALESCE(r.kind,''), COALESCE(r.text,''), COALESCE(ru.display_name,''), COALESCE(r.chat_id,0)
@@ -123,7 +124,7 @@ func scanMessage(sc scanner) (*Message, error) {
 	if err := sc.Scan(&m.ID, &m.ChatID, &m.SenderID, &m.Kind, &m.Text, &mediaID, &m.ReplyTo, &m.EditedAt, &m.CreatedAt,
 		&m.TTL, &m.DestroyAt, &m.Once, &m.FwdName, &story, &entities, &preview, &silent, &m.Album, &m.Quote,
 		&m.TopicID, &m.Views, &m.Author, &m.ThreadOf, &extra, &m.FwdUser, &markup,
-		&snd.Username, &snd.DisplayName, &snd.Avatar,
+		&snd.Username, &snd.DisplayName, &snd.Avatar, &snd.Verified,
 		&md.Kind, &md.Mime, &md.Name, &md.Size, &md.Width, &md.Height, &hasThumb, &md.ExpiresAt, &removed,
 		&rp.ID, &rp.Kind, &rp.Text, &rp.SenderName, &replyChat); err != nil {
 		return nil, err

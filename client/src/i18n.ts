@@ -1047,6 +1047,7 @@ const en = {
   "sys.loginAlert":
     "New sign-in: {device} · IP {ip} · {time}. If it wasn't you, end it in Settings → Devices and change your password.",
   "sys.reportActed": "Thanks for your report: the admins took action",
+  "verified.badge": "Verified account",
   "sys.usernameChanged":
     "The username @{old} is now reserved for the server, so yours is now @{new}. Sign in with @{new} from now on.",
   "sys.reportDismissed": "Thanks for your report: the admins found no problem",
@@ -2279,6 +2280,7 @@ const fa: Dict = {
   "sys.loginAlert":
     "ورود تازه: {device} · IP {ip} · {time}. اگر شما نبودید، از تنظیمات ← دستگاه‌ها آن را ببندید و رمز را عوض کنید.",
   "sys.reportActed": "ممنون از گزارش‌تان: مدیران اقدام کردند",
+  "verified.badge": "حساب تأییدشده",
   "sys.usernameChanged":
     "نام کاربری @{old} حالا برای سرور رزرو شده، پس نام کاربری شما @{new} شد. از این به بعد با @{new} وارد شوید.",
   "sys.reportDismissed": "ممنون از گزارش‌تان: مدیران مشکلی ندیدند",

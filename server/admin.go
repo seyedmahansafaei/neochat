@@ -84,6 +84,8 @@ func (s *Server) handleAdminUsers(w http.ResponseWriter, r *http.Request, u *Use
 		where += ` AND u.is_admin=1`
 	case "banned":
 		where += ` AND u.banned=1`
+	case "verified":
+		where += ` AND u.verified=1`
 	case "online":
 		where += ` AND u.last_seen>` + fmt.Sprint(time.Now().Add(-5*time.Minute).UnixMilli())
 	}
@@ -108,7 +110,7 @@ func (s *Server) handleAdminUsers(w http.ResponseWriter, r *http.Request, u *Use
 		var x User
 		var admin, banned, deleted, hide int
 		var msgs, quota, used int64
-		if err := rows.Scan(&x.ID, &x.Username, &x.DisplayName, &x.Bio, &x.Avatar, &admin, &banned, &deleted, &hide, &x.LastSeen, &x.CreatedAt, &x.IsBot, &msgs, &quota, &used); err != nil {
+		if err := rows.Scan(&x.ID, &x.Username, &x.DisplayName, &x.Bio, &x.Avatar, &admin, &banned, &deleted, &hide, &x.LastSeen, &x.CreatedAt, &x.IsBot, &x.Verified, &msgs, &quota, &used); err != nil {
 			return err
 		}
 		x.IsAdmin, x.Banned, x.HideLastSeen = admin == 1, banned == 1, hide == 1
@@ -131,6 +133,7 @@ func (s *Server) handleAdminUpdateUser(w http.ResponseWriter, r *http.Request, u
 	var req struct {
 		Banned      *bool   `json:"banned"`
 		IsAdmin     *bool   `json:"isAdmin"`
+		Verified    *bool   `json:"verified"`
 		Password    *string `json:"password"`
 		DisplayName *string `json:"displayName"`
 		QuotaMB     *int64  `json:"quotaMB"` // -1 = server default, 0 = unlimited
@@ -152,6 +155,11 @@ func (s *Server) handleAdminUpdateUser(w http.ResponseWriter, r *http.Request, u
 	}
 	if req.IsAdmin != nil {
 		if _, err := s.db.Exec(`UPDATE users SET is_admin=? WHERE id=?`, boolInt(*req.IsAdmin), id); err != nil {
+			return err
+		}
+	}
+	if req.Verified != nil {
+		if _, err := s.db.Exec(`UPDATE users SET verified=? WHERE id=?`, boolInt(*req.Verified), id); err != nil {
 			return err
 		}
 	}
@@ -186,6 +194,9 @@ func (s *Server) handleAdminUpdateUser(w http.ResponseWriter, r *http.Request, u
 	}
 	if req.IsAdmin != nil {
 		changes["admin"] = *req.IsAdmin
+	}
+	if req.Verified != nil {
+		changes["verified"] = *req.Verified
 	}
 	if req.QuotaMB != nil {
 		changes["quotaMB"] = *req.QuotaMB

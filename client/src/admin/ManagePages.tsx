@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { del, get, patch, post } from "../api";
 import { Icon } from "../components/Icon";
-import { Avatar, Modal, SearchField, useDebounced } from "../components/ui";
+import { Avatar, Modal, SearchField, useDebounced, VerifiedBadge } from "../components/ui";
 import { fileSize, listStamp, num, presenceText } from "../format";
 import { errorText } from "../i18n";
 import { useApp } from "../store";
@@ -67,6 +67,7 @@ export function UsersPage() {
             ["online", L("آنلاین", "Online")],
             ["admins", L("مدیران", "Admins")],
             ["banned", L("مسدود", "Banned")],
+            ["verified", L("تأییدشده", "Verified")],
           ].map(([id, label]) => (
             <button key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>
               {label}
@@ -100,7 +101,10 @@ export function UsersPage() {
                     />
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontWeight: 600 }}>
-                        {u.displayName}{" "}
+                        {u.displayName}
+                        {u.verified && (
+                          <VerifiedBadge size={14} title={L("تأییدشده", "Verified")} />
+                        )}{" "}
                         {u.isAdmin && <span className="chip accent">{L("مدیر", "admin")}</span>}{" "}
                         {u.banned && <span className="chip danger">{L("مسدود", "banned")}</span>}
                       </div>
@@ -167,6 +171,14 @@ export function UsersPage() {
                           }
                         >
                           {u.isAdmin ? L("حذف مدیر", "Revoke admin") : L("مدیر کن", "Make admin")}
+                        </button>
+                        <button
+                          className="btn btn-sm"
+                          onClick={() =>
+                            act(() => patch(`/api/admin/users/${u.id}`, { verified: !u.verified }))
+                          }
+                        >
+                          {u.verified ? L("حذف تیک آبی", "Remove tick") : L("تیک آبی", "Verify")}
                         </button>
                         <button
                           className="btn btn-sm"

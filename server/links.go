@@ -151,7 +151,7 @@ func (s *Server) handleJoinRequests(w http.ResponseWriter, r *http.Request, u *U
 		var x User
 		var admin, banned, deleted, hide int
 		var q req
-		if err := rows.Scan(&x.ID, &x.Username, &x.DisplayName, &x.Bio, &x.Avatar, &admin, &banned, &deleted, &hide, &x.LastSeen, &x.CreatedAt, &x.IsBot, &q.At, &q.Link); err != nil {
+		if err := rows.Scan(&x.ID, &x.Username, &x.DisplayName, &x.Bio, &x.Avatar, &admin, &banned, &deleted, &hide, &x.LastSeen, &x.CreatedAt, &x.IsBot, &x.Verified, &q.At, &q.Link); err != nil {
 			return err
 		}
 		q.User = s.public(&x, u.ID)

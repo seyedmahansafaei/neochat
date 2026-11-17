@@ -4,9 +4,17 @@ import { RoomCallButton } from "./RoomCallButton";
 import { del, get, patch, post, upload } from "../api";
 import { useCall } from "../call";
 import { Icon } from "../components/Icon";
-import { Avatar, ColHead, Menu, Modal, Toggle, type MenuItem } from "../components/ui";
+import {
+  Avatar,
+  ColHead,
+  Menu,
+  Modal,
+  Toggle,
+  VerifiedBadge,
+  type MenuItem,
+} from "../components/ui";
 import { pickAvatar } from "./AvatarCropper";
-import { chatTitle, num, presenceText, ttlLabel } from "../format";
+import { chatTitle, chatVerified, num, presenceText, ttlLabel } from "../format";
 import { errorText, useT } from "../i18n";
 import { useApp } from "../store";
 import type { Chat, Member, Message, User } from "../types";
@@ -189,7 +197,10 @@ export function InfoPanel({ chat }: { chat: Chat }) {
                 icon={chat.saved ? "bookmark" : undefined}
               />
             </button>
-            <h3>{title}</h3>
+            <h3>
+              {title}
+              {chatVerified(chat) && <VerifiedBadge size={18} title={t("verified.badge")} />}
+            </h3>
             <div className="s">
               {chat.type === "direct"
                 ? chat.saved
@@ -599,7 +610,10 @@ export function Members({ chat, bare }: { chat: Chat; bare?: boolean }) {
               online={m.user.online}
             />
             <div className="grow">
-              <div className="title">{m.user.displayName}</div>
+              <div className="title">
+                {m.user.displayName}
+                {m.user.verified && <VerifiedBadge size={14} title={t("verified.badge")} />}
+              </div>
               <div className="sub">
                 {m.restrictedUntil && (m.restrictedUntil === -1 || m.restrictedUntil > Date.now())
                   ? t("ga.restricted")

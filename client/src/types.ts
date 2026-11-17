@@ -17,6 +17,8 @@ export interface User {
   blocked?: boolean;
   /** The server's own account (login alerts, answers to reports). */
   official?: boolean;
+  /** A server admin confirmed this is the real account: a blue tick next to the name. */
+  verified?: boolean;
 }
 
 /** Formatting over a message's text (UTF-16 offsets), like Telegram's message entities. */
@@ -63,7 +65,13 @@ export interface Message {
   id: number;
   chatId: number;
   senderId: number;
-  sender: { id: number; username: string; displayName: string; avatar: string };
+  sender: {
+    id: number;
+    username: string;
+    displayName: string;
+    avatar: string;
+    verified?: boolean;
+  };
   kind:
     | "text"
     | "image"

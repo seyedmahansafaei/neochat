@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { del, get, patch, post } from "../api";
 import { Icon } from "../components/Icon";
-import { Avatar, Modal } from "../components/ui";
+import { Avatar, Modal, VerifiedBadge } from "../components/ui";
 import { fileSize, listStamp, num, presenceText } from "../format";
 import { errorText } from "../i18n";
 import { useApp } from "../store";
@@ -120,7 +120,8 @@ export function UserDetail({
             <Avatar id={u.id} name={u.displayName} media={u.avatar} size={72} online={u.online} />
             <div className="grow">
               <h3>
-                {u.displayName}{" "}
+                {u.displayName}
+                {u.verified && <VerifiedBadge size={18} title={L("تأییدشده", "Verified")} />}{" "}
                 {u.isAdmin && <span className="chip accent">{L("مدیر", "admin")}</span>}{" "}
                 {u.banned && <span className="chip danger">{L("مسدود", "suspended")}</span>}
               </h3>
@@ -257,6 +258,16 @@ export function UserDetail({
                 onClick={() => run(() => patch(`/api/admin/users/${id}`, { isAdmin: !u.isAdmin }))}
               >
                 {u.isAdmin ? L("حذف مدیر", "Revoke admin") : L("مدیر کن", "Make admin")}
+              </button>
+              <button
+                className="btn"
+                onClick={() =>
+                  run(() => patch(`/api/admin/users/${id}`, { verified: !u.verified }))
+                }
+              >
+                {u.verified
+                  ? L("حذف تیک آبی", "Remove blue tick")
+                  : L("تیک آبی بده", "Give blue tick")}
               </button>
               <button
                 className="btn"

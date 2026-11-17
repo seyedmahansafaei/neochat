@@ -3,8 +3,8 @@ import { adHref, adsFor, adTarget, trackImpression } from "../ads";
 import { get, mediaUrl } from "../api";
 import { Icon } from "../components/Icon";
 import { startDownload } from "../downloads";
-import { Avatar, ColHead, Empty, Menu, type MenuItem } from "../components/ui";
-import { chatTitle, fileSize, listStamp, num, presenceText } from "../format";
+import { Avatar, ColHead, Empty, Menu, VerifiedBadge, type MenuItem } from "../components/ui";
+import { chatTitle, chatVerified, fileSize, listStamp, num, presenceText } from "../format";
 import { useT } from "../i18n";
 import { useApp } from "../store";
 import type { Chat, Message } from "../types";
@@ -111,7 +111,10 @@ export function SharedPanel({ chat, onHide }: { chat: Chat; onHide: () => void }
             size={104}
             icon={chat.saved ? "bookmark" : undefined}
           />
-          <span className="t">{title}</span>
+          <span className="t">
+            {title}
+            {chatVerified(chat) && <VerifiedBadge size={16} title={t("verified.badge")} />}
+          </span>
           {sub && <span className="s">{sub}</span>}
         </button>
 

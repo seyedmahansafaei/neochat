@@ -97,6 +97,11 @@ export function chatTitle(c: Chat, lang: Lang) {
   return c.title;
 }
 
+/** A one-to-one chat with an account a server admin verified (shows a blue tick). */
+export function chatVerified(c: Chat) {
+  return c.type === "direct" && !c.saved && !!c.peer?.verified;
+}
+
 export function systemText(m: Message, lang: Lang, welcome?: string) {
   const name = m.sender?.displayName || "";
   const ev = m.text.split(":")[0];

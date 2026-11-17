@@ -298,7 +298,7 @@ GROUP BY rl.user_id ORDER BY MIN(rl.at) DESC LIMIT 50`, m.ChatID, m.ID, u.ID)
 		var x User
 		var admin, banned, deleted, hide int
 		var at int64
-		if err := rows.Scan(&x.ID, &x.Username, &x.DisplayName, &x.Bio, &x.Avatar, &admin, &banned, &deleted, &hide, &x.LastSeen, &x.CreatedAt, &x.IsBot, &at); err != nil {
+		if err := rows.Scan(&x.ID, &x.Username, &x.DisplayName, &x.Bio, &x.Avatar, &admin, &banned, &deleted, &hide, &x.LastSeen, &x.CreatedAt, &x.IsBot, &x.Verified, &at); err != nil {
 			return err
 		}
 		x.HideLastSeen = hide == 1

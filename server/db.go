@@ -639,6 +639,8 @@ CREATE TABLE oauth_grants (
 	PRIMARY KEY (user_id, client_id)
 );
 `,
+	`ALTER TABLE users ADD COLUMN verified INTEGER NOT NULL DEFAULT 0;
+`,
 }
 
 func openDB(dataDir string) (*sql.DB, error) {

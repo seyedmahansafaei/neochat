@@ -12,9 +12,10 @@ import {
   SearchField,
   useDebounced,
   usePress,
+  VerifiedBadge,
   type MenuItem,
 } from "../components/ui";
-import { chatTitle, listStamp, num, preview } from "../format";
+import { chatTitle, chatVerified, listStamp, num, preview } from "../format";
 import { useT } from "../i18n";
 import { sortedChats, useApp, type Filter } from "../store";
 import { searchMessages } from "../localdb";
@@ -817,6 +818,7 @@ export function ChatRow({ chat: c, compact }: { chat: Chat; compact?: boolean })
             {c.type === "group" && <Icon name="group" size={14} className="kind" />}
             {c.type === "channel" && <Icon name="megaphone" size={14} className="kind" />}
             <span className="title">{title}</span>
+            {chatVerified(c) && <VerifiedBadge size={14} title={t("verified.badge")} />}
             {c.muted && <Icon name="bell-off" size={13} className="kind" />}
             {c.pinned && <Icon name="pin" size={13} className="kind" />}
             {isMobile && trail}
@@ -877,7 +879,10 @@ export function SearchResults({ query, local = [] }: { query: string; local?: Ch
         >
           <Avatar id={u.id} name={u.displayName} media={u.avatar} size={42} online={u.online} />
           <div className="grow">
-            <div className="title">{u.displayName}</div>
+            <div className="title">
+              {u.displayName}
+              {u.verified && <VerifiedBadge size={14} title={t("verified.badge")} />}
+            </div>
             <div className="sub ltr" style={{ textAlign: "start" }}>
               @{u.username}
             </div>

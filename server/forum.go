@@ -432,7 +432,7 @@ func (s *Server) handleVoters(w http.ResponseWriter, r *http.Request, u *User) e
 		var x User
 		var admin, banned, deleted, hide int
 		var opts string
-		if err := rows.Scan(&x.ID, &x.Username, &x.DisplayName, &x.Bio, &x.Avatar, &admin, &banned, &deleted, &hide, &x.LastSeen, &x.CreatedAt, &x.IsBot, &opts); err != nil {
+		if err := rows.Scan(&x.ID, &x.Username, &x.DisplayName, &x.Bio, &x.Avatar, &admin, &banned, &deleted, &hide, &x.LastSeen, &x.CreatedAt, &x.IsBot, &x.Verified, &opts); err != nil {
 			return err
 		}
 		var list []int

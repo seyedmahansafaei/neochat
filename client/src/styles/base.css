@@ -23,6 +23,7 @@
    page, a gray conversation panel, one teal accent. See docs/design/dashboard-spec.md
    ===================================================================== */
 :root {
+  --verified: #2a8cf0;
   --accent: #00a388;
   --accent-ink: #ffffff;
   --accent-soft: color-mix(in srgb, var(--accent) 12%, #ffffff); /* rail tile, "All files" tile */
@@ -130,6 +131,7 @@
 
 /* Dark: the same layout in deep slate; the reference has no dark frame, so these follow its structure. */
 :root[data-theme="dark"] {
+  --verified: #4ea3ff;
   --accent-soft: color-mix(in srgb, var(--accent) 17%, #181b21);
   --accent-tint: color-mix(in srgb, var(--accent) 22%, #1e2229);
   --accent-pill: color-mix(in srgb, var(--accent) 26%, #181b21);

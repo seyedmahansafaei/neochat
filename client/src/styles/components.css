@@ -1001,3 +1001,12 @@
 .oauth-actions .btn {
   flex: 1;
 }
+
+/* Blue tick next to a verified account's name */
+.verified-badge {
+  flex-shrink: 0;
+  display: inline-block;
+  color: var(--verified);
+  vertical-align: -0.15em;
+  margin-inline-start: 3px;
+}

@@ -536,6 +536,10 @@ function detailText(e: AuditEntry, L: L) {
     parts.push(d.banned ? L("مسدود", "suspended") : L("رفع مسدودی", "unsuspended"));
   if (typeof d.admin === "boolean")
     parts.push(d.admin ? L("مدیر شد", "made admin") : L("حذف مدیر", "admin removed"));
+  if (typeof d.verified === "boolean")
+    parts.push(
+      d.verified ? L("تیک آبی گرفت", "verified") : L("تیک آبی برداشته شد", "tick removed"),
+    );
   if (typeof d.quotaMB === "number") parts.push(L(`سهمیه ${d.quotaMB}MB`, `quota ${d.quotaMB} MB`));
   if (typeof d.name === "string") parts.push(L(`نام: ${d.name}`, `name: ${d.name}`));
   if (d.password) parts.push(L("رمز تازه", "new password"));

@@ -5,8 +5,8 @@ import { del, get, mediaUrl, post } from "../api";
 import { useCall } from "../call";
 import { Icon } from "../components/Icon";
 import { startDownload } from "../downloads";
-import { Avatar, Menu, type MenuItem } from "../components/ui";
-import { chatTitle, dayLabel, num, presenceText, timeOf, ttlLabel } from "../format";
+import { Avatar, Menu, VerifiedBadge, type MenuItem } from "../components/ui";
+import { chatTitle, chatVerified, dayLabel, num, presenceText, timeOf, ttlLabel } from "../format";
 import { useT } from "../i18n";
 import { useExitGhost } from "../motion";
 import { useApp } from "../store";
@@ -875,7 +875,10 @@ export function Conversation({
               <Icon name="back" size={21} className="flip-rtl" stroke={1.8} />
             </button>
             <button className="who" onClick={openInfo}>
-              <div className="title">{title}</div>
+              <div className="title">
+                {title}
+                {chatVerified(chat) && <VerifiedBadge size={15} title={t("verified.badge")} />}
+              </div>
               {conn !== "ok" ? (
                 <div className="status">
                   <ConnectingLabel state={conn} />
@@ -918,7 +921,10 @@ export function Conversation({
         ) : (
           <header className="conv-head">
             <button className="who" onClick={openInfo}>
-              <span className="title">{title}</span>
+              <span className="title">
+                {title}
+                {chatVerified(chat) && <VerifiedBadge size={15} title={t("verified.badge")} />}
+              </span>
               {chat.type === "direct" && status && (
                 <span key={status} className={`status${statusOn ? " on" : ""}`}>
                   {status}

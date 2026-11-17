@@ -3,7 +3,7 @@ import { InlineKeyboard } from "./ChatTools23";
 import { mediaUrl } from "../api";
 import { useCall } from "../call";
 import { Icon } from "../components/Icon";
-import { Avatar, usePress } from "../components/ui";
+import { Avatar, usePress, VerifiedBadge } from "../components/ui";
 import { cancelDownload, saveFile, startDownload, useDownload } from "../downloads";
 import { callInfo, compact, dateOf, duration, fileSize, systemText, timeOf } from "../format";
 import { translate, useT } from "../i18n";
@@ -338,6 +338,7 @@ export const MessageItem = memo(function MessageItem({
           {showSender && (
             <div className="sender" style={{ ["--h" as string]: senderHue(m.senderId) }}>
               {m.sender.displayName}
+              {m.sender.verified && <VerifiedBadge size={13} title={t("verified.badge")} />}
             </div>
           )}
           {m.story && (

@@ -19,6 +19,37 @@ const tint = (id: number) => {
   ] as const;
 };
 
+/** The blue tick for an account a server admin confirmed is the real one. */
+export function VerifiedBadge({ size = 15, title }: { size?: number; title?: string }) {
+  return (
+    <svg
+      className="verified-badge"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      role="img"
+      aria-label={title || "Verified"}
+    >
+      <title>{title || "Verified"}</title>
+      <path
+        fill="currentColor"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+        d="M12.0 1.7L14.2 3.7L17.1 3.1L18.1 5.9L20.9 6.8L20.3 9.8L22.3 12.0L20.3 14.2L20.9 17.1L18.1 18.1L17.1 20.9L14.2 20.3L12.0 22.3L9.8 20.3L6.9 20.9L5.9 18.1L3.1 17.2L3.7 14.2L1.7 12.0L3.7 9.8L3.1 6.8L5.9 5.9L6.8 3.1L9.8 3.7Z"
+      />
+      <path
+        d="M7.6 12.3l3 3 5.8-6"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function Avatar({
   id = 0,
   name,
