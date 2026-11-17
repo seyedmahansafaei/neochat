@@ -58,7 +58,8 @@ if (isIOS && window.visualViewport) {
 
 // Installed iOS app: some iOS versions size the page to the screen minus the status bar, so
 // everything pinned to the bottom (the tab bar, the message box) floats a status bar's height above
-// the home indicator with an empty band under it. The phone screen is stretched by what is missing.
+// the home indicator with an empty band under it. iOS draws nothing in that band, so the tab bar and
+// the message box drop their home-bar room instead (mobile.css, --ios-short).
 if (isIOS && isStandalone()) {
   const root = document.documentElement;
   const fit = () => {

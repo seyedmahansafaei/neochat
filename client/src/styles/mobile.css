@@ -2418,8 +2418,14 @@ html:has(.phone) body {
   padding-top: 4px;
 }
 
-/* Installed iOS app with a page shorter than the screen (see main.tsx): the phone screen reaches
-   the real bottom, so the tab bar keeps its small gap above the home indicator. */
-html:not(.kb-open) .phone {
-  bottom: calc(-1 * var(--ios-short, 0px));
+/* Installed iOS app with a page shorter than the screen (see main.tsx): iOS draws nothing below the
+   page's bottom edge, so stretching the phone screen past it cut the tab bar in half. The screen
+   stays inside the page; the home indicator then sits in the part iOS cut off, so the page's own
+   bottom needs no home-bar room and the tab bar and message box keep only their small margin. */
+.phone {
+  --safe-bottom: max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--ios-short, 0px)));
+  --tabbar-bottom: max(8px, calc(var(--safe-bottom) - 22px));
+}
+.phone .composer-wrap {
+  padding-bottom: max(10px, var(--safe-bottom));
 }
