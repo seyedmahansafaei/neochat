@@ -2,6 +2,14 @@
 
 All notable changes to NeoChat are documented in this file.
 
+## [2.7.1] - 2026-11-17
+
+A fix for the installed iPhone app. No server or database changes.
+
+### Fixed
+
+- Installed iPhone app: the bottom tab bar was cut in half on iOS versions that give the page less height than the screen
+
 ## [2.7.0] - 2026-11-16
 
 Secret chats that are complete, an in-app map, and layout fixes. The database needs no change. The server now fetches map tiles from the internet (OpenStreetMap by default); where that is not reachable, an admin can set another tile service, or turn the map off, under Settings → Calls & network → Map.
