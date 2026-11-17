@@ -2,6 +2,20 @@
 
 All notable changes to NeoChat are documented in this file.
 
+## [2.7.2] - 2026-11-17
+
+Smoother chats, links to people and channels, and notifications that open their chat. No database changes.
+
+### Added
+
+- Links like `chat.example.com/username` (or `/@username`) open that person's chat, or the channel or group (its preview with Join when you are not in it), like Telegram's links; links of this server inside messages open in the app, and Android opens them in the installed app
+
+### Fixed
+
+- "Typing…" no longer pops in: the row under the messages folds open and shut, and the status in the header and the chat list crossfades
+- The keyboard closed after each message sent with the Send button
+- Tapping a notification often did not open its chat on iPhone, and the chat did not show its newest messages; it now opens at the bottom with the latest messages
+
 ## [2.7.1] - 2026-11-17
 
 A fix for the installed iPhone app. No server or database changes.
