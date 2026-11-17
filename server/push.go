@@ -476,6 +476,94 @@ func (s *Server) pushMeeting(gc *GroupCall, from *User, uid int64) {
 	})
 }
 
+// groupCallAudience is who hears that a room started in a chat: its members (a channel's
+// subscribers), except the one who started it, those who muted the chat, closed or banned
+// accounts, and people who blocked the starter. Nobody outside the chat is ever on it.
+func (s *Server) groupCallAudience(chatID, starter int64) []int64 {
+	rows, err := s.db.Query(`
+SELECT cm.user_id FROM chat_members cm JOIN users u ON u.id=cm.user_id
+WHERE cm.chat_id=? AND cm.muted=0 AND cm.user_id<>? AND u.banned=0 AND u.deleted=0`, chatID, starter)
+	if err != nil {
+		log.Printf("push: %v", err)
+		return nil
+	}
+	defer rows.Close()
+	var ids []int64
+	for rows.Next() {
+		var uid int64
+		if rows.Scan(&uid) == nil && !s.blocked(uid, starter) {
+			ids = append(ids, uid)
+		}
+	}
+	return ids
+}
+
+var gcallStartLabels = map[string][2]string{ // mode -> {en, fa}; {name} is who started it
+	"voice": {"{name} started a voice chat", "{name} گفتگوی صوتی را شروع کرد"},
+	"space": {"{name} started a Space: tap to listen", "{name} یک اسپیس شروع کرد: برای شنیدن بزنید"},
+	"call":  {"{name} started a video chat", "{name} گفتگوی تصویری را شروع کرد"},
+	"live":  {"{name} went live", "{name} پخش زنده را شروع کرد"},
+}
+
+// gcallStartText is the notification that a room started in a chat, in the reader's language.
+func gcallStartText(chatID int64, mode string, space bool, from *User, chatTitle, lang string) pushPayload {
+	key := mode
+	if key == "voice" && space {
+		key = "space"
+	}
+	l, ok := gcallStartLabels[key]
+	if !ok {
+		l = gcallStartLabels["voice"]
+	}
+	return pushPayload{Title: chatTitle, Body: strings.ReplaceAll(pick(l, lang), "{name}", from.DisplayName),
+		ChatID: chatID, Tag: fmt.Sprintf("gcall-%d", chatID), URL: fmt.Sprintf("/?chat=%d&gcall=1", chatID)}
+}
+
+// notifyGroupCallStart tells the chat's people that a room started: on their open app at once, and
+// as a notification on the devices that do not have the chat on screen. Tapping it joins.
+func (s *Server) notifyGroupCallStart(gc *GroupCall) {
+	ids := s.groupCallAudience(gc.ChatID, gc.StartedBy)
+	if len(ids) == 0 {
+		return
+	}
+	from, err := s.userByID(gc.StartedBy)
+	if err != nil {
+		return
+	}
+	var chatType, chatTitle string
+	if s.db.QueryRow(`SELECT type, title FROM chats WHERE id=?`, gc.ChatID).Scan(&chatType, &chatTitle) != nil {
+		return
+	}
+	gc.mu.Lock()
+	space := gc.joinMuted
+	gc.mu.Unlock()
+	s.hub.sendToMany(ids, "gc_started", map[string]any{"id": gc.ID, "chatId": gc.ChatID, "mode": gc.Mode,
+		"space": space, "title": chatTitle, "channel": chatType == "channel",
+		"from": map[string]any{"id": from.ID, "name": from.DisplayName, "avatar": from.Avatar}})
+	s.deliver(s.groupCallSubs(gc.ChatID, ids), func(lang string) (pushPayload, bool) {
+		return gcallStartText(gc.ChatID, gc.Mode, space, from, chatTitle, lang), true
+	})
+}
+
+// groupCallSubs: the devices of the audience that do not have the chat on screen (those see the
+// room's banner appear instead).
+func (s *Server) groupCallSubs(chatID int64, audience []int64) []pushSub {
+	want := make(map[int64]bool, len(audience))
+	for _, uid := range audience {
+		want[uid] = true
+	}
+	subs := s.pushSubs(`
+SELECT p.id, p.endpoint, p.p256dh, p.auth, p.lang, p.user_id, p.session_id FROM push_subscriptions p
+JOIN chat_members cm ON cm.user_id=p.user_id AND cm.chat_id=?`, chatID)
+	shown := subs[:0]
+	for _, x := range subs {
+		if want[x.userID] && !s.hub.viewing(x.userID, x.session, chatID) {
+			shown = append(shown, x)
+		}
+	}
+	return shown
+}
+
 func (s *Server) handlePushKey(w http.ResponseWriter, r *http.Request, u *User) error {
 	k, err := s.vapid()
 	if err != nil {

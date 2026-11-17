@@ -61,6 +61,7 @@ type GroupCall struct {
 	link      string
 	recording bool
 	isChannel bool
+	videoOK   bool           // cameras allowed in a voice chat (the server allows video calls)
 	meeting   bool           // a video conference that belongs to no chat
 	lobby     bool           // meeting: people with the link knock first
 	invited   map[int64]bool // meeting: who the host invited (they join without knocking)
@@ -273,6 +274,11 @@ func (gc *GroupCall) canShow(p *gcPeer) bool {
 	if gc.Mode == "call" {
 		return true
 	}
+	// In a voice chat (or a Space) whoever may talk may also show a camera or screen, when the
+	// server allows video.
+	if gc.Mode == "voice" {
+		return gc.videoOK && gc.canTalk(p)
+	}
 	return p.admin || gc.speakers[p.uid]
 }
 
@@ -299,6 +305,9 @@ func (g *GroupCalls) handle(c *Client, env wsEnvelope) {
 		Title     string          `json:"title"`
 		Users     []int64         `json:"users"`
 		Lobby     bool            `json:"lobby"`
+		// Space: a voice chat where only the host, admins and those they let talk speak; everyone
+		// else listens and raises a hand to ask.
+		Space bool `json:"space"`
 	}
 	if json.Unmarshal(env.D, &d) != nil {
 		return
@@ -309,7 +318,7 @@ func (g *GroupCalls) handle(c *Client, env wsEnvelope) {
 			g.startMeeting(c, d.Title, d.Users, d.Lobby)
 			return
 		}
-		g.join(c, d.ChatID, d.Owner, d.Mode, d.Link)
+		g.join(c, d.ChatID, d.Owner, d.Mode, d.Link, d.Space)
 	case "gc_view":
 		g.setView(c, d.ID, d.Users)
 	case "gc_leave":
@@ -340,7 +349,7 @@ func (g *GroupCalls) fail(c *Client, reason string) {
 }
 
 // join puts the device in the room, starting it when the chat has none and the person may.
-func (g *GroupCalls) join(c *Client, chatID, owner int64, mode, link string) {
+func (g *GroupCalls) join(c *Client, chatID, owner int64, mode, link string, space bool) {
 	s := g.s
 	st := s.cfg()
 	if !st.CallsEnabled || !st.GroupCallsEnabled {
@@ -387,7 +396,7 @@ func (g *GroupCalls) join(c *Client, chatID, owner int64, mode, link string) {
 			g.fail(c, "not_started")
 			return
 		}
-		if gc, err = g.start(c.userID, chatID, owner, mode); err != nil {
+		if gc, err = g.start(c.userID, chatID, owner, mode, space); err != nil {
 			g.fail(c, err.Error())
 			return
 		}
@@ -472,8 +481,9 @@ func (g *GroupCalls) join(c *Client, chatID, owner int64, mode, link string) {
 	}()
 }
 
-// start opens a room in a chat (or a live story) and says so in the chat.
-func (g *GroupCalls) start(uid, chatID, owner int64, mode string) (*GroupCall, error) {
+// start opens a room in a chat (or a live story) and says so in the chat. space: only speakers
+// talk (see GroupCall.joinMuted); listeners raise a hand.
+func (g *GroupCalls) start(uid, chatID, owner int64, mode string, space bool) (*GroupCall, error) {
 	s := g.s
 	var title string
 	isChannel := false
@@ -501,7 +511,8 @@ func (g *GroupCalls) start(uid, chatID, owner int64, mode string) (*GroupCall, e
 	}
 	gc := &GroupCall{ID: randomHex(8), ChatID: chatID, Owner: owner, Mode: mode, Title: title, StartedBy: uid,
 		StartedAt: nowMs(), peers: map[int64]*gcPeer{}, tracks: map[string]*gcTrack{}, speakers: map[int64]bool{},
-		kicked: map[int64]bool{}, admitted: map[int64]bool{}, knocks: map[int64]int64{}, isChannel: isChannel}
+		kicked: map[int64]bool{}, admitted: map[int64]bool{}, knocks: map[int64]int64{}, isChannel: isChannel,
+		joinMuted: space && mode != "call", videoOK: s.cfg().VideoCallsEnabled}
 	g.mu.Lock()
 	if owner > 0 {
 		if g.byUser[owner] != nil {
@@ -524,6 +535,7 @@ func (g *GroupCalls) start(uid, chatID, owner int64, mode string) (*GroupCall, e
 	}
 	if chatID > 0 {
 		s.systemMessage(chatID, uid, "gcall_start:"+mode)
+		go s.notifyGroupCallStart(gc)
 	} else {
 		s.notifyStories(owner, "contacts")
 	}
@@ -1103,7 +1115,8 @@ func (gc *GroupCall) summary() map[string]any {
 		}
 	}
 	out := map[string]any{"id": gc.ID, "chatId": gc.ChatID, "owner": gc.Owner, "mode": gc.Mode, "title": gc.Title,
-		"count": len(gc.peers), "startedAt": gc.StartedAt, "faces": faces, "ended": gc.ended}
+		"count": len(gc.peers), "startedAt": gc.StartedAt, "faces": faces, "ended": gc.ended,
+		"space": gc.Mode == "voice" && gc.joinMuted}
 	if gc.meeting {
 		// Only the meeting's own people get its summary (see audience), so the link can go along.
 		out["meeting"] = true
@@ -1209,7 +1222,7 @@ func (g *GroupCalls) startMeeting(c *Client, title string, users []int64, lobby 
 		0, 0, "meeting", c.userID, gc.StartedAt); err == nil {
 		gc.logID, _ = res.LastInsertId()
 	}
-	g.join(c, 0, 0, "call", gc.link)
+	g.join(c, 0, 0, "call", gc.link, false)
 	gc.mu.Lock()
 	joined := gc.peers[c.userID] != nil
 	gc.mu.Unlock()
