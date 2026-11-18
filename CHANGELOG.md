@@ -2,6 +2,20 @@
 
 All notable changes to NeoChat are documented in this file.
 
+## [2.8.0] - 2026-11-18
+
+Group Spaces with notifications, a blue tick for verified accounts, and reserved usernames. The database updates itself on first start (one new column).
+
+### Added
+
+- Spaces in groups: admins start a Space from the group's voice chat menu. Members get a notification ("<name> started a Space") and join as listeners; the host and admins approve who speaks. Speakers can turn on their camera or share their screen when the server allows video
+- Starting a voice chat, video chat or Space in a group or channel now notifies its members with a push notification that opens the chat and joins. The person who started it, members who muted the chat and people outside the group are not notified
+- Blue tick for verified accounts: server admins verify an account from the admin panel (user list or user page, with a "Verified" filter and an audit log entry). The tick shows next to the name in the chat list, chat header, profile, member lists, search and group messages. The server's own NeoChat account is always verified
+
+### Security
+
+- Reserved usernames: names like `admin`, `support`, `moderator`, `system` and `neochat` can no longer be taken as a username, public link or bot username (case and `_` are ignored). Accounts and public links that already had one get a number added at the end (`admin` -> `admin1`), and each renamed person gets a note with the new name. Server admins and the first account made at setup keep theirs
+
 ## [2.7.2] - 2026-11-17
 
 Smoother chats, links to people and channels, and notifications that open their chat. No database changes.
