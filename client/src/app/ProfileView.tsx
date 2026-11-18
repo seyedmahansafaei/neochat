@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { get, mediaUrl } from "../api";
 import { useCall } from "../call";
 import { Icon } from "../components/Icon";
@@ -12,13 +12,15 @@ import { Avatar } from "../components/ui";
 import { live as liveStories, openStories, useStories } from "../stories";
 import { HighlightsRow } from "./StoryExtras";
 import { PhotoViewer } from "./PhotoViewer";
+import { useRoomCallActions } from "./RoomCallButton";
 
 // Same hues as the avatar tiles, so a profile without a photo still feels like that person.
 const hues = [168, 232, 44, 186, 8, 268, 140, 206];
 
 /**
  * The phone's profile header: the photo fills the top of the screen with a soft fade, the name
- * and presence sit on it, and four round actions (call, video, mute, more) follow.
+ * and presence sit on it, and four round actions (call, video, mute, more) follow; a group or channel shows its room calls
+ * in the same place.
  */
 export function ProfileHero({
   chat,
@@ -45,6 +47,7 @@ export function ProfileHero({
   const id = chat.saved ? -1 : (chat.peer?.id ?? chat.id);
   const hue = hues[Math.abs(id) % hues.length];
   const canCall = chat.type === "direct" && !chat.saved && !!config?.callsEnabled && !!chat.peer;
+  const roomCalls = useRoomCallActions(chat, chat.role === "owner" || chat.role === "admin");
   const act = (
     icon: string,
     label: string,
@@ -92,6 +95,9 @@ export function ProfileHero({
           {canCall &&
             config?.videoCallsEnabled &&
             act("video", t("profile.video"), () => useCall.getState().start(chat.peer!, true))}
+          {roomCalls.map((a) => (
+            <Fragment key={a.label}>{act(a.icon, a.label, a.run)}</Fragment>
+          ))}
           {act(
             chat.muted ? "bell" : "bell-off",
             t(chat.muted ? "list.unmute" : "profile.mute"),

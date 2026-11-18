@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ChatToolRows, ContactCard } from "./ChatTools23";
-import { RoomCallButton } from "./RoomCallButton";
+import { useRoomCallActions } from "./RoomCallButton";
 import { del, get, patch, post, upload } from "../api";
 import { useCall } from "../call";
 import { Icon } from "../components/Icon";
@@ -56,6 +56,7 @@ export function InfoPanel({ chat }: { chat: Chat }) {
   const rights = chat.myRights || {};
   const isRoom = chat.type !== "direct";
   const title = chatTitle(chat, lang);
+  const roomCalls = useRoomCallActions(chat, admin);
   const close = () => useApp.setState({ infoOpen: false });
 
   const inviteLink = chat.inviteCode ? `${location.origin}/join/${chat.inviteCode}` : "";
@@ -226,7 +227,12 @@ export function InfoPanel({ chat }: { chat: Chat }) {
                 )}
               </>
             )}
-            {isRoom && <RoomCallButton chat={chat} admin={!!admin} />}
+            {roomCalls.map((a) => (
+              <button key={a.label} onClick={a.run}>
+                <Icon name={a.icon} size={20} />
+                {a.label}
+              </button>
+            ))}
             <button onClick={() => useApp.getState().setPrefs(chat.id, { muted: !chat.muted })}>
               <Icon name={chat.muted ? "bell" : "bell-off"} size={20} />
               {chat.muted ? t("list.unmute") : t("list.mute")}

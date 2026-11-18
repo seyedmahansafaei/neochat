@@ -1,59 +1,83 @@
-import { useState } from "react";
-import { Icon } from "../components/Icon";
-import { Menu, type MenuItem } from "../components/ui";
+import { useSheet, type SheetAction } from "../components/sheet";
 import { useGroupCall } from "../gcall";
+import { num } from "../format";
 import { useT } from "../i18n";
 import { useApp } from "../store";
 import type { Chat } from "../types";
 
-/** In a group's or channel's info: join the room that is on, or (admins) start one. */
-export function RoomCallButton({ chat, admin }: { chat: Chat; admin: boolean }) {
+export interface RoomCallAction {
+  icon: string;
+  label: string;
+  run: () => void;
+}
+
+/**
+ * The call buttons of a group's or channel's profile, shaped like a person's (voice, video).
+ * When a room is on, everyone gets Join (or Listen for a Space). Starting one is for admins and
+ * always goes through a sheet first, because it notifies every member: a stray tap does nothing.
+ */
+export function useRoomCallActions(chat: Chat, admin: boolean): RoomCallAction[] {
   const t = useT();
+  const lang = useApp((s) => s.lang);
   const config = useApp((s) => s.config);
   const active = useGroupCall((s) => s.active[chat.id]);
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-  if (!config?.groupCallsEnabled) return null;
+  if (chat.type === "direct" || !config?.groupCallsEnabled) return [];
   if (active)
-    return (
-      <button onClick={() => useGroupCall.getState().join({ chatId: chat.id })}>
-        {/* a Space: I come in as a listener and raise a hand to talk */}
-        <Icon
-          name={active.mode === "live" ? "live" : active.mode === "call" ? "video" : "megaphone"}
-          size={20}
-        />
-        {active.space ? t("gc.listen") : t("gc.join")}
-      </button>
-    );
-  if (!admin) return null;
-  const start = (mode: "call" | "voice" | "live") =>
-    useGroupCall.getState().join({ chatId: chat.id }, mode);
-  const items: MenuItem[] = [
-    { icon: "megaphone", label: t("gc.startVoice"), onClick: () => start("voice") },
-    {
-      icon: "hand",
-      label: t("gc.startSpace"),
-      onClick: () => useGroupCall.getState().join({ chatId: chat.id }, "voice", true),
-    },
-    {
-      icon: "video",
-      label: t("gc.startVideo"),
-      onClick: () => start("call"),
-      hidden: chat.type === "channel" || !config.videoCallsEnabled,
-    },
-    {
-      icon: "live",
-      label: t("gc.startLive"),
-      onClick: () => start("live"),
-      hidden: !config.videoCallsEnabled,
-    },
-  ];
-  return (
-    <>
-      <button onClick={(e) => setMenu({ x: e.clientX, y: e.clientY })}>
-        <Icon name={chat.type === "channel" ? "live" : "megaphone"} size={20} />
-        {chat.type === "channel" ? t("gc.goLive") : t("gc.voiceChat")}
-      </button>
-      {menu && <Menu x={menu.x} y={menu.y} items={items} onClose={() => setMenu(null)} />}
-    </>
-  );
+    return [
+      {
+        icon: active.mode === "live" ? "live" : active.mode === "call" ? "video" : "phone",
+        // a Space: I come in as a listener and raise a hand to talk
+        label: active.space ? t("gc.listen") : t("gc.join"),
+        run: () => useGroupCall.getState().join({ chatId: chat.id }),
+      },
+    ];
+  if (!admin) return [];
+
+  const gc = useGroupCall.getState();
+  const ask = (title: string, actions: SheetAction[]) =>
+    useSheet.getState().ask({
+      title,
+      message: t(chat.type === "channel" ? "gc.notifySubscribers" : "gc.notifyMembers", {
+        n: num(chat.memberCount, lang),
+      }),
+      actions,
+    });
+  const video = !!config.videoCallsEnabled;
+  const out: RoomCallAction[] = [];
+
+  if (chat.type === "group") {
+    out.push({
+      icon: "phone",
+      label: t("call.voice"),
+      run: () =>
+        ask(t("gc.askVoice", { name: chat.title }), [
+          { label: t("gc.startVoice"), run: () => gc.join({ chatId: chat.id }, "voice") },
+          { label: t("gc.startSpace"), run: () => gc.join({ chatId: chat.id }, "voice", true) },
+        ]),
+    });
+    if (video)
+      out.push({
+        icon: "video",
+        label: t("call.video"),
+        run: () =>
+          ask(t("gc.askVideo", { name: chat.title }), [
+            { label: t("gc.startVideo"), run: () => gc.join({ chatId: chat.id }, "call") },
+            { label: t("gc.startLive"), run: () => gc.join({ chatId: chat.id }, "live") },
+          ]),
+      });
+  } else {
+    out.push({
+      icon: video ? "live" : "phone",
+      label: video ? t("gc.goLive") : t("gc.voiceChat"),
+      run: () =>
+        ask(t("gc.askChannel", { name: chat.title }), [
+          ...(video
+            ? [{ label: t("gc.startLive"), run: () => gc.join({ chatId: chat.id }, "live") }]
+            : []),
+          { label: t("gc.startVoice"), run: () => gc.join({ chatId: chat.id }, "voice") },
+          { label: t("gc.startSpace"), run: () => gc.join({ chatId: chat.id }, "voice", true) },
+        ]),
+    });
+  }
+  return out;
 }
