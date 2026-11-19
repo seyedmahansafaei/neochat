@@ -2,6 +2,14 @@
 
 All notable changes to NeoChat are documented in this file.
 
+## [2.8.1] - 2026-11-19
+
+Call buttons in group profiles. No server or database changes.
+
+### Fixed
+
+- Group profiles on phones had no way to start a call, and on desktop it was hidden behind a "Voice chat" menu. Groups now show Voice call and Video call in the same place as a person's profile, and channels show Go live. Starting one opens a sheet that names the group, says how many members get notified and asks which kind of call (voice chat or Space; video chat or live), so a stray tap never notifies everyone. While a call is on, the button becomes Join (or Listen for a Space) for every member
+
 ## [2.8.0] - 2026-11-18
 
 Group Spaces with notifications, a blue tick for verified accounts, and reserved usernames. The database updates itself on first start (one new column).
