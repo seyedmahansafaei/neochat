@@ -102,6 +102,19 @@ func (s *Server) handleCreateScheduled(w http.ResponseWriter, r *http.Request, u
 	if err != nil {
 		return err
 	}
+	// The chat's rules are checked now (and again when it goes out); slow mode only counts then.
+	kind := "text"
+	if req.MediaID != "" {
+		if md, err := s.mediaByID(req.MediaID); err == nil {
+			kind = md.Kind
+		}
+	}
+	if err := s.canDeliver(id, u, kind, text, req.MediaID != ""); err != nil {
+		var ae *apiError
+		if !errors.As(err, &ae) || ae.Code != "slow_mode" {
+			return err
+		}
+	}
 	if req.WhenOnline {
 		if typ != "direct" {
 			return errf(400, "bad_request", "send when online works in private chats")
@@ -225,10 +238,8 @@ func (s *Server) sendScheduled(id int64, now bool) {
 	if _, _, err := s.member(chatID, sender); err != nil {
 		return
 	}
-	if u, err := s.userByID(sender); err != nil || u.Banned || u.Deleted {
-		return
-	}
-	if peer, err := s.directPeer(chatID, sender); err == nil && peer.ID != sender && s.blocked(peer.ID, sender) {
+	u, err := s.userByID(sender)
+	if err != nil || u.Banned || u.Deleted {
 		return
 	}
 	kind := "text"
@@ -238,6 +249,11 @@ func (s *Server) sendScheduled(id int64, now bool) {
 			return
 		}
 		kind = md.Kind
+	}
+	// The rules of the chat when it goes out: the sender may have been restricted, demoted or blocked.
+	if err := s.canDeliver(chatID, u, kind, text, mediaID != ""); err != nil {
+		log.Printf("scheduled %d not sent: %v", id, err)
+		return
 	}
 	if _, err := s.insertMessageOpts(chatID, sender, kind, text, mediaID, replyTo,
 		msgOpts{ttl: s.chatTTL(chatID), entities: ents, silent: silent == 1}); err != nil {

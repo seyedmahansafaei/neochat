@@ -135,6 +135,29 @@ func (s *Server) checkCanPost(chatID int64, u *User, kind, text string, hasMedia
 	return nil
 }
 
+// canDeliver applies to every way a message reaches a chat (send, forward, scheduled) the rules
+// the chat has for its sender: only admins post in channels, a group's permissions and
+// restrictions, and a person who blocked the sender does not get their messages.
+func (s *Server) canDeliver(chatID int64, u *User, kind, text string, hasMedia bool) error {
+	typ, role, err := s.member(chatID, u.ID)
+	if err != nil {
+		return err
+	}
+	switch typ {
+	case "channel":
+		if !isAdminRole(role) {
+			return errf(403, "forbidden", "only channel admins can post")
+		}
+	case "group":
+		return s.checkCanPost(chatID, u, kind, text, hasMedia)
+	case "direct":
+		if peer, err := s.directPeer(chatID, u.ID); err == nil && peer.ID != u.ID && s.blocked(peer.ID, u.ID) {
+			return errf(403, "blocked", "this person does not accept your messages")
+		}
+	}
+	return nil
+}
+
 // logAdmin records an admin action for the group's "recent actions".
 func (s *Server) logAdmin(chatID, actor int64, action string, target int64, data any) {
 	raw := ""
@@ -185,15 +208,21 @@ func (s *Server) handleUpdateMember(w http.ResponseWriter, r *http.Request, u *U
 		if req.Role != "admin" && req.Role != "member" {
 			return errf(400, "bad_request", "role must be admin or member")
 		}
-		// An admin may only give rights they have themselves.
+		// Only the owner changes or demotes someone who is already an admin, so an admin can't
+		// strip the others (and then remove them).
+		if targetRole == "admin" && role != "owner" {
+			return errForbidden
+		}
+		// An admin may only give rights they have themselves, the default set included.
 		rights := ""
 		if req.Role == "admin" {
-			given := defaultAdminRights()
-			if req.Rights != nil {
-				given = Rights{}
-				for _, n := range rightNames {
-					given[n] = req.Rights[n] && (role == "owner" || s.can(id, u.ID, n))
-				}
+			wanted := req.Rights
+			if wanted == nil {
+				wanted = defaultAdminRights()
+			}
+			given := Rights{}
+			for _, n := range rightNames {
+				given[n] = wanted[n] && (role == "owner" || s.can(id, u.ID, n))
 			}
 			b, _ := json.Marshal(given)
 			rights = string(b)

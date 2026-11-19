@@ -262,12 +262,16 @@ func (s *Server) handleForward(w http.ResponseWriter, r *http.Request, u *User) 
 	sortByID(src)
 	count := 0
 	for _, chatID := range req.To {
-		typ, role, err := s.member(chatID, u.ID)
-		if err != nil || (typ == "channel" && !isAdminRole(role)) {
-			continue
-		}
 		ttl := s.chatTTL(chatID)
 		for _, m := range src {
+			// The target's rules apply to each forwarded message as if it were written there.
+			hasMedia := m.Media != nil || m.Kind == "sticker" || m.Kind == "gif"
+			if err := s.canDeliver(chatID, u, m.Kind, m.Text, hasMedia); err != nil {
+				if len(req.To) == 1 && count == 0 {
+					return err
+				}
+				break
+			}
 			name := ""
 			var author int64
 			if !req.HideSender {
