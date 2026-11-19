@@ -56,7 +56,14 @@ export function MemberSheet({
   const owner = chat.role === "owner";
   const isAdmin = member.role === "admin";
   const target = member.role === "owner";
-  const [rights, setRights] = useState<Rights>(member.rights || {});
+  // A new admin starts from the usual rights (all but promote), cut down to what I may give.
+  const [rights, setRights] = useState<Rights>(
+    () =>
+      member.rights ||
+      Object.fromEntries(RIGHTS.map((r) => [r, r !== "promote" && (owner || !!my[r])])),
+  );
+  // Only the owner changes someone who is already an admin.
+  const mayEdit = !!my.promote && !target && (owner || !isAdmin);
   const [title, setTitle] = useState(member.title || "");
   const [transfer, setTransfer] = useState(false);
   const [password, setPassword] = useState("");
@@ -113,21 +120,20 @@ export function MemberSheet({
         </>
       )}
 
-      {my.promote && !target && (
+      {mayEdit && (
         <>
           <div className="section-label">{t("ga.rights")}</div>
           <div className="card-group">
-            {isAdmin &&
-              RIGHTS.map((r) => (
-                <div className="item" key={r}>
-                  <div className="grow">{t(`ga.r.${r}` as TKey)}</div>
-                  <Toggle
-                    checked={!!rights[r]}
-                    onChange={(v) => setRights({ ...rights, [r]: v })}
-                    label={t(`ga.r.${r}` as TKey)}
-                  />
-                </div>
-              ))}
+            {RIGHTS.filter((r) => owner || my[r]).map((r) => (
+              <div className="item" key={r}>
+                <div className="grow">{t(`ga.r.${r}` as TKey)}</div>
+                <Toggle
+                  checked={!!rights[r]}
+                  onChange={(v) => setRights({ ...rights, [r]: v })}
+                  label={t(`ga.r.${r}` as TKey)}
+                />
+              </div>
+            ))}
             <div className="item ga-actions">
               {isAdmin && (
                 <button
@@ -142,7 +148,9 @@ export function MemberSheet({
               <button
                 className="btn btn-sm"
                 onClick={() =>
-                  act(() => patch(base, { role: isAdmin ? "member" : "admin" })).then(done)
+                  act(() =>
+                    patch(base, isAdmin ? { role: "member" } : { role: "admin", rights }),
+                  ).then(done)
                 }
               >
                 {isAdmin ? t("room.removeAdmin") : t("room.makeAdmin")}

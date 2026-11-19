@@ -47,7 +47,7 @@ export function ProfileHero({
   const id = chat.saved ? -1 : (chat.peer?.id ?? chat.id);
   const hue = hues[Math.abs(id) % hues.length];
   const canCall = chat.type === "direct" && !chat.saved && !!config?.callsEnabled && !!chat.peer;
-  const roomCalls = useRoomCallActions(chat, chat.role === "owner" || chat.role === "admin");
+  const roomCalls = useRoomCallActions(chat);
   const act = (
     icon: string,
     label: string,

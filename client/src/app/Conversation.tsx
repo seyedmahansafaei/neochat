@@ -35,6 +35,7 @@ import {
 import { TopicBar, useTopics } from "./Topics";
 import { CommentsView } from "./Comments";
 import { RulesSheet } from "./GroupAdmin";
+import { useRoomCallActions } from "./RoomCallButton";
 import { saveGif } from "./Extras20";
 import { CaptchaSheet, ReportSheet } from "./Security";
 import { MusicBar } from "./Music";
@@ -822,6 +823,9 @@ export function Conversation({
 
   const call = (video: boolean) => chat.peer && useCall.getState().start(chat.peer, video);
   const canCall = chat.type === "direct" && !chat.saved && !!config?.callsEnabled;
+  // Groups and channels: start a voice chat / video call (owner and admins with the calls
+  // right), or join the one that is on.
+  const roomCalls = useRoomCallActions(chat);
   const openInfo = () => useApp.setState((s) => ({ infoOpen: !s.infoOpen }));
   const admin = chat.role === "owner" || chat.role === "admin";
   const hasMembers = chat.type === "group" || (chat.type === "channel" && admin);
@@ -870,7 +874,9 @@ export function Conversation({
         {searching ? (
           <ChatSearchBar chat={chat} onJump={jumpTo} onClose={() => setSearching(false)} />
         ) : isMobile ? (
-          <header className={`conv-head m-conv-head${canCall ? " has-calls" : ""}`}>
+          <header
+            className={`conv-head m-conv-head${canCall || roomCalls.length ? " has-calls" : ""}`}
+          >
             <button className="m-back" onClick={goBack} aria-label={t("common.back")}>
               <Icon name="back" size={21} className="flip-rtl" stroke={1.8} />
             </button>
@@ -905,6 +911,15 @@ export function Conversation({
                 <button className="m-call" onClick={() => call(false)} aria-label={t("call.voice")}>
                   <Icon name="phone" size={20} />
                 </button>
+              </div>
+            )}
+            {!canCall && roomCalls.length > 0 && (
+              <div className="m-call-btns">
+                {[...roomCalls].reverse().map((a) => (
+                  <button key={a.label} className="m-call" onClick={a.run} aria-label={a.label}>
+                    <Icon name={a.icon} size={a.icon === "phone" ? 20 : 21} />
+                  </button>
+                ))}
               </div>
             )}
             <button className="m-head-avatar" onClick={openInfo} aria-label={t("chat.info")}>
@@ -977,6 +992,21 @@ export function Conversation({
                 >
                   <Icon name="phone" size={18} />
                 </button>
+              </div>
+            )}
+            {!canCall && roomCalls.length > 0 && (
+              <div className="head-actions">
+                {[...roomCalls].reverse().map((a) => (
+                  <button
+                    key={a.label}
+                    className="sq-btn call-btn"
+                    onClick={a.run}
+                    aria-label={a.label}
+                    title={a.label}
+                  >
+                    <Icon name={a.icon} size={a.icon === "phone" ? 18 : 19} />
+                  </button>
+                ))}
               </div>
             )}
             {filesHidden && onShowFiles && (

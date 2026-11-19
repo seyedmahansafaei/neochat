@@ -56,7 +56,7 @@ export function InfoPanel({ chat }: { chat: Chat }) {
   const rights = chat.myRights || {};
   const isRoom = chat.type !== "direct";
   const title = chatTitle(chat, lang);
-  const roomCalls = useRoomCallActions(chat, admin);
+  const roomCalls = useRoomCallActions(chat);
   const close = () => useApp.setState({ infoOpen: false });
 
   const inviteLink = chat.inviteCode ? `${location.origin}/join/${chat.inviteCode}` : "";

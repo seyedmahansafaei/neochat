@@ -13,10 +13,15 @@ export interface RoomCallAction {
 
 /**
  * The call buttons of a group's or channel's profile, shaped like a person's (voice, video).
- * When a room is on, everyone gets Join (or Listen for a Space). Starting one is for admins and
- * always goes through a sheet first, because it notifies every member: a stray tap does nothing.
+ * When a room is on, everyone gets Join (or Listen for a Space). Starting one is for the owner and
+ * the admins given the "calls" right, and always goes through a sheet first, because it notifies
+ * every member: a stray tap does nothing.
  */
-export function useRoomCallActions(chat: Chat, admin: boolean): RoomCallAction[] {
+export function canStartRoomCall(chat: Chat): boolean {
+  return chat.role === "owner" || (chat.role === "admin" && !!chat.myRights?.calls);
+}
+
+export function useRoomCallActions(chat: Chat): RoomCallAction[] {
   const t = useT();
   const lang = useApp((s) => s.lang);
   const config = useApp((s) => s.config);
@@ -31,7 +36,7 @@ export function useRoomCallActions(chat: Chat, admin: boolean): RoomCallAction[]
         run: () => useGroupCall.getState().join({ chatId: chat.id }),
       },
     ];
-  if (!admin) return [];
+  if (!canStartRoomCall(chat)) return [];
 
   const gc = useGroupCall.getState();
   const ask = (title: string, actions: SheetAction[]) =>
