@@ -2,6 +2,21 @@
 
 All notable changes to NeoChat are documented in this file.
 
+## [2.8.2] - 2026-11-19
+
+Security fixes, and group calls started from the chat header by the owner and admins given the right. No database changes.
+
+### Added
+
+- Groups and channels show call buttons in the chat header (Voice call and Video call in groups, Go live in channels), next to search, for the owner and for admins with the "Calls" right. While a call is on, everyone gets Join instead. Starting one still asks first, because it notifies the members
+- Making a member an admin now shows the rights to give in the same step, "Calls" included, so a member can be made an admin who starts voice and video chats in that group or channel
+
+### Security
+
+- Forwarding messages into a chat skipped its rules: a restricted member, or any member of a group where only admins may write, could still post by forwarding, links and media bans and slow mode did not apply, and someone who had been blocked could forward into the blocker's private chat. Forwards now follow the same rules as a typed message
+- Scheduled messages skipped a group's permissions and restrictions too, and still went out into a channel after the sender stopped being an admin. The rules are now checked when the message is scheduled and again when it is sent
+- An admin with only the "Add admins" right could make an admin with the usual rights (ban, delete and more) that they did not have themselves, and could demote admins the owner had appointed so that they could then be removed. New admins now get at most the rights of the admin who adds them, and only the owner can change or demote an existing admin
+
 ## [2.8.1] - 2026-11-19
 
 Call buttons in group profiles. No server or database changes.
