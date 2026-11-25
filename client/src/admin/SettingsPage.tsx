@@ -7,6 +7,7 @@ import { errorText } from "../i18n";
 import { useApp } from "../store";
 import type { PublicConfig } from "../types";
 import { useL } from "./l10n";
+import { TemplatePicker, type Template } from "./TemplatePicker";
 
 interface Settings {
   appName: string;
@@ -14,6 +15,7 @@ interface Settings {
   logoMedia: string;
   backgroundMedia: string;
   accentColor: string;
+  template: Template;
   defaultLang: "fa" | "en";
   defaultTheme: "dark" | "light" | "auto";
   welcomeText: string;
@@ -177,7 +179,7 @@ export function SettingsPage({ section }: { section: "branding" | "access" | "li
             backgroundImage: s[k]
               ? `url(${mediaUrl(s[k], true)})`
               : k === "logoMedia"
-                ? "url(/icon.svg)"
+                ? `url(/app-icon/any?c=${s.accentColor.replace("#", "")})`
                 : undefined,
           }}
         />
@@ -252,6 +254,14 @@ export function SettingsPage({ section }: { section: "branding" | "access" | "li
             </div>
           </Section>
           <Section icon="moon" title={L("ظاهر پیش‌فرض", "Default look")}>
+            <div className="field">
+              <label>{L("قالب", "Template")}</label>
+              <TemplatePicker
+                value={s.template || "classic"}
+                accent={s.accentColor}
+                onChange={(t) => set("template", t)}
+              />
+            </div>
             <div className="field">
               <label>{L("رنگ اصلی", "Accent color")}</label>
               <div className="color-swatches">

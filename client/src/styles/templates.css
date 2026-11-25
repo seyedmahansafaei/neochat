@@ -1,0 +1,868 @@
+/* =====================================================================
+   Templates: the look an admin (or a brand) picks in Branding. "classic" is the base design and
+   needs nothing here. Each template mostly re-points the design tokens from base.css, plus a few
+   surfaces. Every rule is scoped to :root[data-template=…], so it wins over the base styles and
+   over admin.css, whatever the order they load in. The brand color (--accent) drives both.
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   GLASS — frosted, translucent panes over a soft backdrop tinted with the brand color.
+   Rules: one blur layer per surface (the window, floating bars, dialogs); panes inside reuse
+   that blur through translucency instead of blurring again; blur is never animated; text keeps
+   AA contrast on the brightest backdrop; everything goes solid when the system asks for less
+   transparency or the browser has no backdrop-filter.
+   --------------------------------------------------------------------- */
+:root[data-template="glass"] {
+  --page: color-mix(in srgb, var(--accent) 8%, #e8ecf2);
+  --surface: rgba(255, 255, 255, 0.56);
+  --panel: rgba(255, 255, 255, 0.4);
+  --panel-head: rgba(255, 255, 255, 0.62);
+  --row-active: rgba(255, 255, 255, 0.78);
+  --soft: rgba(255, 255, 255, 0.6);
+  --field: rgba(255, 255, 255, 0.66);
+  --sep: rgba(21, 23, 42, 0.08);
+  --icon: #737785;
+
+  --label: #121425;
+  --label-2: #565a68; /* 5.6:1 on the lightest pane */
+  --label-3: #757987;
+  --label-sec: #464954;
+
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, rgba(255, 255, 255, 0.7));
+  --accent-tint: color-mix(in srgb, var(--accent) 18%, rgba(255, 255, 255, 0.6));
+
+  --bubble-in: rgba(255, 255, 255, 0.82);
+  --bubble-out: color-mix(in srgb, var(--accent) 20%, rgba(255, 255, 255, 0.78));
+  --bubble-out-ink: #10121f;
+  --shadow-bubble: 0 1px 2px rgba(23, 32, 64, 0.06), 0 4px 14px rgba(23, 32, 64, 0.05);
+
+  --window: rgba(255, 255, 255, 0.5);
+  --window-edge: rgba(255, 255, 255, 0.72);
+  --window-highlight: rgba(255, 255, 255, 0.95);
+  --card: rgba(255, 255, 255, 0.52);
+  --card-edge: rgba(255, 255, 255, 0.7);
+  --sheet: rgba(255, 255, 255, 0.74);
+  --lens: rgba(255, 255, 255, 0.9);
+  --fill: rgba(255, 255, 255, 0.5);
+  --fill-2: rgba(255, 255, 255, 0.78);
+  --fill-press: rgba(255, 255, 255, 0.66);
+  --bar: rgba(255, 255, 255, 0.6);
+  --bar-solid: #ffffff;
+  --scrim: rgba(18, 20, 37, 0.22);
+
+  --shadow-window: 0 30px 80px rgba(31, 38, 64, 0.16), 0 2px 8px rgba(31, 38, 64, 0.06);
+  --shadow-pop: 0 24px 60px rgba(31, 38, 64, 0.2), 0 0 0 1px rgba(255, 255, 255, 0.6);
+  --material: blur(30px) saturate(170%);
+  --material-thin: blur(20px) saturate(160%);
+  --r-window: 26px;
+}
+
+:root[data-template="glass"][data-theme="dark"] {
+  --page: color-mix(in srgb, var(--accent) 12%, #0a0c11);
+  --surface: rgba(30, 33, 41, 0.52);
+  --panel: rgba(255, 255, 255, 0.035);
+  --panel-head: rgba(26, 29, 36, 0.66);
+  --row-active: rgba(255, 255, 255, 0.09);
+  --soft: rgba(255, 255, 255, 0.07);
+  --field: rgba(255, 255, 255, 0.07);
+  --sep: rgba(255, 255, 255, 0.07);
+  --icon: #8c909c;
+
+  --label: #eef0f5;
+  --label-2: #a3a7b3;
+  --label-3: #7c808c;
+  --label-sec: #b8bcc6;
+
+  --accent-soft: color-mix(in srgb, var(--accent) 22%, rgba(30, 33, 41, 0.6));
+  --accent-tint: color-mix(in srgb, var(--accent) 26%, rgba(30, 33, 41, 0.5));
+
+  --bubble-in: rgba(255, 255, 255, 0.09);
+  --bubble-in-ink: #eef0f5;
+  --bubble-out: color-mix(in srgb, var(--accent) 34%, rgba(30, 33, 41, 0.7));
+  --bubble-out-ink: #f4f6fb;
+  --shadow-bubble: 0 1px 2px rgba(0, 0, 0, 0.2);
+
+  --window: rgba(24, 27, 34, 0.5);
+  --window-edge: rgba(255, 255, 255, 0.09);
+  --window-highlight: rgba(255, 255, 255, 0.08);
+  --card: rgba(255, 255, 255, 0.05);
+  --card-edge: rgba(255, 255, 255, 0.08);
+  --sheet: rgba(30, 33, 41, 0.78);
+  --lens: rgba(255, 255, 255, 0.12);
+  --fill: rgba(255, 255, 255, 0.07);
+  --fill-2: rgba(255, 255, 255, 0.12);
+  --fill-press: rgba(255, 255, 255, 0.05);
+  --bar: rgba(30, 33, 41, 0.6);
+  --bar-solid: #1b1e25;
+  --scrim: rgba(0, 0, 0, 0.4);
+
+  --shadow-window: 0 30px 80px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-pop: 0 24px 60px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* The backdrop: two soft pools of the brand color on the page tint (one hue only). The admin's
+   own background image, when set, replaces it. */
+:root[data-template="glass"] .scene:not(.has-image) {
+  background:
+    radial-gradient(
+      55% 50% at 12% 8%,
+      color-mix(in srgb, var(--accent) 32%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      50% 50% at 92% 96%,
+      color-mix(in srgb, var(--accent) 22%, transparent),
+      transparent 72%
+    ),
+    var(--page);
+}
+:root[data-template="glass"][data-theme="dark"] .scene:not(.has-image) {
+  background:
+    radial-gradient(
+      55% 50% at 12% 8%,
+      color-mix(in srgb, var(--accent) 26%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      50% 50% at 92% 96%,
+      color-mix(in srgb, var(--accent) 16%, transparent),
+      transparent 72%
+    ),
+    var(--page);
+}
+:root[data-template="glass"] body {
+  background: transparent;
+}
+
+/* The desktop window is the one big frosted layer. */
+:root[data-template="glass"] .dash-card {
+  background: var(--window);
+  backdrop-filter: var(--material);
+  -webkit-backdrop-filter: var(--material);
+  border: 1px solid var(--window-edge);
+  box-shadow:
+    var(--shadow-window),
+    inset 0 1px 0 var(--window-highlight);
+}
+:root[data-template="glass"] .col-list {
+  background: rgba(255, 255, 255, 0.28);
+  border-inline-start-color: var(--window-edge);
+  box-shadow: none;
+}
+:root[data-template="glass"][data-theme="dark"] .col-list {
+  background: rgba(255, 255, 255, 0.025);
+}
+:root[data-template="glass"] .chat-cell {
+  background: transparent;
+}
+:root[data-template="glass"] .chat-cell[aria-current="true"] {
+  background: var(--row-active);
+  box-shadow:
+    0 1px 2px rgba(23, 32, 64, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+:root[data-template="glass"][data-theme="dark"] .chat-cell[aria-current="true"] {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+:root[data-template="glass"] .col-main > * {
+  border: 1px solid var(--card-edge);
+}
+:root[data-template="glass"] .col-side {
+  background: rgba(255, 255, 255, 0.3);
+}
+:root[data-template="glass"][data-theme="dark"] .col-side {
+  background: rgba(255, 255, 255, 0.03);
+}
+/* the side column slides over the chat on smaller screens: give it its own frost */
+:root[data-template="glass"] .dash-card.compact .col-side {
+  background: var(--sheet);
+  backdrop-filter: var(--material);
+  -webkit-backdrop-filter: var(--material);
+}
+:root[data-template="glass"] .field-pill {
+  background: var(--bar);
+  border: 1px solid var(--card-edge);
+  box-shadow: inset 0 1px 0 var(--window-highlight);
+}
+
+/* Dialogs and sheets float over everything, so they carry their own frost. */
+:root[data-template="glass"] .modal,
+:root[data-template="glass"] .sheet {
+  background: var(--sheet);
+  backdrop-filter: var(--material);
+  -webkit-backdrop-filter: var(--material);
+  border: 1px solid var(--window-edge);
+}
+:root[data-template="glass"] .btn:not(.btn-primary):not(.btn-danger):not(.btn-ghost) {
+  border: 1px solid var(--card-edge);
+}
+:root[data-template="glass"] .btn-primary {
+  box-shadow:
+    0 6px 16px color-mix(in srgb, var(--accent) 22%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+:root[data-template="glass"] .input,
+:root[data-template="glass"] .textarea,
+:root[data-template="glass"] .select {
+  border-color: var(--card-edge);
+}
+
+/* Phone: the panes stay translucent over the backdrop without blurring full screens (those
+   slide, and a moving blur is expensive). The tab capsule and top bars keep their own frost. */
+:root[data-template="glass"] .tab-screen {
+  background: rgba(255, 255, 255, 0.42);
+}
+:root[data-template="glass"][data-theme="dark"] .tab-screen {
+  background: rgba(20, 22, 28, 0.42);
+}
+
+/* Admin panel: the window already frosts (admin.css uses --window and --material). */
+:root[data-template="glass"] .admin-main {
+  background: rgba(255, 255, 255, 0.34);
+}
+:root[data-template="glass"][data-theme="dark"] .admin-main {
+  background: rgba(255, 255, 255, 0.03);
+}
+:root[data-template="glass"] .settings-section,
+:root[data-template="glass"] .stat {
+  background: var(--card);
+  border-color: var(--card-edge);
+  box-shadow: inset 0 1px 0 var(--window-highlight);
+}
+:root[data-template="glass"] .side-item[aria-current="true"] {
+  background: var(--row-active);
+  box-shadow: inset 0 1px 0 var(--window-highlight);
+}
+:root[data-template="glass"] .adm-phone {
+  background: transparent;
+}
+
+/* Less transparency, or no backdrop-filter at all: the same layout on solid surfaces. */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-template="glass"] {
+    --surface: #ffffff;
+    --panel: #f1f3f7;
+    --window: #ffffff;
+    --card: #ffffff;
+    --sheet: #ffffff;
+    --bar: #ffffff;
+    --bubble-in: #ffffff;
+    --bubble-out: color-mix(in srgb, var(--accent) 18%, #ffffff);
+  }
+  :root[data-template="glass"][data-theme="dark"] {
+    --surface: #1b1e25;
+    --panel: #20232b;
+    --window: #1b1e25;
+    --card: #20232b;
+    --sheet: #20232b;
+    --bar: #1b1e25;
+    --bubble-in: #272b33;
+    --bubble-out: color-mix(in srgb, var(--accent) 30%, #1b1e25);
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-template="glass"] {
+    --window: rgba(255, 255, 255, 0.9);
+    --sheet: #ffffff;
+    --bar: rgba(255, 255, 255, 0.95);
+  }
+  :root[data-template="glass"][data-theme="dark"] {
+    --window: rgba(27, 30, 37, 0.94);
+    --sheet: #20232b;
+    --bar: rgba(27, 30, 37, 0.96);
+  }
+}
+
+/* ---------------------------------------------------------------------
+   FLUENT — minimal, after Microsoft's Fluent 2: a slim app bar, neutral gray layers, hairline
+   strokes, quiet two-part shadows, Segoe UI, Fluent System Icons, and the brand color only where
+   something is selected or primary. The app's rounded corners stay everywhere.
+   --------------------------------------------------------------------- */
+:root[data-template="fluent"] {
+  --font:
+    "Segoe UI Variable Text", "Segoe UI", "Vazirmatn", -apple-system, BlinkMacSystemFont, Roboto,
+    "Helvetica Neue", sans-serif;
+  --fl-appbar: #ebebeb;
+  --fl-stroke: #d1d1d1;
+  --fl-stroke-access: #616161;
+
+  --page: #f5f5f5;
+  --surface: #ffffff;
+  --panel: #fafafa;
+  --panel-head: rgba(255, 255, 255, 0.96);
+  --row-active: #ebebeb;
+  --soft: #f5f5f5;
+  --field: #ffffff;
+  --sep: #e0e0e0;
+  --icon: #616161;
+
+  --label: #242424;
+  --label-2: #616161;
+  --label-3: #707070;
+  --label-sec: #424242;
+
+  --accent-soft: color-mix(in srgb, var(--accent) 9%, #ffffff);
+  --accent-tint: color-mix(in srgb, var(--accent) 12%, #ffffff);
+  --accent-pill: color-mix(in srgb, var(--accent) 18%, #ffffff);
+  --accent-deep: color-mix(in srgb, var(--accent) 78%, #000000);
+
+  --bubble-in: #ffffff;
+  --bubble-in-ink: #242424;
+  --bubble-out: color-mix(in srgb, var(--accent) 12%, #ffffff);
+  --bubble-out-ink: #242424;
+  --shadow-bubble: 0 0 2px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.14);
+
+  --window: #ffffff;
+  --window-edge: transparent;
+  --window-highlight: transparent;
+  --card: #ffffff;
+  --card-edge: #e0e0e0;
+  --sheet: #ffffff;
+  --lens: #ffffff;
+  --fill: #f5f5f5;
+  --fill-2: #e0e0e0;
+  --fill-press: #f0f0f0;
+  --bar: #ffffff;
+  --bar-solid: #ffffff;
+  --scrim: rgba(0, 0, 0, 0.4);
+
+  --shadow-window: 0 0 2px rgba(0, 0, 0, 0.12), 0 16px 32px rgba(0, 0, 0, 0.14);
+  --shadow-pop: 0 0 8px rgba(0, 0, 0, 0.12), 0 32px 64px rgba(0, 0, 0, 0.14);
+  --shadow-card: 0 0 2px rgba(0, 0, 0, 0.12), 0 2px 4px rgba(0, 0, 0, 0.14);
+  --material: none;
+  --material-thin: none;
+}
+
+:root[data-template="fluent"][data-theme="dark"] {
+  --fl-appbar: #0a0a0a;
+  --fl-stroke: #666666;
+  --fl-stroke-access: #adadad;
+
+  --page: #141414;
+  --surface: #292929;
+  --panel: #1f1f1f;
+  --panel-head: rgba(41, 41, 41, 0.96);
+  --row-active: #3d3d3d;
+  --soft: #333333;
+  --field: #292929;
+  --sep: #3d3d3d;
+  --icon: #adadad;
+
+  --label: #ffffff;
+  --label-2: #d6d6d6;
+  --label-3: #adadad;
+  --label-sec: #d6d6d6;
+
+  --accent-soft: color-mix(in srgb, var(--accent) 20%, #292929);
+  --accent-tint: color-mix(in srgb, var(--accent) 22%, #292929);
+  --accent-pill: color-mix(in srgb, var(--accent) 28%, #292929);
+  --accent-deep: color-mix(in srgb, var(--accent) 60%, #ffffff);
+
+  --bubble-in: #292929;
+  --bubble-in-ink: #ffffff;
+  --bubble-out: color-mix(in srgb, var(--accent) 28%, #1f1f1f);
+  --bubble-out-ink: #ffffff;
+  --shadow-bubble: 0 0 2px rgba(0, 0, 0, 0.24), 0 1px 2px rgba(0, 0, 0, 0.28);
+
+  --window: #292929;
+  --card: #292929;
+  --card-edge: #3d3d3d;
+  --sheet: #292929;
+  --lens: #3d3d3d;
+  --fill: #333333;
+  --fill-2: #3d3d3d;
+  --fill-press: #2e2e2e;
+  --bar: #292929;
+  --bar-solid: #292929;
+  --scrim: rgba(0, 0, 0, 0.5);
+
+  --shadow-pop: 0 0 8px rgba(0, 0, 0, 0.24), 0 32px 64px rgba(0, 0, 0, 0.28);
+  --shadow-card: 0 0 2px rgba(0, 0, 0, 0.24), 0 2px 4px rgba(0, 0, 0, 0.28);
+}
+
+/* Fluent's focus: a solid ring in the text color, not the brand color. */
+:root[data-template="fluent"] :focus-visible {
+  outline: 2px solid var(--label);
+  outline-offset: 1px;
+}
+
+/* The window keeps its rounded card, with Fluent's quiet two-part shadow. */
+:root[data-template="fluent"] .dash-card {
+  box-shadow: var(--shadow-window);
+}
+:root[data-template="fluent"] .rail {
+  background: var(--fl-appbar);
+  padding-top: 18px;
+}
+:root[data-template="fluent"] .rail-btn {
+  width: 56px;
+  height: 52px;
+}
+:root[data-template="fluent"] .rail-btn[aria-current="true"] {
+  background: transparent;
+  color: var(--accent);
+}
+/* the selection pill sits on the inner edge of the app bar, short and centered */
+:root[data-template="fluent"] .rail-btn::after {
+  top: calc(50% - 10px);
+  bottom: auto;
+  height: 20px;
+  inset-inline-end: auto;
+  inset-inline-start: calc((56px - var(--rail-w)) / 2);
+  border-radius: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  :root[data-template="fluent"] .rail-btn:not([aria-current="true"]):hover {
+    background: transparent;
+    color: var(--label);
+  }
+}
+:root[data-template="fluent"] .col-list {
+  padding: 0 8px;
+  box-shadow: none;
+  border-inline-start: 0;
+  border-inline-end: 1px solid var(--sep);
+}
+:root[data-template="fluent"] .chat-cell {
+  min-height: 64px;
+  gap: 12px;
+  padding-inline: 12px 10px;
+}
+:root[data-template="fluent"] .chat-cell[aria-current="true"] {
+  background: var(--row-active);
+}
+:root[data-template="fluent"] .dash .conv-head {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 1px 0 var(--sep);
+}
+:root[data-template="fluent"] .col-side {
+  border-inline-start: 1px solid var(--sep);
+}
+
+/* Messages: Fluent padding and shadow; the rounded bubble and its tail stay. */
+:root[data-template="fluent"] .bubble {
+  padding: 8px 12px;
+}
+:root[data-template="fluent"] .field-pill {
+  min-height: 52px;
+  border: 1px solid var(--fl-stroke);
+  border-bottom-color: var(--fl-stroke-access);
+  box-shadow: none;
+}
+:root[data-template="fluent"] .field-pill:focus-within {
+  border-bottom-color: var(--accent);
+  box-shadow: inset 0 -1px 0 var(--accent);
+}
+
+/* Controls: compact 32px buttons, secondary outlined, no press scaling; the corners stay round. */
+:root[data-template="fluent"] .btn {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--surface);
+  color: var(--label);
+  border: 1px solid var(--fl-stroke);
+}
+:root[data-template="fluent"] .btn:not(:disabled):active {
+  transform: none;
+  opacity: 1;
+  background: var(--fill-2);
+}
+@media (hover: hover) and (pointer: fine) {
+  :root[data-template="fluent"] .btn:not(:disabled):not(.btn-primary):hover {
+    background: var(--fill-press);
+  }
+  :root[data-template="fluent"] .btn-primary:not(:disabled):hover {
+    background: color-mix(in srgb, var(--accent) 88%, #000000);
+  }
+}
+:root[data-template="fluent"] .btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: transparent;
+  box-shadow: none;
+}
+:root[data-template="fluent"] .btn-primary:not(:disabled):active {
+  background: color-mix(in srgb, var(--accent) 76%, #000000);
+}
+:root[data-template="fluent"] .btn-danger {
+  color: var(--danger);
+}
+:root[data-template="fluent"] .btn-ghost {
+  border-color: transparent;
+  background: transparent;
+}
+:root[data-template="fluent"] .btn-block {
+  height: 40px;
+  font-size: 15px;
+}
+:root[data-template="fluent"] .btn-sm {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+:root[data-template="fluent"] .input,
+:root[data-template="fluent"] .textarea,
+:root[data-template="fluent"] .select {
+  min-height: 36px;
+  padding: 6px 10px;
+  background: var(--field);
+  border: 1px solid var(--fl-stroke);
+  border-bottom-color: var(--fl-stroke-access);
+  font-size: 14px;
+}
+:root[data-template="fluent"] .input:focus,
+:root[data-template="fluent"] .textarea:focus,
+:root[data-template="fluent"] .select:focus {
+  border-color: var(--fl-stroke);
+  border-bottom-color: var(--accent);
+  box-shadow: inset 0 -1px 0 var(--accent);
+}
+:root[data-template="fluent"] .modal {
+  border: 1px solid var(--sep);
+}
+
+/* Phone: flat layers and a docked tab bar, like Fluent's mobile apps. */
+:root[data-template="fluent"] .capsule {
+  box-shadow: var(--shadow-card);
+}
+
+/* Admin panel: a gray navigation pane and white cards with a quiet shadow, corners round. */
+:root[data-template="fluent"] .admin-window {
+  border: 0;
+  box-shadow: var(--shadow-window);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+:root[data-template="fluent"] .admin-nav {
+  padding: 16px 8px;
+  background: var(--panel);
+  border-inline-end: 1px solid var(--sep);
+}
+:root[data-template="fluent"] .side-item {
+  position: relative;
+  height: 40px;
+  font-size: 14px;
+}
+:root[data-template="fluent"] .side-item .ic {
+  background: transparent;
+  width: 24px;
+  height: 24px;
+}
+:root[data-template="fluent"] .side-item[aria-current="true"] {
+  background: var(--row-active);
+  font-weight: 600;
+}
+:root[data-template="fluent"] .side-item[aria-current="true"] .ic {
+  background: transparent;
+  color: var(--accent);
+}
+:root[data-template="fluent"] .side-item[aria-current="true"]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: calc(50% - 8px);
+  width: 3px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+:root[data-template="fluent"] .admin-main {
+  border: 0;
+  background: var(--page);
+}
+:root[data-template="fluent"] .admin-main h1 {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+:root[data-template="fluent"] .settings-section,
+:root[data-template="fluent"] .stat {
+  border: 0;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+/* Search: a field with Fluent's hairline and accent underline; in glass, a frosted edge. */
+:root[data-template="fluent"] .search input {
+  height: 36px;
+  border: 1px solid var(--fl-stroke);
+  border-bottom-color: var(--fl-stroke-access);
+  font-size: 14px;
+}
+:root[data-template="fluent"] .search input:focus {
+  border-bottom-color: var(--accent);
+  box-shadow: inset 0 -1px 0 var(--accent);
+}
+:root[data-template="glass"] .search input {
+  border: 1px solid var(--card-edge);
+}
+
+/* ---------------------------------------------------------------------
+   Phone: the phone layout keeps its own palette (--m-*, mobile.css), so each template sets it too.
+   --------------------------------------------------------------------- */
+/* Liquid glass (phone): content sits on the brand-tinted backdrop; only the controls that float
+   above it are glass: the tab bar, the round buttons, search, the segment, the top bar controls
+   and the message box. Clear fill, strong blur with extra saturation, a bright specular top edge
+   and a faint lower rim, and a soft shadow underneath. Glass never sits on glass. */
+:root[data-template="glass"] {
+  --lg-backdrop:
+    radial-gradient(
+      70% 45% at 0% 0%,
+      color-mix(in srgb, var(--accent) 30%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      60% 40% at 100% 100%,
+      color-mix(in srgb, var(--accent) 20%, transparent),
+      transparent 72%
+    ),
+    var(--page);
+  --lg-fill: rgba(255, 255, 255, 0.3);
+  --lg-fill-strong: rgba(255, 255, 255, 0.62);
+  --lg-blur: blur(14px) saturate(200%) brightness(1.06);
+  --lg-edge:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.95), inset 0 -0.5px 0.5px rgba(255, 255, 255, 0.4),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.5);
+  --lg-shadow: 0 10px 30px rgba(17, 22, 44, 0.12), 0 1px 3px rgba(17, 22, 44, 0.08);
+}
+:root[data-template="glass"][data-theme="dark"] {
+  --lg-backdrop:
+    radial-gradient(
+      70% 45% at 0% 0%,
+      color-mix(in srgb, var(--accent) 24%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      60% 40% at 100% 100%,
+      color-mix(in srgb, var(--accent) 14%, transparent),
+      transparent 72%
+    ),
+    var(--page);
+  --lg-fill: rgba(255, 255, 255, 0.08);
+  --lg-fill-strong: rgba(255, 255, 255, 0.16);
+  --lg-blur: blur(14px) saturate(180%) brightness(0.92);
+  --lg-edge:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.28), inset 0 -0.5px 0.5px rgba(255, 255, 255, 0.08),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+  --lg-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+:root[data-template="glass"] .phone {
+  --m-bg: transparent;
+  --m-card: var(--lg-fill-strong);
+  --m-ink: #10121f;
+  --m-sub: #50545f;
+  --m-faint: #727683;
+  --m-line: rgba(16, 18, 31, 0.08);
+  --m-press: rgba(255, 255, 255, 0.45);
+  --m-round: var(--lg-fill);
+  --m-round-shadow: var(--lg-edge), var(--lg-shadow);
+  --m-solid: var(--accent);
+  --m-solid-ink: #ffffff;
+  --m-bar: var(--lg-fill);
+  --m-bar-active: rgba(255, 255, 255, 0.62);
+  --m-bar-ink: #10121f;
+  --m-segment: var(--lg-fill);
+  --m-chat: transparent;
+  /* messages are content, not glass: solid enough to read, the brand color for your own */
+  --bubble-in: rgba(255, 255, 255, 0.9);
+  --bubble-in-ink: #10121f;
+  --bubble-out: var(--accent);
+  --bubble-out-ink: #ffffff;
+  --panel: transparent;
+  --panel-head: transparent;
+  --surface: transparent;
+  background: var(--lg-backdrop);
+}
+:root[data-template="glass"][data-theme="dark"] .phone {
+  --m-ink: #f2f4f8;
+  --m-sub: #a7abb6;
+  --m-faint: #7f838f;
+  --m-line: rgba(255, 255, 255, 0.08);
+  --m-press: rgba(255, 255, 255, 0.08);
+  --m-bar-active: rgba(255, 255, 255, 0.2);
+  --m-bar-ink: #f2f4f8;
+  --bubble-in: rgba(48, 52, 62, 0.88);
+  --bubble-in-ink: #f2f4f8;
+}
+/* screens that slide in carry the backdrop themselves, so the screen behind never shows through */
+:root[data-template="glass"] .phone .push-screen,
+:root[data-template="glass"] .phone .phone-glass {
+  background: var(--lg-backdrop);
+}
+:root[data-template="glass"] .phone .tab-screen {
+  background: transparent;
+}
+:root[data-template="glass"] .phone .tab-screen::after {
+  display: none;
+}
+:root[data-template="glass"] .phone .chat-cell {
+  background: transparent;
+}
+
+/* the glass controls */
+:root[data-template="glass"] .phone .m-round,
+:root[data-template="glass"] .phone .m-back,
+:root[data-template="glass"] .phone .search input,
+:root[data-template="glass"] .phone .folder-tabs,
+:root[data-template="glass"] .phone .m-pill,
+:root[data-template="glass"] .phone .conv-head .glass-circle,
+:root[data-template="glass"] .phone .conv-head > .icon-btn,
+:root[data-template="glass"] .phone .field-pill,
+:root[data-template="glass"] .phone .capsule {
+  background: var(--lg-fill);
+  backdrop-filter: var(--lg-blur);
+  -webkit-backdrop-filter: var(--lg-blur);
+  box-shadow: var(--lg-edge), var(--lg-shadow);
+  border: 0;
+}
+:root[data-template="glass"] .phone .folder-tabs button[aria-selected="true"] {
+  background: var(--m-bar-active);
+  box-shadow: var(--lg-edge);
+}
+/* tinted glass for the one primary control (new chat, send) */
+:root[data-template="glass"] .phone .m-round.solid,
+:root[data-template="glass"] .phone .m-round.active,
+:root[data-template="glass"] .phone .field-pill .send {
+  background: color-mix(in srgb, var(--accent) 86%, transparent);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.55),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.25),
+    0 8px 22px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+/* the tab bar: a clear capsule; the current tab is a brighter lens in the brand color */
+:root[data-template="glass"] .phone .capsule .lens {
+  background: var(--m-bar-active);
+  box-shadow: var(--lg-edge);
+}
+:root[data-template="glass"] .phone .capsule button[aria-current="true"] {
+  color: var(--accent);
+}
+:root[data-template="glass"] .phone .capsule button[aria-current="true"] .tab-label {
+  font-weight: 600;
+}
+
+/* The chat: no frosted strips. The controls float; where messages meet them, a soft scroll-edge
+   fade (a masked blur) keeps text from colliding with the controls. */
+:root[data-template="glass"] .phone .conv-top,
+:root[data-template="glass"] .phone .conv-bottom {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+:root[data-template="glass"] .phone .conv-top::before,
+:root[data-template="glass"] .phone .conv-bottom::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  background: color-mix(in srgb, var(--page) 55%, transparent);
+}
+:root[data-template="glass"] .phone .conv-top::before {
+  bottom: -18px;
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+:root[data-template="glass"] .phone .conv-bottom::before {
+  top: -18px;
+  mask-image: linear-gradient(to top, #000 55%, transparent);
+  -webkit-mask-image: linear-gradient(to top, #000 55%, transparent);
+}
+:root[data-template="glass"] .phone .conv-head {
+  background: transparent;
+  box-shadow: none;
+}
+:root[data-template="glass"] .phone .conv-head .who .title {
+  font-weight: 650;
+}
+:root[data-template="glass"] .phone .msg.in .bubble {
+  box-shadow: 0 1px 2px rgba(17, 22, 44, 0.06);
+}
+:root[data-template="glass"] .phone .msg.out .bubble {
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* Less transparency: the same controls on solid fills. */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-template="glass"] {
+    --lg-fill: #ffffff;
+    --lg-fill-strong: #ffffff;
+  }
+  :root[data-template="glass"][data-theme="dark"] {
+    --lg-fill: #23262e;
+    --lg-fill-strong: #2a2d35;
+  }
+  :root[data-template="glass"] .phone .conv-top::before,
+  :root[data-template="glass"] .phone .conv-bottom::before {
+    background: var(--page);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+:root[data-template="fluent"] .phone {
+  --m-bg: #fafafa;
+  --m-card: #ffffff;
+  --m-ink: #242424;
+  --m-sub: #616161;
+  --m-faint: #707070;
+  --m-line: #e0e0e0;
+  --m-press: #f0f0f0;
+  --m-round: #ffffff;
+  --m-round-shadow: 0 0 2px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.14);
+  --m-solid: var(--accent);
+  --m-solid-ink: #ffffff;
+  --m-bar: #ffffff;
+  --m-bar-active: color-mix(in srgb, var(--accent) 12%, #ffffff);
+  --m-bar-ink: #424242;
+  --m-segment: #f0f0f0;
+  --m-chat: #f5f5f5;
+  --bubble-out: color-mix(in srgb, var(--accent) 12%, #ffffff);
+  --bubble-out-ink: #242424;
+  --bubble-in: #ffffff;
+  --bubble-in-ink: #242424;
+  --panel: #f5f5f5;
+  --panel-head: rgba(255, 255, 255, 0.96);
+  --surface: #fafafa;
+}
+:root[data-template="fluent"][data-theme="dark"] .phone {
+  --m-bg: #1f1f1f;
+  --m-card: #292929;
+  --m-ink: #ffffff;
+  --m-sub: #d6d6d6;
+  --m-faint: #adadad;
+  --m-line: #3d3d3d;
+  --m-press: #2e2e2e;
+  --m-round: #292929;
+  --m-round-shadow: 0 0 2px rgba(0, 0, 0, 0.24), 0 1px 2px rgba(0, 0, 0, 0.28);
+  --m-bar: #292929;
+  --m-bar-active: color-mix(in srgb, var(--accent) 24%, #292929);
+  --m-bar-ink: #ffffff;
+  --m-segment: #333333;
+  --m-chat: #141414;
+  --bubble-out: color-mix(in srgb, var(--accent) 28%, #1f1f1f);
+  --bubble-out-ink: #ffffff;
+  --bubble-in: #292929;
+  --bubble-in-ink: #ffffff;
+  --panel: #141414;
+  --panel-head: rgba(31, 31, 31, 0.96);
+  --surface: #1f1f1f;
+}
+/* Fluent's mobile tab bar is docked and flat, with a hairline above it. */
+:root[data-template="fluent"] .phone .capsule {
+  border: 1px solid var(--m-line);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: var(--m-bar);
+}
+:root[data-template="fluent"] .phone .field-pill {
+  background: var(--m-card);
+}

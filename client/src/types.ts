@@ -254,6 +254,7 @@ export interface PublicConfig {
   logoMedia: string;
   backgroundMedia: string;
   accentColor: string;
+  template?: "classic" | "glass" | "fluent";
   defaultLang: "fa" | "en";
   defaultTheme: "dark" | "light" | "auto";
   welcomeText: string;

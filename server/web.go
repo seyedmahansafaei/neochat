@@ -46,7 +46,7 @@ func (s *Server) staticHandler() http.Handler {
 		st := s.cfg()
 		page := bytes.ReplaceAll(index, []byte("%APP_NAME%"), []byte(html.EscapeString(st.AppName)))
 		page = bytes.ReplaceAll(page, []byte("%ACCENT%"), []byte(st.AccentColor))
-		page = bytes.ReplaceAll(page, []byte("__LOGO__"), []byte(st.LogoMedia))
+		page = bytes.ReplaceAll(page, []byte("__LOGO__"), []byte(st.LogoMedia+strings.TrimPrefix(st.AccentColor, "#")))
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-cache")
 		w.Write(page)
@@ -58,7 +58,7 @@ func (s *Server) handleManifest(w http.ResponseWriter, r *http.Request) {
 	st := s.cfg()
 	// PNG sizes made from the admin's logo (see appicon.go); the version makes phones refetch
 	// the icon when the logo changes.
-	v := "?v=" + st.LogoMedia
+	v := "?v=" + st.LogoMedia + strings.TrimPrefix(st.AccentColor, "#")
 	icons := []map[string]string{
 		{"src": "/app-icon/192.png" + v, "sizes": "192x192", "type": "image/png", "purpose": "any"},
 		{"src": "/app-icon/512.png" + v, "sizes": "512x512", "type": "image/png", "purpose": "any"},

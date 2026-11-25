@@ -1477,3 +1477,155 @@ ol.steps {
   object-fit: cover;
   display: block;
 }
+
+/* ---------- Template picker: three looks, each drawn small in its own style ---------- */
+.tpl-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 12px;
+}
+.tpl-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 10px 10px 12px;
+  border-radius: 16px;
+  border: 1.5px solid var(--sep);
+  background: var(--surface);
+  text-align: start;
+  transition: border-color 150ms ease;
+}
+.tpl-card[aria-checked="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.tpl-name {
+  margin-top: 6px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.tpl-hint {
+  font-size: 12px;
+  color: var(--label-2);
+  text-wrap: pretty;
+}
+.tpl-mini {
+  --tpl-accent: #00a388;
+  position: relative;
+  display: grid;
+  grid-template-columns: 14px 34% 1fr;
+  gap: 4px;
+  height: 92px;
+  padding: 8px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.tpl-mini i {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 6px;
+}
+.tpl-mini b {
+  display: block;
+  height: 9px;
+  border-radius: 4px;
+}
+.tpl-mini .c {
+  padding: 6px;
+  justify-content: flex-end;
+}
+.tpl-mini .c b {
+  height: 10px;
+  width: 62%;
+  border-radius: 5px;
+}
+.tpl-mini .c .out {
+  align-self: flex-end;
+  background: var(--tpl-accent);
+}
+.tpl-mini .l {
+  padding: 6px 4px;
+}
+/* classic: white card on cool gray */
+.tpl-classic {
+  background: #dcdfe6;
+}
+.tpl-classic .r,
+.tpl-classic .l {
+  background: #fff;
+}
+.tpl-classic .l b {
+  background: #eef0f4;
+}
+.tpl-classic .l .on {
+  background: color-mix(in srgb, var(--tpl-accent) 22%, #fff);
+}
+.tpl-classic .c {
+  background: #edf0f5;
+}
+.tpl-classic .c .in {
+  background: #fff;
+}
+/* glass: frosted panes over a soft tint of the brand color */
+.tpl-glass {
+  background:
+    radial-gradient(
+      70% 80% at 10% 0%,
+      color-mix(in srgb, var(--tpl-accent) 55%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      60% 70% at 100% 100%,
+      color-mix(in srgb, var(--tpl-accent) 35%, transparent),
+      transparent 70%
+    ),
+    #e6eaf1;
+}
+.tpl-glass .r,
+.tpl-glass .l,
+.tpl-glass .c {
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.tpl-glass .l b {
+  background: rgba(255, 255, 255, 0.7);
+}
+.tpl-glass .l .on {
+  background: color-mix(in srgb, var(--tpl-accent) 30%, rgba(255, 255, 255, 0.6));
+}
+.tpl-glass .c .in {
+  background: rgba(255, 255, 255, 0.85);
+}
+/* fluent: full-bleed, square-ish, a dark app bar and hairlines */
+.tpl-fluent {
+  background: #fafafa;
+  border: 1px solid #e0e0e0;
+}
+.tpl-fluent .r {
+  background: #ebebeb;
+}
+.tpl-fluent .l {
+  background: #fff;
+  border-inline-end: 1px solid #e0e0e0;
+}
+.tpl-fluent .l b {
+  background: #f5f5f5;
+  border-radius: 2px;
+}
+.tpl-fluent .l .on {
+  background: #ebebeb;
+  border-inline-start: 2px solid var(--tpl-accent);
+}
+.tpl-fluent .c b {
+  border-radius: 3px;
+}
+.tpl-fluent .c .in {
+  background: #fff;
+  box-shadow: 0 0 1px rgba(0, 0, 0, 0.2);
+}
+.tpl-fluent .c .out {
+  background: color-mix(in srgb, var(--tpl-accent) 18%, #fff);
+}

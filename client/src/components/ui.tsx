@@ -423,7 +423,15 @@ export function BrandLogo({ size = 76 }: { size?: number }) {
   const config = useApp((s) => s.config);
   return (
     <div className="logo" style={{ width: size, height: size }}>
-      <img src={config?.logoMedia ? mediaUrl(config.logoMedia) : "/icon.svg"} alt="" />
+      <img
+        src={
+          config?.logoMedia
+            ? mediaUrl(config.logoMedia)
+            : // The built-in mark, drawn by the server in the brand color.
+              `/app-icon/any?c=${(config?.accentColor || "").replace("#", "")}`
+        }
+        alt=""
+      />
     </div>
   );
 }

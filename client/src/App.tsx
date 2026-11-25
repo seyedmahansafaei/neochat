@@ -6,6 +6,7 @@ import { isNightNow, useAppearance } from "./appearance";
 import { LockScreen } from "./app/LockScreen";
 import { useMedia, useTick } from "./app/hooks";
 import { AuthScreen, SetupScreen } from "./auth/AuthScreens";
+import { setIconSet } from "./components/Icon";
 import { ActionSheet } from "./components/sheet";
 import { Toasts } from "./components/ui";
 import { useApp } from "./store";
@@ -42,6 +43,9 @@ function useDocumentTheme() {
     root.lang = lang || "fa";
     root.dir = lang === "en" ? "ltr" : "rtl";
     root.dataset.theme = resolved;
+    // The site's (or brand's) template: classic, glass or fluent (styles/templates.css).
+    root.dataset.template = config?.template || "classic";
+    setIconSet(config?.template);
     // A color picked in Settings → Appearance wins over the server's brand color on this device.
     const accent = userAccent || config?.accentColor;
     if (accent) root.style.setProperty("--accent", accent);

@@ -2,6 +2,22 @@
 
 All notable changes to NeoChat are documented in this file.
 
+## [2.9.2] - 2026-11-25
+
+Two new templates for every site and brand, Glass and Minimal (Fluent), and the brand color now changes everything it should. No database changes.
+
+### Added
+
+- Templates: Admin > Branding has a choice of three looks, drawn small in the brand color: Classic, Glass and Minimal (Fluent). Each brand picks its own, also in the new-brand form. They cover the app and the admin panel, on computers and phones, light and dark
+- Glass: frosted, translucent panes over a soft backdrop made from the brand color (or the admin's background image). On phones it follows iOS's Liquid Glass: only the floating controls are glass (tab bar, round buttons, search, segments, the chat's top controls and the message box), with a bright specular edge, the current tab as a lens in the brand color, messages scrolling underneath with a soft fade instead of frosted bars, and your own messages in the brand color. With "reduce transparency" or without backdrop-filter support everything turns solid
+- Minimal (Fluent): after Microsoft's Fluent 2, with a slim app bar, neutral layers, hairline strokes, quiet shadows and Segoe UI, keeping the app's rounded corners. Its icons are Microsoft's Fluent System Icons (MIT), loaded only on sites that use the template
+
+### Fixed
+
+- Picking blue (#0a84ff) or purple (#7a5af8) as the brand color was quietly turned back into teal on every save; any color now sticks. Installs still on those old default colors move to teal once
+- The built-in app icon (used when no logo is uploaded) was always teal. It is now drawn in the brand color everywhere: admin panel, sign-in page, browser tab and the installed app's icon, for brands too
+- The logo preview in Branding showed the old color until a reload
+
 ## [2.9.1] - 2026-11-25
 
 The Brands section no longer disappears for main-site admins who are not the platform owner. No database changes.

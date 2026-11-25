@@ -412,7 +412,7 @@ func (p *platform) tenantJSON(t *tenantRT) map[string]any {
 		"calls":   s.calls.activeCount() + s.gcalls.activeCount(),
 		"domains": domains, "users": users, "messages": messages, "rooms": rooms,
 		"online": s.hub.onlineCount(), "storageBytes": s.tenantStorageUsed(),
-		"appName": st.AppName, "accentColor": st.AccentColor, "logoMedia": st.LogoMedia,
+		"appName": st.AppName, "accentColor": st.AccentColor, "template": st.Template, "logoMedia": st.LogoMedia,
 		"admins": admins, "price": info.Price,
 	}
 }
@@ -441,6 +441,7 @@ type tenantCreateReq struct {
 	AdminUsername string   `json:"adminUsername"`
 	AdminPassword string   `json:"adminPassword"`
 	AccentColor   string   `json:"accentColor"`
+	Template      string   `json:"template"`
 	Tagline       string   `json:"tagline"`
 	DefaultLang   string   `json:"defaultLang"`
 	Registration  string   `json:"registration"`
@@ -508,6 +509,9 @@ func (p *platform) create(req tenantCreateReq) (*tenantRT, error) {
 	st.AppName = req.Name
 	if hexColorRe.MatchString(req.AccentColor) {
 		st.AccentColor = req.AccentColor
+	}
+	if validTemplate(req.Template) {
+		st.Template = req.Template
 	}
 	if t := trimLen(strings.TrimSpace(req.Tagline), 80); t != "" {
 		st.Tagline = t

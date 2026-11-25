@@ -13,6 +13,7 @@ import "./styles/calls.css";
 import "./styles/motion.css";
 import "./styles/appearance.css";
 import "./styles/stories.css";
+import "./styles/templates.css";
 
 // A one-time sign-in from the platform owner's panel (#sso=<code>) becomes a session first.
 async function consumeSSO() {

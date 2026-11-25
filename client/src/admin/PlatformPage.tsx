@@ -7,6 +7,7 @@ import { errorText } from "../i18n";
 import { useApp } from "../store";
 import { useL } from "./l10n";
 import { BrandPrice, type Tariff } from "./BillingPage";
+import { TemplatePicker, type Template } from "./TemplatePicker";
 
 interface TenantDomain {
   name: string;
@@ -303,6 +304,7 @@ function CreateBrand({
     adminUsername: "admin",
     adminPassword: genPassword(),
     accentColor: COLORS[0],
+    template: "classic" as Template,
     tagline: "",
     defaultLang: lang,
     registration: "open",
@@ -448,6 +450,14 @@ function CreateBrand({
             onChange={(e) => set("accentColor", e.target.value)}
           />
         </div>
+      </div>
+      <div className="field">
+        <label>{L("قالب", "Template")}</label>
+        <TemplatePicker
+          value={f.template}
+          accent={f.accentColor}
+          onChange={(t) => set("template", t)}
+        />
       </div>
       <div className="field">
         <label>{L("لوگو (اختیاری)", "Logo (optional)")}</label>

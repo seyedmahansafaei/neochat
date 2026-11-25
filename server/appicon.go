@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
@@ -28,8 +29,15 @@ import (
 
 func (s *Server) handleAppIcon(w http.ResponseWriter, r *http.Request) {
 	file := r.PathValue("file")
-	logo := s.cfg().LogoMedia
-	etag := `"` + logo + "-" + file + `"`
+	st := s.cfg()
+	logo := st.LogoMedia
+	// Without a logo the built-in mark is drawn in the brand color, so the color is part of the tag.
+	accent := st.AccentColor
+	// ?c=rrggbb draws it in that color instead (the admin's preview of a color not saved yet).
+	if c := "#" + r.URL.Query().Get("c"); hexColorRe.MatchString(c) {
+		accent = strings.ToLower(c)
+	}
+	etag := `"` + logo + "-" + strings.TrimPrefix(accent, "#") + "-" + file + `"`
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("ETag", etag)
 	if r.Header.Get("If-None-Match") == etag {
@@ -52,6 +60,9 @@ func (s *Server) handleAppIcon(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 			return
 		}
+		top, bot := iconColors(accent)
+		svg = bytes.ReplaceAll(svg, []byte("#33c9ad"), []byte(hexRGB(top)))
+		svg = bytes.ReplaceAll(svg, []byte("#00a388"), []byte(hexRGB(bot)))
 		w.Header().Set("Content-Type", "image/svg+xml")
 		w.Write(svg)
 		return
@@ -72,7 +83,7 @@ func (s *Server) handleAppIcon(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	key := logo + "|" + file
+	key := logo + "|" + accent + "|" + file
 	ic := &s.local().icons
 	ic.Lock()
 	data, ok := ic.m[key]
@@ -83,7 +94,7 @@ func (s *Server) handleAppIcon(w http.ResponseWriter, r *http.Request) {
 		if img != nil {
 			out = fitIcon(img, size, maskable, solid)
 		} else {
-			out = drawDefaultIcon(size, maskable || solid)
+			out = drawDefaultIcon(size, maskable || solid, accent)
 		}
 		var buf bytes.Buffer
 		if err := png.Encode(&buf, out); err != nil {
@@ -166,13 +177,26 @@ func fitIcon(src image.Image, size int, maskable, solid bool) image.Image {
 	return dst
 }
 
-// drawDefaultIcon draws the built-in mark (client/public/icon.svg) at any size: a teal tile with a
-// white speech bubble and three dots. `square` drops the rounded corners for platforms that apply
-// their own mask.
-func drawDefaultIcon(size int, square bool) image.Image {
+// iconColors gives the two ends of the built-in mark's gradient for a brand color: the color
+// itself, and a lighter shade of it (teal #00a388 gives the original #33c9ad).
+func iconColors(accent string) (top, bot color.RGBA) {
+	bot = color.RGBA{0x00, 0xa3, 0x88, 0xff}
+	if hexColorRe.MatchString(accent) {
+		v, _ := strconv.ParseUint(accent[1:], 16, 32)
+		bot = color.RGBA{uint8(v >> 16), uint8(v >> 8), uint8(v), 0xff}
+	}
+	light := func(c uint8) uint8 { return uint8(int(c) + (255-int(c))*20/100) }
+	return color.RGBA{light(bot.R), light(bot.G), light(bot.B), 0xff}, bot
+}
+
+func hexRGB(c color.RGBA) string { return fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B) }
+
+// drawDefaultIcon draws the built-in mark (client/public/icon.svg) at any size, in the brand
+// color: a tile with a white speech bubble and three dots. `square` drops the rounded corners for
+// platforms that apply their own mask.
+func drawDefaultIcon(size int, square bool, accent string) image.Image {
 	sc := float32(size) / 512
-	top := color.RGBA{0x33, 0xc9, 0xad, 0xff}
-	bot := color.RGBA{0x00, 0xa3, 0x88, 0xff}
+	top, bot := iconColors(accent)
 	dst := image.NewRGBA(image.Rect(0, 0, size, size))
 	// Diagonal gradient, as in the SVG.
 	for y := 0; y < size; y++ {

@@ -17,6 +17,7 @@ type Settings struct {
 	LogoMedia       string `json:"logoMedia"`
 	BackgroundMedia string `json:"backgroundMedia"`
 	AccentColor     string `json:"accentColor"`
+	Template        string `json:"template"` // the look: classic | glass | fluent
 	DefaultLang     string `json:"defaultLang"`
 	DefaultTheme    string `json:"defaultTheme"`
 	WelcomeText     string `json:"welcomeText"`
@@ -78,6 +79,7 @@ func defaultSettings() Settings {
 		AppName:              "NeoChat",
 		Tagline:              "پیام‌رسان امن و خصوصی",
 		AccentColor:          "#00a388",
+		Template:             "classic",
 		DefaultLang:          "fa",
 		DefaultTheme:         "light",
 		WelcomeText:          "به پیام‌رسان خصوصی خوش آمدید. بدون شماره تلفن، فقط با نام کاربری.",
@@ -117,6 +119,8 @@ func defaultSettings() Settings {
 
 var hexColorRe = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
+func validTemplate(t string) bool { return t == "classic" || t == "glass" || t == "fluent" }
+
 // normalize clamps values so a bad admin input can never break the server.
 func (st *Settings) normalize() {
 	d := defaultSettings()
@@ -126,9 +130,11 @@ func (st *Settings) normalize() {
 	}
 	st.Tagline = trimLen(st.Tagline, 120)
 	st.WelcomeText = trimLen(st.WelcomeText, 500)
-	// Earlier default accents move to the current teal; a color the admin picked stays.
-	if !hexColorRe.MatchString(st.AccentColor) || st.AccentColor == "#0a84ff" || st.AccentColor == "#7a5af8" {
+	if !hexColorRe.MatchString(st.AccentColor) {
 		st.AccentColor = d.AccentColor
+	}
+	if !validTemplate(st.Template) {
+		st.Template = d.Template
 	}
 	if st.DefaultLang != "fa" && st.DefaultLang != "en" {
 		st.DefaultLang = d.DefaultLang
@@ -216,6 +222,18 @@ func (s *Server) loadSettings() error {
 		}
 	}
 	st.normalize()
+	// Once: the earlier default accents (blue, then purple) move to the current teal. This used to
+	// run on every save too, which turned an admin's pick of exactly those colors back into teal.
+	var done string
+	if s.db.QueryRow(`SELECT value FROM settings WHERE key='accent_v2'`).Scan(&done) != nil {
+		if raw != "" && (st.AccentColor == "#0a84ff" || st.AccentColor == "#7a5af8") {
+			st.AccentColor = defaultSettings().AccentColor
+			if b, err := json.Marshal(st); err == nil {
+				s.db.Exec(`UPDATE settings SET value=? WHERE key='settings'`, string(b))
+			}
+		}
+		s.db.Exec(`INSERT INTO settings(key,value) VALUES('accent_v2','1') ON CONFLICT(key) DO NOTHING`)
+	}
 	s.settings.Store(&st)
 	return nil
 }
@@ -258,6 +276,7 @@ func (s *Server) publicConfig() map[string]any {
 		"logoMedia":           st.LogoMedia,
 		"backgroundMedia":     st.BackgroundMedia,
 		"accentColor":         st.AccentColor,
+		"template":            st.Template,
 		"defaultLang":         st.DefaultLang,
 		"defaultTheme":        st.DefaultTheme,
 		"welcomeText":         st.WelcomeText,

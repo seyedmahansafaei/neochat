@@ -1,3 +1,5 @@
+import { create } from "zustand";
+
 // Stroke icons drawn on a 24px grid, in the spirit of SF Symbols. Bundled so the app needs no CDN.
 const paths: Record<string, string> = {
   chat: "M20 11.5a8.5 8.5 0 0 1-12.4 7.6L3 20.5l1.5-4.3A8.5 8.5 0 1 1 20 11.5Z",
@@ -147,6 +149,22 @@ const solids: Record<string, string> = {
   dashboard: "M3.5 3.5h7.5v9H3.5zM13 3.5h7.5v5.5H13zM13 11h7.5v9.5H13zM3.5 14.5h7.5v6H3.5z",
 };
 
+/**
+ * The Fluent template swaps these drawings for Microsoft's Fluent System Icons. They load only
+ * when a site uses that template (setIconSet in App.tsx); any icon they lack keeps the app's own.
+ */
+const useIconSet = create<{ fluent: Record<string, [string, string]> | null }>(() => ({
+  fluent: null,
+}));
+
+export function setIconSet(template: string | undefined) {
+  if (template !== "fluent") {
+    useIconSet.setState({ fluent: null });
+    return;
+  }
+  void import("./fluentIcons").then((m) => useIconSet.setState({ fluent: m.fluentIcons }));
+}
+
 export function Icon({
   name,
   size = 20,
@@ -160,6 +178,21 @@ export function Icon({
   className?: string;
   filled?: boolean;
 }) {
+  const fl = useIconSet((s) => s.fluent)?.[name];
+  if (fl) {
+    return (
+      <svg
+        className={className}
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d={filled ? fl[1] : fl[0]} />
+      </svg>
+    );
+  }
   if (filled && solids[name]) {
     return (
       <svg
