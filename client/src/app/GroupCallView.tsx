@@ -385,7 +385,6 @@ export function GroupCallView() {
 
   return createPortal(
     <div className={`gc-view mode-${info.mode}`} role="dialog" aria-label={info.title}>
-      <Speakers />
       <header className="gc-top">
         <button
           className="icon-btn"
@@ -609,6 +608,8 @@ export function GroupCallLayer() {
   else layer = min ? <GroupCallBar /> : <GroupCallView />;
   return (
     <>
+      {/* Sound plays for as long as I am in the room, also with the call tucked away. */}
+      {on && <Speakers />}
       {layer}
       <MeetingInvite />
       <RoomStarted />

@@ -264,3 +264,67 @@ func TestMeeting(t *testing.T) {
 	b.pc.Close()
 	c.pc.Close()
 }
+
+// Three people in a room: everyone hears everyone, and nothing already being sent lands on a
+// newcomer's own slots (mids 0-2), which browsers keep for sending only.
+func TestGroupCallThreeWay(t *testing.T) {
+	s, gid := newGroupServer(t)
+	s.opts.RelayPorts = "52140-52150"
+
+	want := func(tp *testPeer, ids ...string) {
+		t.Helper()
+		got := map[string]bool{}
+		deadline := time.After(12 * time.Second)
+		for {
+			done := true
+			for _, id := range ids {
+				done = done && got[id]
+			}
+			if done {
+				return
+			}
+			select {
+			case id := <-tp.tracks:
+				got[id] = true
+			case <-deadline:
+				t.Fatalf("got %v, want %v", got, ids)
+			}
+		}
+	}
+
+	a := newTestPeer(t, s, 1, true)
+	a.send("gc_join", map[string]any{"chatId": gid, "mode": "call"})
+	id := a.waitEvent("gc_joined")["id"]
+	a.send("gc_state", map[string]any{"id": id, "muted": false})
+
+	b := newTestPeer(t, s, 2, true)
+	b.send("gc_join", map[string]any{"chatId": gid})
+	b.waitEvent("gc_joined")
+	b.send("gc_state", map[string]any{"id": id, "muted": false})
+	want(b, "u1-mic")
+	want(a, "u2-mic")
+
+	c := newTestPeer(t, s, 3, true)
+	c.send("gc_join", map[string]any{"chatId": gid})
+	c.waitEvent("gc_joined")
+	c.send("gc_state", map[string]any{"id": id, "muted": false})
+	want(c, "u1-mic", "u2-mic")
+	want(a, "u3-mic")
+	want(b, "u3-mic")
+
+	gc := s.gcalls.get(id.(string))
+	gc.mu.Lock()
+	for uid, p := range gc.peers {
+		for key, sender := range p.senders {
+			for _, tr := range p.pc.GetTransceivers() {
+				if tr.Sender() == sender && (tr.Mid() == "0" || tr.Mid() == "1" || tr.Mid() == "2") {
+					t.Errorf("%s reaches %d on its own slot %s", key, uid, tr.Mid())
+				}
+			}
+		}
+	}
+	gc.mu.Unlock()
+	a.pc.Close()
+	b.pc.Close()
+	c.pc.Close()
+}

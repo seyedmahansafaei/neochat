@@ -537,7 +537,11 @@ func (s *Server) notifyGroupCallStart(gc *GroupCall) {
 		"space": space, "title": chatTitle, "channel": chatType == "channel",
 		"from": map[string]any{"id": from.ID, "name": from.DisplayName, "avatar": from.Avatar}})
 	s.deliver(s.groupCallSubs(gc.ChatID, ids), func(lang string) (pushPayload, bool) {
-		return gcallStartText(gc.ChatID, gc.Mode, space, from, chatTitle, lang), true
+		p := gcallStartText(gc.ChatID, gc.Mode, space, from, chatTitle, lang)
+		// A call or voice chat in a group rings its members like an incoming call; channels,
+		// Spaces and live streams only announce themselves.
+		p.Ring = chatType == "group" && !space && gc.Mode != "live"
+		return p, true
 	})
 }
 

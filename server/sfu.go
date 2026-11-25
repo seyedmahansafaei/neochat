@@ -120,10 +120,14 @@ func (g *GroupCalls) subscribe(t *gcTrack, o *gcPeer) bool {
 		}
 		local = l
 	}
-	sender, err := o.pc.AddTrack(local)
+	// Always a new send-only slot: AddTrack would reuse one of the device's own three slots (mids
+	// 0-2, still unanswered right after it joins), and the device keeps those for sending, so the
+	// people already in the room were never heard or seen by whoever joined after them.
+	tr, err := o.pc.AddTransceiverFromTrack(local, webrtc.RTPTransceiverInit{Direction: webrtc.RTPTransceiverDirectionSendonly})
 	if err != nil {
 		return false
 	}
+	sender := tr.Sender()
 	if t.source != "mic" {
 		t.outs[o.uid] = local
 	}

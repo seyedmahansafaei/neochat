@@ -241,12 +241,13 @@ document.addEventListener("visibilitychange", pushView);
 
 // --- meeting invitations ---------------------------------------------------------------------------
 
-let ring: { stop(): void } | null = null;
+let ring: { stop(): void; kind: "invite" | "started" } | null = null;
 function stopRing() {
   ring?.stop();
   ring = null;
 }
-function startRing() {
+/** Rings like an incoming call: for a meeting invitation, or a group call started in my group. */
+function startRing(kind: "invite" | "started" = "invite") {
   stopRing();
   const beat = () => {
     chime();
@@ -254,9 +255,13 @@ function startRing() {
   };
   beat();
   const id = window.setInterval(beat, 2500);
-  // Nobody answered: the invitation goes quiet and leaves.
-  const quiet = window.setTimeout(() => useGroupCall.getState().answerInvite(false), 45_000);
+  // Nobody answered: the invitation (or the started room's notice) goes quiet and leaves.
+  const quiet = window.setTimeout(() => {
+    if (kind === "invite") useGroupCall.getState().answerInvite(false);
+    else useGroupCall.setState({ started: null });
+  }, 45_000);
   ring = {
+    kind,
     stop() {
       window.clearInterval(id);
       window.clearTimeout(quiet);
@@ -869,6 +874,14 @@ onEvent("gc_started", (d: GCStarted) => {
   if (st.info?.chatId === d.chatId) return; // already in it
   window.clearTimeout(startedTimer);
   // The chat on screen shows the room's banner already; elsewhere a notice comes up.
+  // A call or voice chat in a group rings every member, like an incoming call, until they join,
+  // decline or it goes unanswered. Channels, Spaces and live streams only announce themselves.
+  const rings = !d.channel && !d.space && d.mode !== "live";
+  if (rings && !st.info && !st.invite) {
+    useGroupCall.setState({ started: d });
+    startRing("started");
+    return;
+  }
   if (useApp.getState().activeChatId === d.chatId && document.visibilityState === "visible") {
     chime();
     return;
@@ -909,6 +922,11 @@ onEvent("gc_active", (d: GCSummary) => {
     stopRing();
     useGroupCall.setState({ invite: null });
   }
+});
+// The ringing stops once its notice goes (joined, declined, ended) or I am in a room.
+useGroupCall.subscribe((st) => {
+  if (!ring) return;
+  if (st.info || st.joining || (ring.kind === "started" ? !st.started : !st.invite)) stopRing();
 });
 onEvent("ready", () => {
   useGroupCall.getState().loadActive();
