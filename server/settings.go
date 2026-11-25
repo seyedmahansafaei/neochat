@@ -282,6 +282,7 @@ func (s *Server) publicConfig() map[string]any {
 		"reactionEmojis":      st.ReactionEmojis,
 		"adsChannelEvery":     st.AdsChannelEvery,
 		"setupRequired":       s.setupRequired(),
+		"tenant":              s.isTenant(),
 		"version":             version,
 		"copyright":           copyright,
 	}

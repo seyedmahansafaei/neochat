@@ -2,6 +2,26 @@
 
 All notable changes to NeoChat are documented in this file.
 
+## [2.9.0] - 2026-11-25
+
+Brands (one server running separate messengers for different customers), extra domains, full backups with moving to a new server, an international outbound through v2ray, and a redesigned admin panel for phones. No database changes. The plan behind it is in `docs/PLATFORM_PLAN.md`.
+
+### Added
+
+- Brands (the platform): the platform owner, the main site's first admin, can run fully separate messengers on the same server, each with its own domains, name, color, accounts, chats, media and admin panel. Each brand has its own folder and database, so no request can reach another brand's data; the certificates, call relay, group-call media port and outbound are shared from the main site. Admin > Brands creates a brand (domains, admin account, color, tagline, language, registration, account and storage limits, required network ads), shows its usage, signs the owner in to the brand's admin panel with a one-time link, adds and removes domains, suspends, resets an admin password, downloads a brand's backup and removes a brand (its data moves to `tenants-deleted/`). A brand's admin does not see the server-wide pages (SSL, outbound, backups, system). `neochat platform-owner <user>` names another owner
+- Brand extras: the owner uploads a brand's logo from the platform panel (it becomes the app icon and sign-in logo), sets how many calls a brand may run at once (1:1 and group together; more are refused with a clear message), and sees each brand's monthly usage for the last six months (new accounts, active people, messages, uploaded volume, calls and call minutes), with a CSV of one month for every brand for invoicing
+- Brand invoices: a platform tariff (monthly fee, per account past the free ones, per GB of media, per call minute) with an optional tariff per brand; invoices are worked out from each brand's monthly usage, issued by hand or automatically on the 1st for the month before, marked paid or void, and printed or saved as PDF. A brand's admin sees and prints its own invoices in its panel
+- Extra domains: the site can open on any number of other names, each with its own certificate (Let's Encrypt or uploaded), whatever the main certificate is. Admin > Domains & SSL lists them with their state and expiry and checks where each name's DNS points. A failed Let's Encrypt order pauses only that domain. From the terminal: `neochat domains`, or `neochat tls add|remove <domain>`
+- Full backups: one `.tar.gz` with the database, every certificate (Let's Encrypt cache and extra domains included) and, if chosen, all media. Built while it downloads, so it needs no extra disk space. Admin > Backup & migration, or `sudo neochat backup`
+- Restore and moving servers: a backup is unpacked and checked first (format, version, database integrity) and swapped in only at the next start; the replaced data is kept in `.before-restore-<time>`. Upload a backup in the admin panel (the server restarts into it under systemd), run `sudo neochat restore <file>`, or install a new server straight from a backup with `install --restore <file>`
+- Migration links: the old server makes a six-hour link, and one command on the new server installs NeoChat and pulls the full backup from it
+- Automatic daily backups of the database and certificates, keeping the last N copies, with download and delete in the admin panel
+- International outbound: push notifications, Let's Encrypt, network ads and map tiles can leave through a SOCKS/HTTP proxy or a v2ray config. Paste a vless (Reality, WS, gRPC, XHTTP), vmess, trojan or shadowsocks link or an Xray JSON; NeoChat writes the config, runs Xray-core as a child process and restarts it if it stops. A test button times a request abroad. `sudo neochat xray` installs Xray-core (or takes a downloaded zip when the server has no internet)
+
+### Changed
+
+- The admin panel groups its sections (Overview, Community, Brand & revenue, Access, Server & network, Maintenance). On phones it opens on a settings-style list and every section is its own screen with a back button; the phone's back gesture, the browser's back button and a swipe from the edge all return to the list
+
 ## [2.8.2] - 2026-11-19
 
 Security fixes, and group calls started from the chat header by the owner and admins given the right. No database changes.

@@ -6,7 +6,7 @@
 # The first run installs NeoChat (asks for ports and creates the admin account) and
 # leaves the `neochat` command behind. Run `neochat` for the menu, or pass a
 # command: install | update | config | uninstall | start | stop | restart | status |
-# ssl | logs | reset-password | make-admin | version. Through the one-liner: ... | sudo bash -s -- update
+# ssl | domains | backup | restore | xray | logs | reset-password | make-admin | version. Through the one-liner: ... | sudo bash -s -- update
 # The server binary itself lives in /usr/local/lib/neochat/neochat.
 set -euo pipefail
 
@@ -20,11 +20,13 @@ ENV_FILE=$CONF_DIR/neochat.env
 UNIT=/etc/systemd/system/neochat.service
 SERVICE=neochat
 DEFAULT_DATA=/var/lib/neochat
+BACKUP_DIR=/var/lib/neochat-backups
+XRAY_BIN=/usr/local/lib/neochat/xray
 
 # Options (flags override the questions).
 OPT_PORT="" OPT_HTTP="" OPT_TURN="" OPT_DOMAIN="" OPT_DATA=""
 OPT_ADMIN="" OPT_PASSWORD="" OPT_APPNAME="" OPT_VERSION="${NEOCHAT_VERSION:-}"
-OPT_EMAIL="" OPT_SSL=""
+OPT_EMAIL="" OPT_SSL="" OPT_RESTORE="" OPT_NO_MEDIA=0
 WANT_LE=0 SSL_OK=0 EMAIL=""
 ASSUME_YES=0 PURGE=0 FORCE=0
 
@@ -690,9 +692,17 @@ cmd_install() {
   mapfile -t rules < <(firewall_rules)
   open_firewall "${rules[@]}"
   tune_calls
+  if [ -n "$OPT_RESTORE" ]; then
+    restore_stage "$OPT_RESTORE"
+  fi
   say "Starting NeoChat"
   service_start
-  first_setup
+  if [ -n "$OPT_RESTORE" ]; then
+    ok "restored the backup: accounts, chats, media, settings and certificates are back"
+    restore_followup
+  else
+    first_setup
+  fi
   [ "$WANT_LE" = 1 ] && tls_issue "$DOMAIN" "$EMAIL" || true
   summary
 }
@@ -792,6 +802,186 @@ cmd_ssl() {
   fi
 }
 
+# ---------------------------------------------------------------- extra domains
+
+# neochat domains [list | add <domain> | remove <domain>]
+cmd_domains() {
+  need_root
+  installed || die "NeoChat is not installed"
+  load_config
+  local help action=${1:-} d list
+  help=$("$BIN" help 2>&1 || true)
+  [[ $help == *"tls domains"* ]] || die "this NeoChat version has no extra domains; run: neochat update"
+  if [ -z "$action" ]; then
+    list=$(tls_cli domains 2>/dev/null || true)
+    printf '%sExtra domains%s %s(each gets its own certificate; also in Admin > Domains & SSL)%s\n' "$C_B" "$C_0" "$C_DIM" "$C_0"
+    if [ -n "$list" ]; then printf '%s\n' "$list" | sed 's/^/  /'; else printf '  none\n'; fi
+    can_prompt || return 0
+    printf '\n  1) Add a domain   2) Remove a domain   0) Back\n'
+    case "$(ask "Choose" "0")" in
+      1) action=add ;;
+      2) action=remove ;;
+      *) return 0 ;;
+    esac
+  fi
+  d=${2:-}
+  case "$action" in
+    list) tls_cli domains ;;
+    add)
+      [ -n "$d" ] || d=$(ask "Domain to add (its A record must point to this server)" "")
+      d=${d// /}
+      [ -n "$d" ] || die "a domain is required"
+      HTTP_CHANGED=0
+      tls_check "$d" || return 1
+      if [ "$HTTP_CHANGED" = 1 ]; then
+        write_env
+        write_unit
+        open_firewall "80/tcp"
+      fi
+      tls_cli add "$d" >/dev/null
+      service_start
+      say "Requesting a Let's Encrypt certificate for $d (this can take a minute)"
+      if curl -s --max-time 150 --resolve "$d:$HTTPS_PORT:127.0.0.1" -o /dev/null "https://$d:$HTTPS_PORT/api/config"; then
+        ok "$d added with a trusted certificate"
+      else
+        warn "$d was added, but the certificate is not ready yet; check Admin > Domains & SSL"
+      fi
+      ;;
+    remove)
+      [ -n "$d" ] || d=$(ask "Domain to remove" "")
+      d=${d// /}
+      tls_cli remove "$d" >/dev/null
+      service_start
+      ok "removed $d"
+      ;;
+    *) die "usage: neochat domains [list | add <domain> | remove <domain>]" ;;
+  esac
+}
+
+# ---------------------------------------------------------------- backup and moving servers
+
+backup_supported() {
+  local out
+  out=$("$BIN" help 2>&1 || true)
+  [[ $out == *"neochat restore"* ]]
+}
+
+# neochat backup [--no-media]  ->  $BACKUP_DIR/neochat-full-<date>.tar.gz
+cmd_backup() {
+  need_root
+  installed || die "NeoChat is not installed"
+  load_config
+  backup_supported || die "this NeoChat version cannot make full backups; run: neochat update"
+  mkdir -p "$BACKUP_DIR"
+  chmod 700 "$BACKUP_DIR"
+  local kind=full name flags=()
+  if [ "$OPT_NO_MEDIA" = 1 ]; then
+    kind=data
+    flags+=(-no-media)
+  fi
+  name="$BACKUP_DIR/neochat-$kind-$(date +%Y%m%d-%H%M).tar.gz"
+  say "Writing $name (NeoChat keeps running)"
+  if runuser -u neochat -- "$BIN" backup -data "$DATA" -out - "${flags[@]+"${flags[@]}"}" >"$name.part"; then
+    mv -f "$name.part" "$name"
+    chmod 600 "$name"
+    ok "backup ready: $name ($(du -h "$name" | cut -f1))"
+    printf '  Copy it to the new server (e.g. scp), then run there:\n'
+    printf '  %scurl -fsSL %s | sudo bash -s -- install --restore /root/%s%s\n' "$C_B" "$RAW" "$(basename "$name")" "$C_0"
+  else
+    rm -f "$name.part"
+    die "the backup failed"
+  fi
+}
+
+# restore_stage <file | migration link>: unpack and check the backup inside the data folder.
+# It replaces the data when NeoChat starts next.
+restore_stage() {
+  local src=$1 rc=0
+  backup_supported || die "this NeoChat version cannot restore backups; run: neochat update"
+  mkdir -p "$DATA"
+  chown neochat:neochat "$DATA"
+  say "Checking the backup"
+  if [[ $src == http://* || $src == https://* ]]; then
+    runuser -u neochat -- "$BIN" restore -data "$DATA" "$src" || rc=$?
+    if [ "$rc" = 3 ] && confirm "The old server uses a self-signed certificate. Download from it anyway?" y; then
+      rc=0
+      runuser -u neochat -- "$BIN" restore -data "$DATA" -insecure "$src" || rc=$?
+    fi
+  else
+    [ -f "$src" ] || die "backup file not found: $src"
+    runuser -u neochat -- "$BIN" restore -data "$DATA" - <"$src" || rc=$?
+  fi
+  [ "$rc" = 0 ] || die "the backup could not be restored (nothing was changed)"
+}
+
+restore_followup() {
+  local d ip
+  ip=$(public_ip)
+  d=$(tls_cli status 2>/dev/null | awk '$1=="letsencrypt"{print $2}' || true)
+  printf '\n  Next: point the DNS (A record) of your domains to this server%s.\n' "${ip:+ ($ip)}"
+  [ -n "$d" ] && printf '  The certificate for %s came with the backup and keeps renewing here.\n' "$d"
+  printf '  Check the call relay address in Admin > Calls & network.\n'
+}
+
+# neochat restore <file | link>
+cmd_restore() {
+  need_root
+  installed || die "NeoChat is not installed; on a new server run: curl -fsSL $RAW | sudo bash -s -- install --restore <file>"
+  load_config
+  local src=${1:-}
+  [ -n "$src" ] || src=$(ask "Backup file or migration link" "")
+  [ -n "$src" ] || die "a backup file or link is required"
+  warn "this replaces ALL chats, accounts and settings on this server with the backup"
+  warn "(the current data is kept in $DATA/.before-restore-<date>)"
+  confirm "Continue?" n || return 0
+  restore_stage "$src"
+  say "Restarting NeoChat with the backup"
+  service_start
+  ok "restored"
+  restore_followup
+}
+
+# ---------------------------------------------------------------- international outbound (Xray)
+
+# neochat xray [Xray-linux-*.zip]: install Xray-core so Admin > Calls & network > International
+# outbound can use a v2ray config. Without internet, download the zip elsewhere and pass it.
+cmd_xray() {
+  need_root
+  installed || die "NeoChat is not installed"
+  load_config
+  local zip=${1:-} a url
+  case "$(arch)" in
+    amd64) a=64 ;;
+    arm64) a=arm64-v8a ;;
+  esac
+  if [ -z "$zip" ]; then
+    url="https://github.com/XTLS/Xray-core/releases/latest/download/Xray-linux-$a.zip"
+    say "Downloading Xray-core"
+    fetch "$url" "$TMP/xray.zip" || die "could not download Xray-core; download Xray-linux-$a.zip on another machine and run: neochat xray /path/to/Xray-linux-$a.zip"
+    zip=$TMP/xray.zip
+  fi
+  [ -f "$zip" ] || die "file not found: $zip"
+  if ! has unzip; then
+    if has apt-get; then
+      apt-get install -y -qq unzip >/dev/null || true
+    elif has dnf; then
+      dnf install -y -q unzip || true
+    elif has yum; then
+      yum install -y -q unzip || true
+    fi
+  fi
+  has unzip || die "unzip is required"
+  rm -rf "$TMP/xray"
+  unzip -q -o "$zip" xray -d "$TMP/xray" || die "this zip has no xray binary"
+  mkdir -p "$(dirname "$XRAY_BIN")"
+  install -m 755 "$TMP/xray/xray" "$XRAY_BIN.new"
+  mv -f "$XRAY_BIN.new" "$XRAY_BIN"
+  "$XRAY_BIN" version >/dev/null 2>&1 || die "the xray binary does not run on this system"
+  ok "$("$XRAY_BIN" version | head -n1) installed at $XRAY_BIN"
+  if systemctl is-active -q "$SERVICE"; then systemctl restart "$SERVICE"; fi
+  printf '  Now paste your vless:// / vmess:// / trojan:// link in Admin > Calls & network > International outbound\n'
+}
+
 cmd_uninstall() {
   need_root
   load_config
@@ -804,7 +994,7 @@ cmd_uninstall() {
     rm -f "$UNIT"
     systemctl daemon-reload
   fi
-  rm -f "$BIN" "$BIN.new" "$ENV_FILE" "$LEGACY_CTL"
+  rm -f "$BIN" "$BIN.new" "$XRAY_BIN" "$ENV_FILE" "$LEGACY_CTL"
   rmdir "$(dirname "$BIN")" 2>/dev/null || true
   rmdir "$CONF_DIR" 2>/dev/null || true
   ok "removed the service and the binary"
@@ -883,6 +1073,13 @@ Commands:
   update            update to the latest release (--version vX.Y.Z to pick one)
   config            change ports and domain
   ssl [domain|off]  get a free Let's Encrypt certificate (or go back to self-signed)
+  domains [add|remove <domain>]
+                    extra domains for the same site, each with its own certificate
+  backup            full backup (chats, accounts, media, certificates) into $BACKUP_DIR
+                    (--no-media leaves media files out)
+  restore <file|link>
+                    replace this server's data with a backup or a migration link
+  xray [zip]        install Xray-core for the international outbound (v2ray config)
   tune              optimize the server for calls (also done by install and update)
   uninstall         remove NeoChat (--purge also deletes all data)
   start|stop|restart|status|logs
@@ -901,6 +1098,7 @@ Install options:
   --admin USER      admin username       --password PASS   admin password
   --app-name NAME   app name             -y, --yes         use defaults, no questions
   --force           reinstall / redownload even when up to date
+  --restore SRC     install from a backup file or a migration link (moving servers)
 
 Through the one-liner: curl -fsSL $RAW | sudo bash -s -- install --port 8443 --domain chat.example.com -y
 EOF
@@ -925,6 +1123,8 @@ menu() {
     printf '  4) Domain SSL           5) Status               6) Logs\n'
     printf '  7) Start                8) Stop                 9) Restart\n'
     printf ' 10) Reset a password    11) Uninstall           12) Optimize calls\n'
+    printf ' 13) Extra domains       14) Backup              15) Restore / move here\n'
+    printf ' 16) Install Xray (international outbound)\n'
     printf '  0) Exit\n\n'
     case "$(ask "Choose" "0")" in
       1) cmd_install ;;
@@ -939,6 +1139,10 @@ menu() {
       10) cmd_reset_password ;;
       11) cmd_uninstall && installed || return 0 ;;
       12) cmd_tune ;;
+      13) cmd_domains || true ;;
+      14) cmd_backup || true ;;
+      15) cmd_restore || true ;;
+      16) cmd_xray || true ;;
       0 | q | exit) return 0 ;;
       *) warn "unknown choice" ;;
     esac
@@ -960,6 +1164,8 @@ while [ $# -gt 0 ]; do
     --email) OPT_EMAIL=${2:?}; shift ;;
     --ssl) OPT_SSL=yes ;;
     --no-ssl) OPT_SSL=no ;;
+    --restore) OPT_RESTORE=${2:?}; shift ;;
+    --no-media) OPT_NO_MEDIA=1 ;;
     --data) OPT_DATA=${2:?}; shift ;;
     --admin) OPT_ADMIN=${2:?}; shift ;;
     --password) OPT_PASSWORD=${2:?}; shift ;;
@@ -983,6 +1189,10 @@ case "$CMD" in
   config | ports) cmd_config ;;
   ssl | tls | certificate) cmd_ssl "${POS[@]+"${POS[@]}"}" ;;
   uninstall | remove) cmd_uninstall ;;
+  domains | domain) cmd_domains "${POS[@]+"${POS[@]}"}" ;;
+  backup) cmd_backup ;;
+  restore | migrate) cmd_restore "${POS[@]+"${POS[@]}"}" ;;
+  xray | v2ray) cmd_xray "${POS[@]+"${POS[@]}"}" ;;
   status | info) cmd_status ;;
   start | stop | restart) need_root && systemctl "$CMD" "$SERVICE" && ok "$CMD done" ;;
   logs) journalctl -u "$SERVICE" -n 100 -f ;;

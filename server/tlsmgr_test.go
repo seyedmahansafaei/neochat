@@ -52,8 +52,8 @@ func TestLetsEncryptFallsBackToSelfSigned(t *testing.T) {
 	if err != nil || c != m.fallback {
 		t.Fatalf("failed order: got %v, %v; want the fallback certificate", c, err)
 	}
-	if m.err == "" || !m.retryAt.After(time.Now()) {
-		t.Fatalf("failure not recorded: err=%q retryAt=%v", m.err, m.retryAt)
+	if st := m.state["chat.example.com"]; m.err == "" || st == nil || !st.retryAt.After(time.Now()) {
+		t.Fatalf("failure not recorded: err=%q state=%v", m.err, st)
 	}
 
 	before := calls.Load()

@@ -177,8 +177,13 @@ func (s *Server) handleSendScheduledNow(w http.ResponseWriter, r *http.Request, 
 func (s *Server) runScheduler() {
 	t := time.NewTicker(5 * time.Second)
 	defer t.Stop()
-	for range t.C {
-		s.sendDueScheduled()
+	for {
+		select {
+		case <-t.C:
+			s.sendDueScheduled()
+		case <-s.quit: // nil (never) on the main site
+			return
+		}
 	}
 }
 

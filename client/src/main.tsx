@@ -4,6 +4,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { installMotion } from "./motion";
+import { setToken } from "./api";
 import "./styles/base.css";
 import "./styles/components.css";
 import "./styles/app.css";
@@ -13,10 +14,30 @@ import "./styles/motion.css";
 import "./styles/appearance.css";
 import "./styles/stories.css";
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+// A one-time sign-in from the platform owner's panel (#sso=<code>) becomes a session first.
+async function consumeSSO() {
+  const m = location.hash.match(/^#sso=([A-Za-z0-9_-]+)$/);
+  if (!m) return;
+  history.replaceState(history.state, "", location.pathname + location.search);
+  try {
+    const res = await fetch("/api/auth/sso", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: m[1] }),
+    });
+    const data = await res.json();
+    if (res.ok && data.token) setToken(data.token);
+  } catch {
+    /* the sign-in screen shows instead */
+  }
+}
+
+consumeSSO().finally(() =>
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ),
 );
 
 installMotion();

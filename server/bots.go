@@ -234,10 +234,8 @@ func (s *Server) handleBotCommands(w http.ResponseWriter, r *http.Request, u *Us
 // ---------------------------------------------------------------------------- updates
 
 // botWait wakes long-polling getUpdates calls when an update arrives.
-var botWait sync.Map // bot id -> chan struct{}
-
-func botSignal(id int64) chan struct{} {
-	ch, _ := botWait.LoadOrStore(id, make(chan struct{}))
+func (s *Server) botSignal(id int64) chan struct{} {
+	ch, _ := s.local().botWait.LoadOrStore(id, make(chan struct{}))
 	return ch.(chan struct{})
 }
 
@@ -250,7 +248,7 @@ func (s *Server) botEnqueue(botID int64, update map[string]any) {
 	// Old updates nobody fetched go away (Telegram keeps them for 24 hours).
 	s.db.Exec(`DELETE FROM bot_updates WHERE bot_id=? AND created_at<?`, botID, nowMs()-24*3600_000)
 	id, _ := res.LastInsertId()
-	if ch, ok := botWait.LoadAndDelete(botID); ok {
+	if ch, ok := s.local().botWait.LoadAndDelete(botID); ok {
 		close(ch.(chan struct{}))
 	}
 	if bi, err := s.botByID(botID); err == nil && bi.Webhook != "" {
@@ -501,7 +499,7 @@ func (s *Server) handleBotCallback(w http.ResponseWriter, r *http.Request, u *Us
 		return errf(429, "rate_limited", "slow down")
 	}
 	qid := fmt.Sprintf("%d%s", u.ID, randomHex(6))
-	botCallbacks.Store(qid, u.ID)
+	s.local().botCallbacks.Store(qid, u.ID)
 	s.botEnqueue(m.SenderID, map[string]any{"callback_query": map[string]any{
 		"id": qid, "from": tgUser(u.ID, u.DisplayName, u.Username, false), "message": s.tgMessage(m),
 		"chat_instance": itoa(m.ChatID), "data": trimLen(req.Data, 64),
@@ -509,8 +507,6 @@ func (s *Server) handleBotCallback(w http.ResponseWriter, r *http.Request, u *Us
 	writeJSON(w, 200, map[string]string{"id": qid})
 	return nil
 }
-
-var botCallbacks sync.Map // callback query id -> user id
 
 // ---------------------------------------------------------------------------- the Bot API
 
@@ -665,7 +661,7 @@ func (s *Server) botMethod(ctx context.Context, b *botInfo, method string, p *bo
 		}
 		deadline := time.Now().Add(time.Duration(timeout) * time.Second)
 		for {
-			wake := botSignal(b.ID)
+			wake := s.botSignal(b.ID)
 			rows, err := s.db.Query(`SELECT id, payload FROM bot_updates WHERE bot_id=? AND id>=? ORDER BY id LIMIT ?`, b.ID, offset, limit)
 			if err != nil {
 				return nil, err
@@ -792,7 +788,7 @@ func (s *Server) botMethod(ctx context.Context, b *botInfo, method string, p *bo
 		return true, nil
 	case "answercallbackquery":
 		qid := p.str("callback_query_id")
-		uid, ok := botCallbacks.LoadAndDelete(qid)
+		uid, ok := s.local().botCallbacks.LoadAndDelete(qid)
 		if !ok {
 			return nil, botErr(400, "Bad Request: query is too old and response timeout expired or query ID is invalid")
 		}

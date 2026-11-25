@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
-	"sync"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
@@ -41,10 +40,8 @@ type privacyRules struct {
 	except map[string]map[int64]bool // key -> person -> allowed
 }
 
-var privacyCache sync.Map // user id -> *privacyRules
-
 func (s *Server) privacyOf(uid int64) *privacyRules {
-	if v, ok := privacyCache.Load(uid); ok {
+	if v, ok := s.local().privacy.Load(uid); ok {
 		return v.(*privacyRules)
 	}
 	p := &privacyRules{rules: map[string]string{}, except: map[string]map[int64]bool{}}
@@ -70,7 +67,7 @@ func (s *Server) privacyOf(uid int64) *privacyRules {
 		}
 		rows.Close()
 	}
-	privacyCache.Store(uid, p)
+	s.local().privacy.Store(uid, p)
 	return p
 }
 
@@ -148,7 +145,7 @@ func (s *Server) handlePrivacy(w http.ResponseWriter, r *http.Request, u *User) 
 		if err := tx.Commit(); err != nil {
 			return err
 		}
-		privacyCache.Delete(u.ID)
+		s.local().privacy.Delete(u.ID)
 		s.hub.broadcast("user_update", map[string]int64{"userId": u.ID})
 	}
 	p := s.privacyOf(u.ID)
@@ -514,7 +511,7 @@ func (s *Server) deleteAccount(uid int64) {
 			s.db.Exec(q, uid)
 		}
 	}
-	privacyCache.Delete(uid)
+	s.local().privacy.Delete(uid)
 	s.hub.disconnectUser(uid)
 	s.hub.broadcast("user_update", map[string]int64{"userId": uid})
 }
@@ -826,8 +823,6 @@ type captchaState struct {
 	until  time.Time
 }
 
-var captchas sync.Map // "chat:user" -> *captchaState
-
 func (s *Server) handleCaptcha(w http.ResponseWriter, r *http.Request, u *User) error {
 	id, err := pathID(r, "id")
 	if err != nil {
@@ -845,7 +840,7 @@ func (s *Server) handleCaptcha(w http.ResponseWriter, r *http.Request, u *User) 
 		if err := readJSON(r, &req); err != nil {
 			return err
 		}
-		v, ok := captchas.Load(key)
+		v, ok := s.local().captchas.Load(key)
 		st, _ := v.(*captchaState)
 		if !ok || time.Now().After(st.until) {
 			return errf(400, "captcha_expired", "the check expired, try a new one")
@@ -853,11 +848,11 @@ func (s *Server) handleCaptcha(w http.ResponseWriter, r *http.Request, u *User) 
 		st.tries++
 		if req.Answer != st.answer {
 			if st.tries >= 3 {
-				captchas.Delete(key)
+				s.local().captchas.Delete(key)
 			}
 			return errf(400, "captcha_wrong", "that was not it, try again")
 		}
-		captchas.Delete(key)
+		s.local().captchas.Delete(key)
 		s.db.Exec(`UPDATE chat_members SET verified=1 WHERE chat_id=? AND user_id=?`, id, u.ID)
 		writeJSON(w, 200, map[string]bool{"ok": true})
 		return nil
@@ -878,7 +873,7 @@ func (s *Server) handleCaptcha(w http.ResponseWriter, r *http.Request, u *User) 
 	opts := perm[:4]
 	n, _ := rand.Int(rand.Reader, big.NewInt(4))
 	pick := captchaEmoji[opts[n.Int64()]]
-	captchas.Store(key, &captchaState{answer: pick.e, until: time.Now().Add(5 * time.Minute)})
+	s.local().captchas.Store(key, &captchaState{answer: pick.e, until: time.Now().Add(5 * time.Minute)})
 	options := make([]string, 4)
 	for i, o := range opts {
 		options[i] = captchaEmoji[o].e

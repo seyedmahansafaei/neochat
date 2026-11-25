@@ -280,6 +280,8 @@ export interface PublicConfig {
   adsChannelEvery: number;
   reactionEmojis: string[];
   setupRequired: boolean;
+  /** One of the platform's brands (not the main site): server-wide admin pages are hidden. */
+  tenant?: boolean;
   version: string;
   copyright: string;
 }

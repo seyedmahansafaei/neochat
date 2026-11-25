@@ -60,7 +60,7 @@ func (s *Server) handleMapTile(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "too many map requests", http.StatusTooManyRequests)
 		return
 	}
-	path := filepath.Join(s.opts.DataDir, "tiles", strconv.Itoa(z), strconv.Itoa(x), strconv.Itoa(y)+".png")
+	path := filepath.Join(s.rootServer().opts.DataDir, "tiles", strconv.Itoa(z), strconv.Itoa(x), strconv.Itoa(y)+".png")
 	if st, err := os.Stat(path); err != nil || time.Since(st.ModTime()) > mapTileMaxAge {
 		if err := tiles.fetch(r.Context(), src, z, x, y, path); err != nil {
 			// An old copy is better than no map while the provider is unreachable.

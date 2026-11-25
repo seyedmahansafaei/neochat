@@ -51,7 +51,7 @@ type netAdsClient struct {
 }
 
 func newNetAds(s *Server, base string) *netAdsClient {
-	n := &netAdsClient{s: s, base: strings.TrimRight(base, "/"), httpc: &http.Client{Timeout: 12 * time.Second}}
+	n := &netAdsClient{s: s, base: strings.TrimRight(base, "/"), httpc: s.outboundClient(12 * time.Second)}
 	var raw string
 	if err := s.db.QueryRow(`SELECT value FROM settings WHERE key='netads'`).Scan(&raw); err == nil {
 		json.Unmarshal([]byte(raw), &n.state)
@@ -79,7 +79,9 @@ func (n *netAdsClient) run() {
 			wait = 2 * time.Minute
 		}
 		n.mu.Unlock()
-		time.Sleep(wait)
+		if !n.s.pause(wait) {
+			return
+		}
 	}
 }
 

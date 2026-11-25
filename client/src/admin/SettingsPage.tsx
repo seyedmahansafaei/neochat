@@ -91,6 +91,8 @@ export function SettingsPage({ section }: { section: "branding" | "access" | "li
   const [orig, setOrig] = useState<Settings | null>(null);
   const [s, setS] = useState<Settings | null>(null);
   const [busy, setBusy] = useState(false);
+  // A brand on the platform shares the machine: the relay, map source and disk guard are the main site's.
+  const tenant = !!useApp((st) => st.config?.tenant);
 
   useEffect(() => {
     get<Settings>("/api/admin/settings").then((v) => {
@@ -485,18 +487,20 @@ export function SettingsPage({ section }: { section: "branding" | "access" | "li
               </div>
             </div>
           </Section>
-          <Section
-            icon="server"
-            title={L("محافظ دیسک", "Disk guard")}
-            desc={L(
-              "وقتی فضای خالی دیسک از این کمتر شود آپلود متوقف می‌شود ولی پیام متنی و تماس کار می‌کنند، تا پایگاه‌داده هیچ‌وقت با پر شدن دیسک از کار نیفتد.",
-              "Below this much free disk, uploads stop while text messages and calls keep working, so the database never fails on a full disk.",
-            )}
-          >
-            <div className="form-grid">
-              {num("minFreeDiskMB", L("حداقل فضای خالی (مگابایت)", "Minimum free space (MB)"))}
-            </div>
-          </Section>
+          {!tenant && (
+            <Section
+              icon="server"
+              title={L("محافظ دیسک", "Disk guard")}
+              desc={L(
+                "وقتی فضای خالی دیسک از این کمتر شود آپلود متوقف می‌شود ولی پیام متنی و تماس کار می‌کنند، تا پایگاه‌داده هیچ‌وقت با پر شدن دیسک از کار نیفتد.",
+                "Below this much free disk, uploads stop while text messages and calls keep working, so the database never fails on a full disk.",
+              )}
+            >
+              <div className="form-grid">
+                {num("minFreeDiskMB", L("حداقل فضای خالی (مگابایت)", "Minimum free space (MB)"))}
+              </div>
+            </Section>
+          )}
           <Section
             icon="download"
             title={L("کش و ذخیره آفلاین", "Caching & offline")}
@@ -556,26 +560,28 @@ export function SettingsPage({ section }: { section: "branding" | "access" | "li
               "Open this UDP and TCP port in your firewall. Changes apply without a restart.",
             )}
           >
-            {sw("turnEnabled", L("فعال بودن رله", "Enable relay"))}
-            <div className="form-grid">
-              <div className="field">
-                <label>{L("آی‌پی عمومی سرور", "Server public IP")}</label>
-                <input
-                  className="input ltr"
-                  dir="ltr"
-                  value={s.turnPublicIP}
-                  onChange={(e) => set("turnPublicIP", e.target.value)}
-                  placeholder={L("خالی = تشخیص خودکار", "empty = auto-detect")}
-                />
-                <span className="hint">
-                  {L(
-                    "آی‌پی‌ای که کاربران سرور را با آن می‌بینند.",
-                    "The IP users reach the server at.",
-                  )}
-                </span>
+            {!tenant && sw("turnEnabled", L("فعال بودن رله", "Enable relay"))}
+            {!tenant && (
+              <div className="form-grid">
+                <div className="field">
+                  <label>{L("آی‌پی عمومی سرور", "Server public IP")}</label>
+                  <input
+                    className="input ltr"
+                    dir="ltr"
+                    value={s.turnPublicIP}
+                    onChange={(e) => set("turnPublicIP", e.target.value)}
+                    placeholder={L("خالی = تشخیص خودکار", "empty = auto-detect")}
+                  />
+                  <span className="hint">
+                    {L(
+                      "آی‌پی‌ای که کاربران سرور را با آن می‌بینند.",
+                      "The IP users reach the server at.",
+                    )}
+                  </span>
+                </div>
+                {num("turnPort", L("پورت رله", "Relay port"), "UDP + TCP", 1)}
               </div>
-              {num("turnPort", L("پورت رله", "Relay port"), "UDP + TCP", 1)}
-            </div>
+            )}
             <div className="field">
               <label>
                 {L("سرورهای STUN/TURN اضافه (هر خط یکی)", "Extra STUN/TURN servers (one per line)")}
@@ -589,25 +595,27 @@ export function SettingsPage({ section }: { section: "branding" | "access" | "li
               />
             </div>
           </Section>
-          <Section
-            icon="server"
-            title={L("نقشه", "Map")}
-            desc={L(
-              "نقشه‌ی داخل برنامه از این سرور بارگیری می‌شود: سرور هر کاشی نقشه را یک بار از این آدرس می‌گیرد و نگه می‌دارد. اگر OpenStreetMap از سرور در دسترس نیست، آدرس سرویس نقشه‌ی دیگری با {z}/{x}/{y} بدهید؛ خالی = نقشه خاموش.",
-              "The in-app map loads through this server: it fetches each map tile once from this address and keeps it. If OpenStreetMap is not reachable from the server, give another tile service with {z}/{x}/{y}; empty turns the map off.",
-            )}
-          >
-            <div className="field">
-              <label>{L("آدرس کاشی‌های نقشه", "Map tile address")}</label>
-              <input
-                className="input ltr"
-                dir="ltr"
-                value={s.mapTiles}
-                onChange={(e) => set("mapTiles", e.target.value)}
-                placeholder="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-              />
-            </div>
-          </Section>
+          {!tenant && (
+            <Section
+              icon="server"
+              title={L("نقشه", "Map")}
+              desc={L(
+                "نقشه‌ی داخل برنامه از این سرور بارگیری می‌شود: سرور هر کاشی نقشه را یک بار از این آدرس می‌گیرد و نگه می‌دارد. اگر OpenStreetMap از سرور در دسترس نیست، آدرس سرویس نقشه‌ی دیگری با {z}/{x}/{y} بدهید؛ خالی = نقشه خاموش.",
+                "The in-app map loads through this server: it fetches each map tile once from this address and keeps it. If OpenStreetMap is not reachable from the server, give another tile service with {z}/{x}/{y}; empty turns the map off.",
+              )}
+            >
+              <div className="field">
+                <label>{L("آدرس کاشی‌های نقشه", "Map tile address")}</label>
+                <input
+                  className="input ltr"
+                  dir="ltr"
+                  value={s.mapTiles}
+                  onChange={(e) => set("mapTiles", e.target.value)}
+                  placeholder="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+                />
+              </div>
+            </Section>
+          )}
           <Section icon="ad" title={L("تبلیغات", "Advertising")}>
             {sw("adsEnabled", L("نمایش تبلیغات", "Show ads"))}
             <div className="form-grid">

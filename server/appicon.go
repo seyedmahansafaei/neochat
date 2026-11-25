@@ -10,7 +10,6 @@ import (
 	"os"
 	"strconv"
 	"strings"
-	"sync"
 
 	"golang.org/x/image/draw"
 	"golang.org/x/image/vector"
@@ -26,11 +25,6 @@ import (
 //	/app-icon/192.png      Android launcher and notifications
 //	/app-icon/512.png      install prompt and splash
 //	/app-icon/maskable.png Android adaptive icon (artwork inside the safe zone)
-
-var iconCache = struct {
-	sync.Mutex
-	m map[string][]byte
-}{m: map[string][]byte{}}
 
 func (s *Server) handleAppIcon(w http.ResponseWriter, r *http.Request) {
 	file := r.PathValue("file")
@@ -79,9 +73,10 @@ func (s *Server) handleAppIcon(w http.ResponseWriter, r *http.Request) {
 	}
 
 	key := logo + "|" + file
-	iconCache.Lock()
-	data, ok := iconCache.m[key]
-	iconCache.Unlock()
+	ic := &s.local().icons
+	ic.Lock()
+	data, ok := ic.m[key]
+	ic.Unlock()
 	if !ok {
 		img := s.logoImage(logo)
 		var out image.Image
@@ -96,12 +91,12 @@ func (s *Server) handleAppIcon(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		data = buf.Bytes()
-		iconCache.Lock()
-		if len(iconCache.m) > 32 { // logos changed many times: start over
-			iconCache.m = map[string][]byte{}
+		ic.Lock()
+		if len(ic.m) > 32 { // logos changed many times: start over
+			ic.m = map[string][]byte{}
 		}
-		iconCache.m[key] = data
-		iconCache.Unlock()
+		ic.m[key] = data
+		ic.Unlock()
 	}
 	w.Header().Set("Content-Type", "image/png")
 	w.Header().Set("Content-Length", strconv.Itoa(len(data)))

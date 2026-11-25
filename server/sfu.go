@@ -167,6 +167,18 @@ func (g *GroupCalls) webrtcAPI() (*webrtc.API, error) {
 		return g.api, nil
 	}
 	s := g.s
+	// Tenants share the main site's media port: the ICE mux tells calls apart by their credentials.
+	if s.isTenant() {
+		api, err := s.parent.gcalls.webrtcAPI()
+		if err != nil {
+			return nil, err
+		}
+		g.api = api
+		s.parent.gcalls.apiMu.Lock()
+		g.port = s.parent.gcalls.port
+		s.parent.gcalls.apiMu.Unlock()
+		return api, nil
+	}
 	// The firewall-friendly port first; if the system refuses it (taken, or reserved as on some
 	// Windows machines), the port after the call relay's, then any free port (fine on a LAN).
 	var conn *net.UDPConn
@@ -485,6 +497,9 @@ func (g *GroupCalls) join(c *Client, chatID, owner int64, mode, link string, spa
 // talk (see GroupCall.joinMuted); listeners raise a hand.
 func (g *GroupCalls) start(uid, chatID, owner int64, mode string, space bool) (*GroupCall, error) {
 	s := g.s
+	if s.callLimitReached() {
+		return nil, errors.New("limit")
+	}
 	var title string
 	isChannel := false
 	if owner > 0 {
@@ -1199,6 +1214,10 @@ func (g *GroupCalls) startMeeting(c *Client, title string, users []int64, lobby 
 	}
 	if !s.limiter.allow("gcmeet:"+itoa(c.userID), 20, time.Hour) {
 		g.fail(c, "rate_limited")
+		return
+	}
+	if s.callLimitReached() {
+		g.fail(c, "limit")
 		return
 	}
 	u, err := s.userByID(c.userID)

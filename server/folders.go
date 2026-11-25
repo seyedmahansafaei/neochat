@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
-	"sync"
 	"time"
 )
 
@@ -317,7 +316,6 @@ func (b *Business) open(t time.Time) bool {
 }
 
 // awaySent remembers when the away message last went to a chat (once in 6 hours is enough).
-var awaySent sync.Map
 
 // businessReply answers a message to a support account by itself: the greeting for someone new
 // (or back after a long silence), the away message when the account is closed.
@@ -342,10 +340,10 @@ func (s *Server) businessReply(chatID, from int64) {
 		}
 	}
 	if b.Away.On && (b.Away.Mode == "always" || !b.open(time.Now())) {
-		if v, ok := awaySent.Load(chatID); ok && nowMs()-v.(int64) < 6*3600_000 {
+		if v, ok := s.local().awaySent.Load(chatID); ok && nowMs()-v.(int64) < 6*3600_000 {
 			return
 		}
-		awaySent.Store(chatID, nowMs())
+		s.local().awaySent.Store(chatID, nowMs())
 		s.insertMessage(chatID, peer.ID, "text", b.Away.Text, "", 0, "")
 	}
 }

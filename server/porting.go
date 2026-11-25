@@ -11,7 +11,6 @@ import (
 	"path"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 )
 
@@ -23,7 +22,6 @@ import (
 
 // exportTickets: a download address valid for a few minutes, so the browser downloads the ZIP
 // itself (streamed, any size) instead of holding it in memory.
-var exportTickets sync.Map // ticket -> exportJob
 
 type exportJob struct {
 	uid, chatID int64
@@ -58,7 +56,7 @@ func (s *Server) handleExportStart(w http.ResponseWriter, r *http.Request, u *Us
 		return errf(429, "rate_limited", "too many exports, try again later")
 	}
 	t := randomToken(24)
-	exportTickets.Store(t, exportJob{uid: u.ID, chatID: chatID, format: req.Format, media: req.Media, expires: nowMs() + 5*60_000})
+	s.local().exportTickets.Store(t, exportJob{uid: u.ID, chatID: chatID, format: req.Format, media: req.Media, expires: nowMs() + 5*60_000})
 	writeJSON(w, 200, map[string]string{"url": "/api/export/" + t})
 	return nil
 }
@@ -78,7 +76,7 @@ type exportMsg struct {
 }
 
 func (s *Server) handleExportDownload(w http.ResponseWriter, r *http.Request) error {
-	v, ok := exportTickets.LoadAndDelete(r.PathValue("ticket"))
+	v, ok := s.local().exportTickets.LoadAndDelete(r.PathValue("ticket"))
 	if !ok || v.(exportJob).expires < nowMs() {
 		return errNotFound
 	}
@@ -144,13 +142,6 @@ func (s *Server) handleExportDownload(w http.ResponseWriter, r *http.Request) er
 		src.Close()
 	}
 	return nil
-}
-
-func firstNonEmpty(a, b string) string {
-	if a != "" {
-		return a
-	}
-	return b
 }
 
 func extFor(mime string) string {

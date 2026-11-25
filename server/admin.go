@@ -300,6 +300,7 @@ func (s *Server) handleAdminSaveSettings(w http.ResponseWriter, r *http.Request,
 	if err := readJSON(r, &st); err != nil {
 		return err
 	}
+	st = s.tenantSettings(st)
 	for _, id := range []string{st.LogoMedia, st.BackgroundMedia} {
 		if id != "" {
 			if m, err := s.mediaByID(id); err != nil || m.Kind != "image" {

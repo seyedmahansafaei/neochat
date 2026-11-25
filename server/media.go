@@ -102,6 +102,9 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request, u *User) e
 	if err := s.checkDisk(r.ContentLength); err != nil {
 		return err
 	}
+	if err := s.tenantStorageLimit(r.ContentLength); err != nil {
+		return err
+	}
 	st := s.cfg()
 	maxAny := int64(max(st.MaxImageMB, st.MaxVideoMB, st.MaxFileMB)) << 20
 	r.Body = http.MaxBytesReader(w, r.Body, maxAny+(1<<20))

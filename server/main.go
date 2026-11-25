@@ -24,7 +24,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-var version = "2.8.2"
+var version = "2.9.0"
 
 // defaultAdFeed is the NeoAurora license worker that serves network ads (override with -ad-feed).
 var defaultAdFeed = "https://license.hossein-m466.workers.dev"
@@ -64,6 +64,16 @@ type Server struct {
 	turn      *turnServer
 	netads    *netAdsClient
 	tlsm      *tlsManager
+	outbound  *outboundState
+	restartCh chan struct{}
+	restartMu sync.Once
+	localOnce sync.Once
+	loc       *localState
+	// The platform: the main site runs the tenants; a tenant points back to it and stops with quit.
+	platform  *platform
+	parent    *Server
+	quit      chan struct{}
+	site      atomic.Pointer[tenantInfo]
 	httpsOn   bool
 	started   time.Time
 	setupMu   sync.Mutex
@@ -98,6 +108,9 @@ func main() {
 	fs.StringVar(&o.RelayPorts, "turn-relay-ports", env("NEOCHAT_TURN_RELAY_PORTS", defaultRelayPorts), "UDP/TCP port range the TURN relay uses for call media, e.g. 49160-49359 (\"any\" = random ports)")
 	fs.StringVar(&o.AdFeed, "ad-feed", env("NEOCHAT_AD_FEED", defaultAdFeed), "NeoAurora ad network endpoint")
 	fs.StringVar(&o.HTTPPort, "http-redirect", env("NEOCHAT_HTTP_REDIRECT", ""), "also listen on this address with plain HTTP and redirect to HTTPS (e.g. :80)")
+	backupOut := fs.String("out", "", "backup: file to write (default neochat-full-<date>.tar.gz, - for stdout)")
+	noMedia := fs.Bool("no-media", false, "backup: leave media files out")
+	insecure := fs.Bool("insecure", false, "restore: accept a self-signed certificate on the old server")
 	fs.Usage = func() {
 		fmt.Fprintf(os.Stderr, `NeoChat %s — self-hosted messenger by NeoAurora
 `+copyright+`
@@ -108,6 +121,12 @@ Usage:
   neochat make-admin <username>              grant admin rights
   neochat tls status|self-signed|letsencrypt <domain> [email]
                                              switch the certificate (restart to apply)
+  neochat tls domains|add <domain>|remove <domain>
+                                             extra domains with their own certificate
+  neochat backup [-out FILE|-] [-no-media]   write a full backup (.tar.gz)
+  neochat restore [-insecure] <file|link|->  stage a backup; it replaces the data on next start
+  neochat xray-config <link>                 show the Xray outbound a v2ray link becomes
+  neochat platform-owner <username>          the main-site admin who may create brands
   neochat version
 
 Flags:
@@ -128,6 +147,18 @@ Flags:
 		return
 	case "tls":
 		runTLSCommand(o, fs.Args())
+		return
+	case "backup":
+		runBackupCommand(o, *backupOut, *noMedia)
+		return
+	case "restore":
+		runRestoreCommand(o, fs.Args(), *insecure)
+		return
+	case "xray-config":
+		runXrayConfigCommand(fs.Args())
+		return
+	case "platform-owner":
+		runPlatformOwnerCommand(o, fs.Args())
 		return
 	default:
 		fs.Usage()
@@ -176,6 +207,12 @@ func serve(o Options) error {
 	if err == nil {
 		o.DataDir = abs
 	}
+	if err := os.MkdirAll(o.DataDir, 0o750); err != nil {
+		return err
+	}
+	if err := applyPendingRestore(o.DataDir); err != nil {
+		log.Printf("%v — starting with the current data", err)
+	}
 	if err := os.MkdirAll(filepath.Join(o.DataDir, "media"), 0o750); err != nil {
 		return err
 	}
@@ -186,12 +223,13 @@ func serve(o Options) error {
 	defer db.Close()
 
 	s := &Server{
-		opts:     o,
-		db:       db,
-		mediaDir: filepath.Join(o.DataDir, "media"),
-		limiter:  newLimiter(),
-		turn:     &turnServer{},
-		started:  time.Now(),
+		opts:      o,
+		db:        db,
+		mediaDir:  filepath.Join(o.DataDir, "media"),
+		limiter:   newLimiter(),
+		turn:      &turnServer{},
+		started:   time.Now(),
+		restartCh: make(chan struct{}),
 	}
 	s.dummyHash, _ = bcrypt.GenerateFromPassword([]byte(randomToken(16)), 11)
 	s.hub = newHub(s)
@@ -201,16 +239,20 @@ func serve(o Options) error {
 		return fmt.Errorf("settings: %w", err)
 	}
 	s.applyTURN()
+	s.loadOutbound()
+	pushClient = s.outboundClient(15 * time.Second)
+	tiles.client = s.outboundClient(12 * time.Second)
 	s.releaseReservedNames()
 	s.netads = newNetAds(s, o.AdFeed)
 	go s.netads.run()
 	go s.runJobs()
 	go s.runScheduler()
 	go s.runDestroyer()
+	go s.runAutoBackups()
 
+	s.platform = newPlatform(s)
 	srv := &http.Server{
 		Addr:              o.Addr,
-		Handler:           securityHeaders(s.routes()),
 		ReadHeaderTimeout: 15 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
@@ -223,6 +265,10 @@ func serve(o Options) error {
 		s.tlsm = newTLSManager(s)
 		srv.TLSConfig = s.tlsm.tlsConfig()
 	}
+	// Tenants share the certificates, the call relay and the outbound, so they open after those.
+	s.platform.startAll()
+	go s.runBilling()
+	srv.Handler = securityHeaders(s.platform.handler(s.routes()))
 
 	if o.HTTPPort != "" && scheme == "https" {
 		go func() {
@@ -263,11 +309,16 @@ func serve(o Options) error {
 
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
-	<-stop
+	select {
+	case <-stop:
+	case <-s.restartCh:
+	}
 	log.Printf("shutting down…")
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	srv.Shutdown(ctx)
+	s.platform.stopAll()
+	s.stopOutbound()
 	db.Exec(`PRAGMA wal_checkpoint(TRUNCATE)`)
 	return nil
 }
@@ -283,6 +334,7 @@ func (s *Server) routes() http.Handler {
 	h("POST /api/auth/passkey/begin", s.handlePasskeyLoginBegin)
 	h("POST /api/auth/passkey/finish", s.handlePasskeyLoginFinish)
 	h("POST /api/auth/logout", s.authed(s.handleLogout))
+	h("POST /api/auth/sso", s.handleSSO)
 
 	h("GET /api/me", s.authed(s.handleMe))
 	h("PATCH /api/me", s.authed(s.handleUpdateMe))
@@ -486,7 +538,7 @@ func (s *Server) routes() http.Handler {
 	h("PATCH /api/admin/rooms/{id}", s.admin(s.handleAdminUpdateRoom))
 	h("POST /api/admin/broadcast", s.admin(s.handleAdminBroadcast))
 	h("GET /api/admin/audit", s.admin(s.handleAdminAudit))
-	h("GET /api/admin/system", s.admin(s.handleAdminSystem))
+	h("GET /api/admin/system", s.admin(s.mainOnly(s.handleAdminSystem)))
 	h("GET /api/admin/users", s.admin(s.handleAdminUsers))
 	h("PATCH /api/admin/users/{id}", s.admin(s.handleAdminUpdateUser))
 	h("DELETE /api/admin/users/{id}", s.admin(s.handleAdminDeleteUser))
@@ -501,14 +553,49 @@ func (s *Server) routes() http.Handler {
 	h("GET /api/admin/invites", s.admin(s.handleAdminInvites))
 	h("POST /api/admin/invites", s.admin(s.handleAdminCreateInvite))
 	h("DELETE /api/admin/invites/{code}", s.admin(s.handleAdminDeleteInvite))
-	h("GET /api/admin/backup", s.admin(s.handleAdminBackup))
+	h("GET /api/admin/backup", s.admin(s.mainOnly(s.handleAdminBackup)))
+	h("POST /api/admin/backup/ticket", s.admin(s.mainOnly(s.handleAdminBackupTicket)))
+	h("GET /api/migrate/{ticket}", s.handleBackupDownload)
+	h("POST /api/admin/restore", s.admin(s.mainOnly(s.handleAdminRestore)))
+	h("DELETE /api/admin/restore", s.admin(s.mainOnly(s.handleAdminCancelRestore)))
+	h("GET /api/admin/backups", s.admin(s.mainOnly(s.handleAdminBackups)))
+	h("PUT /api/admin/backups", s.admin(s.mainOnly(s.handleAdminBackups)))
+	h("POST /api/admin/backups", s.admin(s.mainOnly(s.handleAdminBackups)))
+	h("DELETE /api/admin/backups/{name}", s.admin(s.mainOnly(s.handleAdminDeleteBackup)))
+	h("GET /api/admin/outbound", s.admin(s.mainOnly(s.handleAdminOutbound)))
+	h("PUT /api/admin/outbound", s.admin(s.mainOnly(s.handleAdminOutbound)))
+	h("POST /api/admin/outbound/test", s.admin(s.mainOnly(s.handleAdminOutboundTest)))
 	h("GET /api/admin/storage", s.admin(s.handleAdminStorage))
 	h("POST /api/admin/storage/preview", s.admin(s.handleAdminStoragePreview))
 	h("POST /api/admin/storage/cleanup", s.admin(s.handleAdminStorageCleanup))
 	h("GET /api/admin/netads", s.admin(s.handleAdminNetAds))
-	h("GET /api/admin/tls", s.admin(s.tlsAvailable(s.handleAdminTLS)))
-	h("PUT /api/admin/tls", s.admin(s.tlsAvailable(s.handleAdminSaveTLS)))
+	h("GET /api/admin/tls", s.admin(s.mainOnly(s.tlsAvailable(s.handleAdminTLS))))
+	h("PUT /api/admin/tls", s.admin(s.mainOnly(s.tlsAvailable(s.handleAdminSaveTLS))))
+	h("POST /api/admin/tls/domains", s.admin(s.mainOnly(s.tlsAvailable(s.handleAdminAddDomain))))
+	h("DELETE /api/admin/tls/domains/{name}", s.admin(s.mainOnly(s.tlsAvailable(s.handleAdminRemoveDomain))))
+	h("GET /api/admin/tls/domains/{name}/check", s.admin(s.mainOnly(s.handleAdminCheckDomain)))
 	h("POST /api/admin/netads", s.admin(s.handleAdminNetAds))
+
+	h("GET /api/platform/me", s.superAdmin(s.handlePlatformMe))
+	h("GET /api/platform/tenants", s.superAdmin(s.handlePlatformTenants))
+	h("POST /api/platform/tenants", s.superAdmin(s.handlePlatformCreate))
+	h("PATCH /api/platform/tenants/{slug}", s.superAdmin(s.handlePlatformUpdate))
+	h("DELETE /api/platform/tenants/{slug}", s.superAdmin(s.handlePlatformDelete))
+	h("POST /api/platform/tenants/{slug}/domains", s.superAdmin(s.handlePlatformDomain))
+	h("DELETE /api/platform/tenants/{slug}/domains/{name}", s.superAdmin(s.handlePlatformDomain))
+	h("POST /api/platform/tenants/{slug}/access", s.superAdmin(s.handlePlatformAccess))
+	h("POST /api/platform/tenants/{slug}/backup", s.superAdmin(s.handlePlatformBackup))
+	h("GET /api/platform/tenants/{slug}/logo", s.superAdmin(s.handlePlatformLogo))
+	h("POST /api/platform/tenants/{slug}/logo", s.superAdmin(s.handlePlatformLogo))
+	h("GET /api/platform/tenants/{slug}/usage", s.superAdmin(s.handlePlatformUsage))
+	h("GET /api/platform/usage.csv", s.superAdmin(s.handlePlatformUsageCSV))
+	h("GET /api/platform/tenants/{slug}/estimate", s.superAdmin(s.handlePlatformEstimate))
+	h("GET /api/platform/billing", s.superAdmin(s.handlePlatformBilling))
+	h("PUT /api/platform/billing", s.superAdmin(s.handlePlatformBilling))
+	h("GET /api/platform/invoices", s.superAdmin(s.handlePlatformInvoices))
+	h("POST /api/platform/invoices", s.superAdmin(s.handlePlatformInvoices))
+	h("PATCH /api/platform/invoices/{id}", s.superAdmin(s.handlePlatformInvoice))
+	h("GET /api/admin/invoices", s.admin(s.handleAdminInvoices))
 
 	mux.HandleFunc("GET /api/ws", s.handleWS)
 	mux.HandleFunc("GET /manifest.webmanifest", s.handleManifest)
@@ -527,4 +614,9 @@ func (s *Server) routes() http.Handler {
 		}
 		mux.ServeHTTP(w, r)
 	})
+}
+
+// requestRestart stops the server cleanly; the service manager starts it again.
+func (s *Server) requestRestart() {
+	s.restartMu.Do(func() { close(s.restartCh) })
 }

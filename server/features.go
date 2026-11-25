@@ -448,8 +448,7 @@ func (s *Server) startCountdown(chatID, readerID, upTo int64) {
 // runDestroyer removes messages whose countdown ran out, from the server and (through the
 // delete event) from every device, together with their files.
 func (s *Server) runDestroyer() {
-	for {
-		time.Sleep(2 * time.Second)
+	for s.pause(2 * time.Second) {
 		s.destroyDue()
 	}
 }

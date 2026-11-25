@@ -16,7 +16,6 @@ import (
 	"net"
 	"net/http"
 	"strings"
-	"sync"
 	"time"
 )
 
@@ -33,16 +32,14 @@ type webauthnChallenge struct {
 	until time.Time
 }
 
-var webauthnChallenges sync.Map // challenge (base64url) -> *webauthnChallenge
-
-func newChallenge(kind string, uid int64) string {
+func (s *Server) newChallenge(kind string, uid int64) string {
 	c := b64url.EncodeToString([]byte(randomToken(32)))
-	webauthnChallenges.Store(c, &webauthnChallenge{uid: uid, kind: kind, until: time.Now().Add(5 * time.Minute)})
+	s.local().webauthn.Store(c, &webauthnChallenge{uid: uid, kind: kind, until: time.Now().Add(5 * time.Minute)})
 	return c
 }
 
-func takeChallenge(c, kind string) (*webauthnChallenge, bool) {
-	v, ok := webauthnChallenges.LoadAndDelete(c)
+func (s *Server) takeChallenge(c, kind string) (*webauthnChallenge, bool) {
+	v, ok := s.local().webauthn.LoadAndDelete(c)
 	if !ok {
 		return nil, false
 	}
@@ -314,7 +311,7 @@ func (s *Server) handlePasskeyRegisterBegin(w http.ResponseWriter, r *http.Reque
 		name = "NeoChat"
 	}
 	writeJSON(w, 200, map[string]any{
-		"challenge": newChallenge("register", u.ID),
+		"challenge": s.newChallenge("register", u.ID),
 		"rp":        map[string]string{"name": name, "id": rpID(r)},
 		"user":      map[string]string{"id": userHandle(u.ID), "name": u.Username, "displayName": u.DisplayName},
 		"pubKeyCredParams": []map[string]any{
@@ -347,7 +344,7 @@ func (s *Server) handlePasskeyRegisterFinish(w http.ResponseWriter, r *http.Requ
 	if err != nil {
 		return err
 	}
-	ch, ok := takeChallenge(challenge, "register")
+	ch, ok := s.takeChallenge(challenge, "register")
 	if !ok || ch.uid != u.ID {
 		return errf(400, "passkey_expired", "this took too long, try again")
 	}
@@ -442,7 +439,7 @@ func (s *Server) handlePasskeyLoginBegin(w http.ResponseWriter, r *http.Request)
 		return errf(429, "rate_limited", "too many tries, wait a few minutes")
 	}
 	writeJSON(w, 200, map[string]any{
-		"challenge":        newChallenge("login", 0),
+		"challenge":        s.newChallenge("login", 0),
 		"rpId":             rpID(r),
 		"timeout":          120000,
 		"userVerification": "preferred",
@@ -476,7 +473,7 @@ func (s *Server) handlePasskeyLoginFinish(w http.ResponseWriter, r *http.Request
 	if err != nil {
 		return err
 	}
-	if _, ok := takeChallenge(challenge, "login"); !ok {
+	if _, ok := s.takeChallenge(challenge, "login"); !ok {
 		return errf(400, "passkey_expired", "this took too long, try again")
 	}
 	var uid int64

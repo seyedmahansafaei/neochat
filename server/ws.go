@@ -170,6 +170,17 @@ func (h *Hub) broadcast(ev string, data any) {
 	}
 }
 
+// closeAll disconnects every device (a tenant being suspended or removed).
+func (h *Hub) closeAll() {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	for _, set := range h.clients {
+		for c := range set {
+			c.close()
+		}
+	}
+}
+
 func (h *Hub) disconnectUser(uid int64) {
 	h.mu.RLock()
 	defer h.mu.RUnlock()

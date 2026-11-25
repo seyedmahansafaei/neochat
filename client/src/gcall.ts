@@ -827,6 +827,7 @@ onEvent("gc_failed", (d: { reason: string }) => {
       ended: "gc.ended",
       disabled: "gc.disabled",
       rate_limited: "gc.tooMany",
+      limit: "call.limit",
     } as Record<string, Parameters<typeof translate>[1]>
   )[d.reason];
   toast(key || "gc.failed", "error");

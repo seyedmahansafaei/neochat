@@ -8,17 +8,23 @@ import (
 
 // runJobs performs housekeeping: retention policies, orphaned media and stale sessions.
 func (s *Server) runJobs() {
-	time.Sleep(30 * time.Second)
+	if !s.pause(30 * time.Second) {
+		return
+	}
 	s.repairSidewaysThumbs()
 	go func() {
 		for {
 			s.retryWebhooks()
-			time.Sleep(time.Minute)
+			if !s.pause(time.Minute) {
+				return
+			}
 		}
 	}()
 	for {
 		s.housekeeping()
-		time.Sleep(time.Hour)
+		if !s.pause(time.Hour) {
+			return
+		}
 	}
 }
 

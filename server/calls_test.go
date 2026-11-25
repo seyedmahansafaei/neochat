@@ -19,7 +19,6 @@ func newCallTestServer(t *testing.T) *Server {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { db.Close() })
-	vapidCached = nil
 	s := &Server{db: db, limiter: newLimiter()}
 	s.hub = newHub(s)
 	s.calls = newCallManager(s)

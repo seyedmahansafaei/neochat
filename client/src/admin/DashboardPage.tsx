@@ -389,7 +389,7 @@ export function SystemPage() {
     : "";
   return (
     <>
-      <h1>{L("سیستم و پشتیبان", "System & backup")}</h1>
+      <h1>{L("سیستم", "System")}</h1>
       <p className="lead">
         {L(
           "همه‌چیز در یک فایل اجرایی: وب‌سرور، پایگاه داده، رله تماس و اپ.",
@@ -448,22 +448,20 @@ export function SystemPage() {
         </h2>
         <p>
           {L(
-            "یک نسخه سازگار از پایگاه داده (کاربران، گفتگوها، پیام‌ها، تنظیمات) دانلود می‌شود. فایل‌های رسانه در پوشه media داخل پوشه داده هستند؛ آن‌ها را جداگانه کپی کنید.",
-            "Downloads a consistent snapshot of the database (users, chats, messages, settings). Media files live in the media folder inside the data directory — copy that folder separately.",
+            "پشتیبان کامل (با رسانه و گواهی‌ها)، بازگردانی و انتقال به سرور جدید در بخش «پشتیبان و انتقال» است. این دکمه فقط فایل خام پایگاه داده را می‌دهد.",
+            "Full backups (with media and certificates), restore and moving to a new server are in “Backup & migration”. This button only gives the raw database file.",
           )}
         </p>
-        <div style={{ paddingBottom: 14 }}>
-          <button className="btn btn-primary" onClick={backup} disabled={busy}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, paddingBottom: 14 }}>
+          <a className="btn btn-primary" href="#backup">
+            <Icon name="server" size={18} />
+            {L("پشتیبان و انتقال", "Backup & migration")}
+          </a>
+          <button className="btn" onClick={backup} disabled={busy}>
             {busy ? <span className="spinner" /> : <Icon name="download" size={18} />}
-            {L("دانلود پشتیبان پایگاه داده", "Download database backup")}
+            {L("فقط پایگاه داده (.db)", "Database only (.db)")}
           </button>
         </div>
-        <p>
-          {L(
-            "بازیابی: سرویس را متوقف کنید، فایل پشتیبان را با نام neochat.db در پوشه داده قرار دهید و دوباره اجرا کنید.",
-            "Restore: stop the service, place the backup as neochat.db in the data directory, and start it again.",
-          )}
-        </p>
       </div>
       <div className="settings-section">
         <h2>

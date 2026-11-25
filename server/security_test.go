@@ -239,7 +239,7 @@ func TestReportsAndAntiSpam(t *testing.T) {
 		t.Fatal("wrote before the check")
 	}
 	_, q := call(t, s, s.handleCaptcha, 4, "GET", "/x", "", gv)
-	v, _ := captchas.Load(itoa(gid) + ":4")
+	v, _ := s.local().captchas.Load(itoa(gid) + ":4")
 	if q["fa"] == nil || len(q["options"].([]any)) != 4 {
 		t.Fatalf("captcha %v", q)
 	}

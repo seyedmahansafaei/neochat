@@ -57,17 +57,13 @@ type vapidKey struct {
 	pub  []byte // uncompressed P-256 point, the browser's applicationServerKey
 }
 
-var (
-	vapidMu     sync.Mutex
-	vapidCached *vapidKey
-)
-
 // vapid loads the server's signing key, creating it on first use.
 func (s *Server) vapid() (*vapidKey, error) {
-	vapidMu.Lock()
-	defer vapidMu.Unlock()
-	if vapidCached != nil {
-		return vapidCached, nil
+	st := s.local()
+	st.vapidMu.Lock()
+	defer st.vapidMu.Unlock()
+	if st.vapid != nil {
+		return st.vapid, nil
 	}
 	var raw string
 	err := s.db.QueryRow(`SELECT value FROM settings WHERE key='vapid'`).Scan(&raw)
@@ -103,8 +99,8 @@ func (s *Server) vapid() (*vapidKey, error) {
 	if err != nil {
 		return nil, err
 	}
-	vapidCached = &vapidKey{priv: priv, pub: pk.Bytes()}
-	return vapidCached, nil
+	st.vapid = &vapidKey{priv: priv, pub: pk.Bytes()}
+	return st.vapid, nil
 }
 
 // vapidAuth builds the Authorization header for one push service origin (RFC 8292).

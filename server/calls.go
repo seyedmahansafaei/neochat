@@ -101,6 +101,10 @@ func (m *CallManager) invite(c *Client, to int64, video bool, ref string) {
 		fail("rate_limited")
 		return
 	}
+	if s.callLimitReached() {
+		fail("limit")
+		return
+	}
 	if s.blocked(to, c.userID) {
 		fail("blocked")
 		return
@@ -406,9 +410,12 @@ func (s *Server) handleCallHistory(w http.ResponseWriter, r *http.Request, u *Us
 // handleICE gives the client STUN/TURN servers with short-lived credentials for the built-in relay.
 func (s *Server) handleICE(w http.ResponseWriter, r *http.Request, u *User) error {
 	st := s.cfg()
+	// Tenants use the main site's relay (one per machine), so its settings and secret count.
+	rs := s.rootServer()
+	rst := rs.cfg()
 	servers := []map[string]any{}
-	if st.TurnEnabled && s.turn.running() {
-		secret, err := s.secret("turn_secret")
+	if rst.TurnEnabled && s.turn.running() {
+		secret, err := rs.secret("turn_secret")
 		if err != nil {
 			return err
 		}
@@ -416,7 +423,7 @@ func (s *Server) handleICE(w http.ResponseWriter, r *http.Request, u *User) erro
 		if err != nil {
 			return err
 		}
-		host := st.TurnPublicIP
+		host := rst.TurnPublicIP
 		if host == "" {
 			host = requestHostname(r)
 		}
@@ -488,6 +495,9 @@ func relayPortRange(v string) (uint16, uint16, bool) {
 }
 
 func (s *Server) applyTURN() {
+	if s.isTenant() {
+		return
+	}
 	st := s.cfg()
 	t := s.turn
 	t.mu.Lock()

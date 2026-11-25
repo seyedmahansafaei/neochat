@@ -57,7 +57,6 @@ func TestSendPushEncryptsAndSigns(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	vapidCached = nil
 	s := &Server{db: db}
 
 	uaKey, _ := ecdh.P256().GenerateKey(rand.Reader)

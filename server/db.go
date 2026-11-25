@@ -641,6 +641,23 @@ CREATE TABLE oauth_grants (
 `,
 	`ALTER TABLE users ADD COLUMN verified INTEGER NOT NULL DEFAULT 0;
 `,
+	`CREATE TABLE invoices (
+	id         INTEGER PRIMARY KEY AUTOINCREMENT,
+	number     TEXT NOT NULL UNIQUE,
+	slug       TEXT NOT NULL,
+	name       TEXT NOT NULL,
+	month      TEXT NOT NULL,
+	currency   TEXT NOT NULL,
+	lines      TEXT NOT NULL,
+	total      REAL NOT NULL,
+	status     TEXT NOT NULL DEFAULT 'unpaid',
+	note       TEXT NOT NULL DEFAULT '',
+	issued_at  INTEGER NOT NULL,
+	due_at     INTEGER NOT NULL,
+	paid_at    INTEGER NOT NULL DEFAULT 0,
+	UNIQUE (slug, month)
+);
+`,
 }
 
 func openDB(dataDir string) (*sql.DB, error) {

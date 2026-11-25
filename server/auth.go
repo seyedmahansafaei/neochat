@@ -161,6 +161,11 @@ func (s *Server) createUser(req authReq, admin bool) (*User, error) {
 	if err := s.validatePassword(req.Password); err != nil {
 		return nil, err
 	}
+	if !admin {
+		if err := s.tenantUserLimit(); err != nil {
+			return nil, err
+		}
+	}
 	req.DisplayName = trimLen(req.DisplayName, 64)
 	if req.DisplayName == "" {
 		req.DisplayName = req.Username

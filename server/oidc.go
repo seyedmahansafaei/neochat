@@ -13,7 +13,6 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
-	"sync"
 	"time"
 )
 
@@ -22,20 +21,18 @@ import (
 // Admins register each system (a client) with the addresses it may return to; people approve a
 // system once. Only the authorization-code flow (with optional PKCE) is offered.
 
-var oidcKeyMu sync.Mutex
-var oidcKeyCache *rsa.PrivateKey
-
 func (s *Server) oidcKey() (*rsa.PrivateKey, error) {
-	oidcKeyMu.Lock()
-	defer oidcKeyMu.Unlock()
-	if oidcKeyCache != nil {
-		return oidcKeyCache, nil
+	st := s.local()
+	st.oidcMu.Lock()
+	defer st.oidcMu.Unlock()
+	if st.oidcKey != nil {
+		return st.oidcKey, nil
 	}
 	var pemText string
 	if s.db.QueryRow(`SELECT value FROM settings WHERE key='oidc_key'`).Scan(&pemText) == nil {
 		if blk, _ := pem.Decode([]byte(pemText)); blk != nil {
 			if k, err := x509.ParsePKCS1PrivateKey(blk.Bytes); err == nil {
-				oidcKeyCache = k
+				st.oidcKey = k
 				return k, nil
 			}
 		}
@@ -48,7 +45,7 @@ func (s *Server) oidcKey() (*rsa.PrivateKey, error) {
 	if _, err := s.db.Exec(`INSERT OR REPLACE INTO settings(key, value) VALUES('oidc_key', ?)`, pemText); err != nil {
 		return nil, err
 	}
-	oidcKeyCache = k
+	st.oidcKey = k
 	return k, nil
 }
 
