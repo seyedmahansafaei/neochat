@@ -2,6 +2,19 @@
 
 All notable changes to NeoChat are documented in this file.
 
+## [2.9.3] - 2026-11-25
+
+Group calls work with three or more people again, keep playing when minimized, and ring the group. No database changes.
+
+### Fixed
+
+- In a group call, voice chat or meeting with three or more people, whoever joined later could not hear or see some of the people already in the room. The media relay put their sound and camera on the newcomer's own sending slots, which the app keeps for sending only. Everyone now hears and sees everyone
+- Minimizing a group call stopped everyone's sound. It now keeps playing until you leave the call
+
+### Changed
+
+- Starting a call or voice chat in a group rings every member like an incoming call, in the app and as a notification, until they join, decline or about 45 seconds pass. Channels, Spaces and live streams still only announce themselves
+
 ## [2.9.2] - 2026-11-25
 
 Two new templates for every site and brand, Glass and Minimal (Fluent), and the brand color now changes everything it should. No database changes.
