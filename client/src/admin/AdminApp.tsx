@@ -68,13 +68,15 @@ export default function AdminApp() {
   const [dir, setDir] = useState<"push" | "pop">("push");
   const scroller = useRef<HTMLDivElement>(null);
   // The platform owner (main site only) also manages the brands running on this server.
-  const [owner, setOwner] = useState(false);
+  // Other admins of the main site see the section too, with who the owner is, so it never just vanishes.
+  const [plat, setPlat] = useState<{ owner: boolean; ownerName: string } | null>(null);
+  const owner = !!plat?.owner;
   const tenant = !!config?.tenant;
   useEffect(() => {
     if (!me?.isAdmin || tenant) return;
-    get<{ owner: boolean }>("/api/platform/me")
-      .then((r) => setOwner(!!r.owner))
-      .catch(() => setOwner(false));
+    get<{ owner: boolean; ownerName: string }>("/api/platform/me")
+      .then(setPlat)
+      .catch(() => setPlat(null));
   }, [me?.isAdmin, tenant]);
 
   useEffect(() => {
@@ -146,7 +148,7 @@ export default function AdminApp() {
   // backups, system) belongs to the main site.
   const mainOnly: Page[] = ["ssl", "outbound", "backup", "system"];
   const allGroups: { title: string; items: NavItem[] }[] = [
-    ...(owner
+    ...(plat
       ? [
           {
             title: L("پلتفرم", "Platform"),
@@ -157,12 +159,16 @@ export default function AdminApp() {
                 label: L("برندها", "Brands"),
                 hint: L("پیام‌رسان اختصاصی برای هر مشتری", "A dedicated messenger per customer"),
               },
-              {
-                id: "invoices" as Page,
-                icon: "doc",
-                label: L("صورتحساب برندها", "Brand invoices"),
-                hint: L("تعرفه، صدور و پرداخت", "Tariff, issuing and payments"),
-              },
+              ...(owner
+                ? [
+                    {
+                      id: "invoices" as Page,
+                      icon: "doc",
+                      label: L("صورتحساب برندها", "Brand invoices"),
+                      hint: L("تعرفه، صدور و پرداخت", "Tariff, issuing and payments"),
+                    },
+                  ]
+                : []),
             ],
           },
         ]
@@ -263,6 +269,28 @@ export default function AdminApp() {
       {page === "audit" && <AuditPage />}
       {page === "oidc" && <OidcPage />}
       {page === "platform" && owner && <PlatformPage />}
+      {page === "platform" && plat && !owner && (
+        <>
+          <h1>{L("برندها و پلتفرم", "Brands & platform")}</h1>
+          <div className="settings-section">
+            <p style={{ padding: "12px 0 6px" }}>
+              {L(
+                `ساخت و مدیریت برندها فقط با مالک پلتفرم است: ${plat.ownerName ? `حساب «${plat.ownerName}»` : "اولین مدیر سایت"}. شما با حساب «${me?.username}» وارد شده‌اید.`,
+                `Only the platform owner creates and manages brands: ${plat.ownerName ? `the account “${plat.ownerName}”` : "the site's first admin"}. You are signed in as “${me?.username}”.`,
+              )}
+            </p>
+            <p style={{ paddingBottom: 8 }}>
+              {L(
+                "برای اینکه این حساب مالک پلتفرم شود، روی سرور اجرا کنید و بعد دوباره وارد پنل شوید:",
+                "To make this account the platform owner, run this on the server, then open the panel again:",
+              )}
+            </p>
+            <div className="cmd-box" dir="ltr">
+              <code>sudo neochat platform-owner {me?.username}</code>
+            </div>
+          </div>
+        </>
+      )}
       {page === "invoices" && owner && <BillingPage />}
       {page === "billing" && tenant && <TenantBillingPage />}
       {!current && <p className="lead">{L("این بخش پیدا نشد.", "This section was not found.")}</p>}

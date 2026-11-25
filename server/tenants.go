@@ -321,7 +321,7 @@ func (s *Server) platformOwner() int64 {
 		}
 	}
 	var id int64
-	s.db.QueryRow(`SELECT COALESCE(MIN(id),0) FROM users WHERE is_admin=1`).Scan(&id)
+	s.db.QueryRow(`SELECT COALESCE(MIN(id),0) FROM users WHERE is_admin=1 AND banned=0 AND deleted=0`).Scan(&id)
 	return id
 }
 
@@ -852,21 +852,44 @@ func (s *Server) handlePlatformDelete(w http.ResponseWriter, r *http.Request, u 
 	return nil
 }
 
+// handlePlatformMe tells a main-site admin whether they own the platform, and if not who does, so
+// the panel can say why the brands are not theirs to manage.
 func (s *Server) handlePlatformMe(w http.ResponseWriter, r *http.Request, u *User) error {
-	writeJSON(w, 200, map[string]any{"owner": true, "tenants": len(s.platform.tenants)})
+	if s.isTenant() || s.platform == nil {
+		return errNotFound
+	}
+	id := s.platformOwner()
+	var name string
+	s.db.QueryRow(`SELECT username FROM users WHERE id=?`, id).Scan(&name)
+	out := map[string]any{"owner": id == u.ID, "ownerName": name}
+	if id == u.ID {
+		s.platform.mu.RLock()
+		out["tenants"] = len(s.platform.tenants)
+		s.platform.mu.RUnlock()
+	}
+	writeJSON(w, 200, out)
 	return nil
 }
 
 // runPlatformOwnerCommand:  neochat platform-owner <username>
 func runPlatformOwnerCommand(o Options, args []string) {
-	if len(args) < 1 {
-		log.Fatal("usage: neochat platform-owner <username>")
-	}
 	db, err := openDB(o.DataDir)
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer db.Close()
+	if len(args) < 1 {
+		s := &Server{db: db}
+		var name string
+		db.QueryRow(`SELECT username FROM users WHERE id=?`, s.platformOwner()).Scan(&name)
+		if name == "" {
+			fmt.Println("no platform owner yet: the first admin of the main site becomes it")
+		} else {
+			fmt.Println("platform owner:", name)
+		}
+		fmt.Println("change it with: neochat platform-owner <username>")
+		return
+	}
 	var id int64
 	if err := db.QueryRow(`SELECT id FROM users WHERE username=? AND is_admin=1`, args[0]).Scan(&id); err != nil {
 		log.Fatalf("%s is not an admin of the main site", args[0])
@@ -874,7 +897,7 @@ func runPlatformOwnerCommand(o Options, args []string) {
 	if _, err := db.Exec(`INSERT INTO settings(key,value) VALUES('platform_owner',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, fmt.Sprint(id)); err != nil {
 		log.Fatal(err)
 	}
-	fmt.Println("done; restart NeoChat to apply")
+	fmt.Printf("done: %s now manages the brands (sign in again to the admin panel to see them)\n", args[0])
 }
 
 // siteTag shows which brand a log line or a stopped server belongs to.

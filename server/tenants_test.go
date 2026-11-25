@@ -355,3 +355,27 @@ func TestPlatformInvoices(t *testing.T) {
 		t.Fatalf("a brand reached the platform invoices: %d", code)
 	}
 }
+
+func TestPlatformMeNamesTheOwner(t *testing.T) {
+	p := newPlatformRig(t)
+	p.do("m", "POST", "/api/setup", "", `{"username":"boss","password":"bosspass123"}`)
+	owner := p.login("m", "boss", "bosspass123")
+	p.do("m", "POST", "/api/auth/register", "", `{"username":"second","password":"secondpass123"}`)
+	p.root.db.Exec(`UPDATE users SET is_admin=1 WHERE username='second'`)
+	other := p.login("m", "second", "secondpass123")
+	if _, out := p.do("m", "GET", "/api/platform/me", owner, ""); out["owner"] != true {
+		t.Fatalf("owner: %v", out)
+	}
+	_, out := p.do("m", "GET", "/api/platform/me", other, "")
+	if out["owner"] != false || out["ownerName"] != "boss" {
+		t.Fatalf("another admin: %v", out)
+	}
+	if code, _ := p.do("m", "GET", "/api/platform/tenants", other, ""); code != 403 {
+		t.Fatalf("another admin reached the brands: %d", code)
+	}
+	// A banned first admin no longer owns the platform.
+	p.root.db.Exec(`UPDATE users SET banned=1 WHERE username='boss'`)
+	if _, out := p.do("m", "GET", "/api/platform/me", other, ""); out["owner"] != true {
+		t.Fatalf("after banning the first admin: %v", out)
+	}
+}

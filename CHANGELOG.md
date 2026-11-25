@@ -2,6 +2,16 @@
 
 All notable changes to NeoChat are documented in this file.
 
+## [2.9.1] - 2026-11-25
+
+The Brands section no longer disappears for main-site admins who are not the platform owner. No database changes.
+
+### Fixed
+
+- Only the platform owner (by default the main site's first admin) manages brands, but every other admin simply saw no Brands section and no reason why. Main-site admins now see the section with the owner's name and the command that makes their own account the owner
+- `sudo neochat platform-owner <user>` was missing from the installed `neochat` command. It now works, and without a name it shows the current owner. The change applies at once, without a restart
+- A banned first admin no longer stays the platform owner
+
 ## [2.9.0] - 2026-11-25
 
 Brands (one server running separate messengers for different customers), extra domains, full backups with moving to a new server, an international outbound through v2ray, and a redesigned admin panel for phones. The main database gains an `invoices` table, added by itself on start; a backup made with 2.9.0 restores only on 2.9.0 or newer. The plan behind it is in `docs/PLATFORM_PLAN.md`.

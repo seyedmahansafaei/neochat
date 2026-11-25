@@ -6,7 +6,7 @@
 # The first run installs NeoChat (asks for ports and creates the admin account) and
 # leaves the `neochat` command behind. Run `neochat` for the menu, or pass a
 # command: install | update | config | uninstall | start | stop | restart | status |
-# ssl | domains | backup | restore | xray | logs | reset-password | make-admin | version. Through the one-liner: ... | sudo bash -s -- update
+# ssl | domains | backup | restore | xray | logs | reset-password | make-admin | platform-owner | version. Through the one-liner: ... | sudo bash -s -- update
 # The server binary itself lives in /usr/local/lib/neochat/neochat.
 set -euo pipefail
 
@@ -1051,6 +1051,17 @@ cmd_reset_password() {
   runuser -u neochat -- "$BIN" reset-password -data "$DATA" "$user" "$pass"
 }
 
+cmd_platform_owner() {
+  need_root
+  installed || die "NeoChat is not installed"
+  load_config
+  if [ -n "${1:-}" ]; then
+    runuser -u neochat -- "$BIN" platform-owner -data "$DATA" "$1"
+  else
+    runuser -u neochat -- "$BIN" platform-owner -data "$DATA"
+  fi
+}
+
 cmd_make_admin() {
   need_root
   installed || die "NeoChat is not installed"
@@ -1085,6 +1096,7 @@ Commands:
   start|stop|restart|status|logs
   reset-password    set a user's password: reset-password <user> [password]
   make-admin        give a user admin rights: make-admin <user>
+  platform-owner    show or set the account that creates brands: platform-owner [user]
   version           show the installed version
 
 Install options:
@@ -1198,6 +1210,7 @@ case "$CMD" in
   logs) journalctl -u "$SERVICE" -n 100 -f ;;
   reset-password) cmd_reset_password "${POS[@]+"${POS[@]}"}" ;;
   make-admin) cmd_make_admin "${POS[@]+"${POS[@]}"}" ;;
+  platform-owner | owner) cmd_platform_owner "${POS[@]+"${POS[@]}"}" ;;
   version)
     if [ -x "$BIN" ]; then "$BIN" version; else say "NeoChat is not installed"; fi
     ;;

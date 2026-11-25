@@ -24,7 +24,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-var version = "2.9.0"
+var version = "2.9.1"
 
 // defaultAdFeed is the NeoAurora license worker that serves network ads (override with -ad-feed).
 var defaultAdFeed = "https://license.hossein-m466.workers.dev"
@@ -576,7 +576,7 @@ func (s *Server) routes() http.Handler {
 	h("GET /api/admin/tls/domains/{name}/check", s.admin(s.mainOnly(s.handleAdminCheckDomain)))
 	h("POST /api/admin/netads", s.admin(s.handleAdminNetAds))
 
-	h("GET /api/platform/me", s.superAdmin(s.handlePlatformMe))
+	h("GET /api/platform/me", s.admin(s.handlePlatformMe))
 	h("GET /api/platform/tenants", s.superAdmin(s.handlePlatformTenants))
 	h("POST /api/platform/tenants", s.superAdmin(s.handlePlatformCreate))
 	h("PATCH /api/platform/tenants/{slug}", s.superAdmin(s.handlePlatformUpdate))
