@@ -4,7 +4,7 @@ All notable changes to NeoChat are documented in this file.
 
 ## [2.9.0] - 2026-11-25
 
-Brands (one server running separate messengers for different customers), extra domains, full backups with moving to a new server, an international outbound through v2ray, and a redesigned admin panel for phones. No database changes. The plan behind it is in `docs/PLATFORM_PLAN.md`.
+Brands (one server running separate messengers for different customers), extra domains, full backups with moving to a new server, an international outbound through v2ray, and a redesigned admin panel for phones. The main database gains an `invoices` table, added by itself on start; a backup made with 2.9.0 restores only on 2.9.0 or newer. The plan behind it is in `docs/PLATFORM_PLAN.md`.
 
 ### Added
 
