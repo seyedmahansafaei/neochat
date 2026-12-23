@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_server"
+        android:shortcutId="server"
+        android:shortcutLongLabel="@string/change_server"
+        android:shortcutShortLabel="@string/change_server">
+        <intent
+            android:action="com.neoaurora.neochat.CHANGE_SERVER"
+            android:targetClass="com.neoaurora.neochat.MainActivity"
+            android:targetPackage="com.neoaurora.neochat" />
+    </shortcut>
+</shortcuts>

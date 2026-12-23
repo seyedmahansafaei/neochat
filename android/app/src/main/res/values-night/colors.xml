@@ -1,0 +1,7 @@
+<resources>
+    <color name="page">#14171C</color>
+    <color name="field">#232830</color>
+    <color name="text">#F3F5F8</color>
+    <color name="muted">#9AA3AF</color>
+    <color name="error">#FF8A80</color>
+</resources>
