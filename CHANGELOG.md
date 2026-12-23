@@ -2,6 +2,20 @@
 
 All notable changes to NeoChat are documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- Aurora, a new look and the default for new installs: slow moving light in the brand color behind floating panes, in light and dark, on computers and phones. Existing sites keep their look until an admin picks it in Admin > Branding
+- An opening: light gathers into the logo and bursts into the app. Once per start; a tap or key skips it, and it stays away when a message or call is being opened
+- A wave of light with each new message, and a message of one emoji rains it down the chat. All of it follows "reduce motion"
+
+### Fixed
+
+- A message sent during a short network drop could stay on its clock forever; it is now tried again by itself
+- After changing networks the app could look connected while receiving nothing; it now notices and reconnects
+- The sign-in screen no longer flashes for people who are signed in
+
 ## [2.9.3] - 2026-11-25
 
 Group calls work with three or more people again, keep playing when minimized, and ring the group. No database changes.

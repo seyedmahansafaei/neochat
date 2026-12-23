@@ -242,6 +242,9 @@ class MainActivity : ComponentActivity() {
         }
         root.addView(cover, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         splash = cover
+        // The page has an opening of its own with the logo; this one shows only when it takes longer.
+        logo.alpha = 0f
+        logo.animate().alpha(1f).setStartDelay(900).setDuration(300).start()
         if (ValueAnimator.areAnimatorsEnabled()) {
             ObjectAnimator.ofPropertyValuesHolder(
                 logo,
@@ -266,7 +269,7 @@ class MainActivity : ComponentActivity() {
         (cover.tag as? ObjectAnimator)?.cancel()
         cover.isClickable = false
         // The page starts under the same sky, so the logo opens into it.
-        cover.getChildAt(0).animate().scaleX(1.9f).scaleY(1.9f).alpha(0f).setDuration(320).start()
+        cover.getChildAt(0).animate().scaleX(1.9f).scaleY(1.9f).alpha(0f).setStartDelay(0).setDuration(320).start()
         cover.animate().alpha(0f).setDuration(420).withEndAction { root.removeView(cover) }.start()
     }
 

@@ -119,7 +119,9 @@ func defaultSettings() Settings {
 
 var hexColorRe = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
-func validTemplate(t string) bool { return t == "aurora" || t == "classic" || t == "glass" || t == "fluent" }
+func validTemplate(t string) bool {
+	return t == "aurora" || t == "classic" || t == "glass" || t == "fluent"
+}
 
 // normalize clamps values so a bad admin input can never break the server.
 func (st *Settings) normalize() {

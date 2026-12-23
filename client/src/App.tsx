@@ -1,3 +1,4 @@
+import { Intro } from "./app/Intro";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { OAuthConsent } from "./app/OAuthConsent";
 import { get, getToken, mediaUrl, setToken, setUnauthorizedHandler } from "./api";
@@ -88,6 +89,8 @@ export default function App() {
   const config = useApp((s) => s.config);
   const me = useApp((s) => s.me);
   const [bootError, setBootError] = useState(false);
+  // Signed in, but the account is still being asked for: not yet the sign-in screen.
+  const [booted, setBooted] = useState(() => !getToken());
   const isAdmin = location.pathname.startsWith("/admin");
   useDocumentTheme();
 
@@ -128,7 +131,7 @@ export default function App() {
         }
       }
     };
-    boot();
+    boot().finally(() => setBooted(true));
   }, []);
 
   useEffect(() => {
@@ -160,6 +163,8 @@ export default function App() {
     body = null;
   } else if (config.setupRequired) {
     body = <SetupScreen />;
+  } else if (!me && !booted) {
+    body = null;
   } else if (!me) {
     body = <AuthScreen />;
   } else if (location.pathname === "/oauth/authorize") {
@@ -183,6 +188,7 @@ export default function App() {
     <>
       <Scene />
       {body}
+      {body && config && <Intro />}
       <Toasts />
       <ActionSheet />
       <CropperHost />
