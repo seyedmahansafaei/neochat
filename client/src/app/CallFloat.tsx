@@ -102,7 +102,7 @@ export function useStream<T extends HTMLMediaElement>(stream: MediaStream | null
 }
 
 /** Live level of a stream (0..1), for the little sound wave of a voice call. */
-function useLevel(stream: MediaStream | null) {
+export function useLevel(stream: MediaStream | null) {
   const [level, setLevel] = useState(0);
   useEffect(() => {
     // iOS: feeding the call's sound into WebAudio can silence its player, so no wave there.

@@ -190,6 +190,70 @@
   color: rgba(255, 255, 255, 0.85);
 }
 
+/* a voice call: slow colours behind the photo, and a glow that follows the other person's voice */
+.call-panel:not(.video)::before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      40% 34% at 32% 34%,
+      color-mix(in srgb, var(--accent) 24%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(38% 32% at 70% 58%, rgba(94, 92, 230, 0.16), transparent 70%);
+  animation: cp-aurora 16s ease-in-out infinite alternate;
+}
+@keyframes cp-aurora {
+  from {
+    transform: translate(-4%, -3%) scale(1);
+  }
+  to {
+    transform: translate(5%, 4%) scale(1.14);
+  }
+}
+.cp-halo {
+  position: absolute;
+  width: 140px;
+  height: 140px;
+  border-radius: 36%;
+  background: color-mix(in srgb, var(--accent) 34%, transparent);
+  opacity: calc(var(--level, 0) * 1.4);
+  transform: scale(calc(1 + var(--level, 0) * 0.55));
+  transition:
+    transform 160ms ease-out,
+    opacity 160ms ease-out;
+}
+.call-panel.full .cp-pill .cp-btn {
+  animation: cp-btn-in 420ms var(--spring) both;
+}
+.cp-pill .cp-btn:nth-child(2) {
+  animation-delay: 40ms !important;
+}
+.cp-pill .cp-btn:nth-child(3) {
+  animation-delay: 80ms !important;
+}
+.cp-pill .cp-btn:nth-child(4) {
+  animation-delay: 120ms !important;
+}
+.cp-pill .cp-btn:nth-child(n + 5) {
+  animation-delay: 160ms !important;
+}
+@keyframes cp-btn-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.8);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .call-panel::before,
+  .cp-pill .cp-btn {
+    animation: none !important;
+  }
+}
+
 /* control pill */
 .cp-pill {
   display: flex;

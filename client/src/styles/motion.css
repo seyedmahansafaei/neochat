@@ -447,3 +447,46 @@ textarea {
     transform: none !important;
   }
 }
+
+/* =====================================================================
+   First impressions — the sign-in card builds up, the chat list deals
+   itself out once, empty screens breathe.
+   ===================================================================== */
+.auth-brand {
+  animation: brand-in 620ms var(--spring) both;
+}
+@keyframes brand-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.86);
+  }
+}
+.auth-card > :not(.auth-brand) {
+  animation: pane-in 420ms var(--ease-out) 120ms backwards;
+}
+.chat-cell {
+  animation: cell-in 340ms var(--ease-out) backwards;
+}
+@keyframes cell-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+.empty-icon {
+  animation: breathe 4.5s ease-in-out infinite;
+}
+@keyframes breathe {
+  50% {
+    translate: 0 -5px;
+    scale: 1.03;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-brand,
+  .auth-card > *,
+  .chat-cell,
+  .empty-icon {
+    animation: none;
+  }
+}

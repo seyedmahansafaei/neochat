@@ -8,7 +8,7 @@ import { useT } from "../i18n";
 import { canDocPip, canSystemPip, enterSystemPip, openDocPip, usePip } from "../pip";
 import { useApp } from "../store";
 import type { Message } from "../types";
-import { CallFloat, useStream } from "./CallFloat";
+import { CallFloat, useLevel, useStream } from "./CallFloat";
 import { EarGuard } from "./EarGuard";
 import { useMedia, useMobile, useTick } from "./hooks";
 
@@ -182,6 +182,8 @@ export function CallView({ embedded }: { embedded?: boolean }) {
   const isMobile = useMobile();
   const docWin = usePip((s) => s.docWindow);
   const remoteAudio = useStream<HTMLAudioElement>(st.remoteStream);
+  // The glow around the photo moves with their voice.
+  const level = useLevel(st.phase === "active" && !st.video ? st.remoteStream : null);
   const mainVideo = useStream<HTMLVideoElement>(st.swapped ? st.localStream : st.remoteStream);
   const smallVideo = useStream<HTMLVideoElement>(st.swapped ? st.remoteStream : st.localStream);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -461,7 +463,11 @@ export function CallView({ embedded }: { embedded?: boolean }) {
 
       <div className="cp-center">
         {!showVideo && (
-          <div className={`cp-portrait${ringing ? " ringing" : ""}`}>
+          <div
+            className={`cp-portrait${ringing ? " ringing" : ""}`}
+            style={{ "--level": level.toFixed(2) } as React.CSSProperties}
+          >
+            <span className="cp-halo" aria-hidden="true" />
             <i />
             <i />
             <Avatar
