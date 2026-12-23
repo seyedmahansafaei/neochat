@@ -1,3 +1,4 @@
+import { androidApp } from "../androidapp";
 import { useState, type FormEvent } from "react";
 import { post, setToken } from "../api";
 import { Icon } from "../components/Icon";
@@ -227,6 +228,17 @@ export function AuthScreen() {
               {mode === "login" ? t("auth.register") : t("auth.login")}
             </button>
           </div>
+        )}
+        {androidApp && (
+          <button
+            type="button"
+            className="btn btn-sm"
+            style={{ display: "flex", margin: "12px auto 0" }}
+            onClick={() => androidApp?.changeServer()}
+          >
+            <Icon name="globe" size={16} />
+            {t("settings.changeServer")}
+          </button>
         )}
         <div className="auth-note">
           <Icon name="shield" size={15} />

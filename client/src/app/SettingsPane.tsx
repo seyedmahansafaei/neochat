@@ -14,6 +14,7 @@ import { Avatar, Modal, Toggle } from "../components/ui";
 import { pickAvatar } from "./AvatarCropper";
 import { listStamp, num } from "../format";
 import { errorText, useT } from "../i18n";
+import { androidApp } from "../androidapp";
 import { disablePush, enablePush, getPref, setPref } from "../notify";
 import { isStandalone, usePwa } from "../pwa";
 import { useApp } from "../store";
@@ -347,7 +348,16 @@ export function SettingsPane() {
     </>
   );
 
-  const installRow = !isStandalone() && (
+  const installRow = androidApp ? (
+    <button className="item" onClick={() => androidApp?.changeServer()}>
+      <span className="item-icon" style={{ background: "#0a84ff" }}>
+        <Icon name="globe" size={18} />
+      </span>
+      <div className="grow">
+        <div>{t("settings.changeServer")}</div>
+      </div>
+    </button>
+  ) : isStandalone() ? null : (
     <button className="item" onClick={() => (pwa.deferred ? pwa.install() : pwa.openGuide())}>
       <span className="item-icon" style={{ background: "#0a84ff" }}>
         <Icon name="download" size={18} />

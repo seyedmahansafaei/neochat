@@ -330,6 +330,7 @@ const en = {
   "settings.about": "About",
   "settings.version": "Version {v}",
   "settings.changePhoto": "Change photo",
+  "settings.changeServer": "Change server",
   "settings.install": "Install app",
   "settings.installHint": "Add this messenger to your home screen to use it like a native app.",
 
@@ -1580,6 +1581,7 @@ const fa: Dict = {
   "settings.about": "درباره",
   "settings.version": "نسخه {v}",
   "settings.changePhoto": "تغییر عکس",
+  "settings.changeServer": "تغییر سرور",
   "settings.install": "نصب برنامه",
   "settings.installHint": "پیام‌رسان را به صفحه اصلی اضافه کنید تا مثل یک اپ کامل کار کند.",
 
