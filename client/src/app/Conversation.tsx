@@ -8,7 +8,7 @@ import { startDownload } from "../downloads";
 import { Avatar, Menu, VerifiedBadge, type MenuItem } from "../components/ui";
 import { chatTitle, chatVerified, dayLabel, num, presenceText, timeOf, ttlLabel } from "../format";
 import { useT } from "../i18n";
-import { useExitGhost } from "../motion";
+import { emojiRain, skyWave, useExitGhost } from "../motion";
 import { useApp } from "../store";
 import type { Ad, Chat, Message } from "../types";
 import { Composer } from "./Composer";
@@ -388,6 +388,23 @@ export function Conversation({
     } else el.scrollTop = el.scrollHeight;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chat.id, messages.length > 0]);
+
+  // A message that arrives while the chat is open lights it up; one lone emoji rains down.
+  const newest = messages[messages.length - 1];
+  const newestKey = newest && (newest.clientId || String(newest.id));
+  const seenKey = useRef<string>();
+  const seenAt = useRef(0);
+  useEffect(() => {
+    if (!newest || newestKey === seenKey.current) return;
+    seenKey.current = newestKey;
+    // Not older ones that became the last because a newer one was deleted.
+    if (newest.createdAt < Math.max(openedAt, seenAt.current)) return;
+    seenAt.current = newest.createdAt;
+    if (newest.kind === "system") return;
+    skyWave(newest.senderId === me.id);
+    if (newest.kind === "text" && newest.text) emojiRain(newest.text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newestKey]);
 
   // Opened from a notification: the newest message is shown, also once the fresh ones arrive
   // (the copy on the phone may be from before the app slept).

@@ -62,7 +62,7 @@ func TestOldDefaultAccentMovesOnce(t *testing.T) {
 	}
 }
 
-// The template is one of the three looks, reaches every client, and a bad value falls back.
+// The template is one of the looks, reaches every client, and a bad value falls back.
 func TestTemplateSetting(t *testing.T) {
 	dir := t.TempDir()
 	db, err := openDB(dir)
@@ -72,10 +72,10 @@ func TestTemplateSetting(t *testing.T) {
 	defer db.Close()
 	s := &Server{db: db, mediaDir: filepath.Join(dir, "media"), opts: Options{DataDir: dir}}
 	s.loadSettings()
-	if s.cfg().Template != "classic" {
+	if s.cfg().Template != "aurora" {
 		t.Fatalf("default: %q", s.cfg().Template)
 	}
-	for _, c := range []struct{ in, want string }{{"glass", "glass"}, {"fluent", "fluent"}, {"neon", "classic"}} {
+	for _, c := range []struct{ in, want string }{{"glass", "glass"}, {"fluent", "fluent"}, {"classic", "classic"}, {"neon", "aurora"}} {
 		st := s.cfg()
 		st.Template = c.in
 		s.saveSettings(st)

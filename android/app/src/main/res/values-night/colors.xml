@@ -1,7 +1,10 @@
 <resources>
-    <color name="page">#14171C</color>
-    <color name="field">#232830</color>
+    <color name="page">#060D17</color>
+    <color name="field">#17263A</color>
     <color name="text">#F3F5F8</color>
-    <color name="muted">#9AA3AF</color>
+    <color name="muted">#9BB0C0</color>
     <color name="error">#FF8A80</color>
+    <color name="sky_1">#7000A388</color>
+    <color name="sky_2">#5C3F7CF0</color>
+    <color name="sky_3">#3D7BE3B4</color>
 </resources>

@@ -304,7 +304,7 @@ function CreateBrand({
     adminUsername: "admin",
     adminPassword: genPassword(),
     accentColor: COLORS[0],
-    template: "classic" as Template,
+    template: "aurora" as Template,
     tagline: "",
     defaultLang: lang,
     registration: "open",

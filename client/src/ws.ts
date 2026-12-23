@@ -24,6 +24,39 @@ export function wsSend(t: string, d: unknown): boolean {
   return true;
 }
 
+let probe: number | undefined;
+
+/**
+ * Asks the server for a sign of life. A phone that changes networks keeps the old socket "open"
+ * for minutes while nothing arrives on it, so silence means: drop it and connect anew.
+ */
+function checkAlive() {
+  const ws = socket;
+  if (!ws || probe || !wsSend("ping", null)) return;
+  probe = window.setTimeout(() => {
+    probe = undefined;
+    if (socket !== ws) return;
+    // close() waits for an answer that will not come, so the end is handled right away.
+    ws.onclose = ws.onmessage = null;
+    ws.close();
+    dropped(ws);
+  }, 8000);
+}
+
+function dropped(ws: WebSocket) {
+  if (socket !== ws) return;
+  socket = null;
+  window.clearTimeout(probe);
+  probe = undefined;
+  useApp.setState({ connected: false });
+  if (!wanted) return;
+  // Exponential backoff with jitter, capped at 15s.
+  const delay = Math.min(15000, 500 * 2 ** retry) * (0.7 + Math.random() * 0.6);
+  retry++;
+  window.clearTimeout(timer);
+  timer = window.setTimeout(connect, delay);
+}
+
 /** Set by the Android app while it is in the background, see below. */
 let suspended = false;
 
@@ -36,6 +69,8 @@ export function connect() {
   socket = ws;
   ws.onopen = () => ws.send(JSON.stringify({ t: "auth", d: { token: getToken() } }));
   ws.onmessage = (e) => {
+    window.clearTimeout(probe); // anything at all from the server is a sign of life
+    probe = undefined;
     let msg: { t: string; d: any };
     try {
       msg = JSON.parse(e.data);
@@ -45,22 +80,17 @@ export function connect() {
     handle(msg.t, msg.d);
     listeners.get(msg.t)?.forEach((fn) => fn(msg.d));
   };
-  ws.onclose = () => {
-    if (socket === ws) socket = null;
-    useApp.setState({ connected: false });
-    if (!wanted) return;
-    // Exponential backoff with jitter, capped at 15s.
-    const delay = Math.min(15000, 500 * 2 ** retry) * (0.7 + Math.random() * 0.6);
-    retry++;
-    timer = window.setTimeout(connect, delay);
-  };
+  ws.onclose = () => dropped(ws);
 }
 
 export function disconnect() {
   wanted = false;
   window.clearTimeout(timer);
+  window.clearTimeout(probe);
+  probe = undefined;
   socket?.close();
   socket = null;
+  useApp.setState({ connected: false });
 }
 
 // The Android app stays alive in the background to receive notifications (server/apppush.go). It
@@ -86,17 +116,20 @@ window.addEventListener("online", () => {
     retry = 0;
     connect();
   }
+  checkAlive();
+  useApp.getState().flushOutbox();
 });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && wanted && !socket) {
     window.clearTimeout(timer);
     connect();
   }
+  if (document.visibilityState === "visible") checkAlive();
   reportView();
 });
 window.addEventListener("pagehide", () => reportView());
 setInterval(() => {
-  wsSend("ping", null);
+  checkAlive();
   reportView(true);
 }, 30_000);
 

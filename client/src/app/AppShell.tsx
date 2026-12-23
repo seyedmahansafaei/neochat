@@ -62,10 +62,25 @@ function Rail() {
     { id: "calls", icon: "video", key: "nav.calls" },
     { id: "settings", icon: "settings", key: "nav.settings" },
   ];
+  const nav = useRef<HTMLDivElement>(null);
+  const [lens, setLens] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const el = nav.current;
+    if (!el) return;
+    const place = () =>
+      setLens(el.querySelector<HTMLElement>('[aria-current="true"]')?.offsetTop ?? null);
+    place();
+    const ro = new ResizeObserver(place); // the buttons are centered: a new window height moves them
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [section]);
   return (
     <nav className="rail" aria-label="main">
       <div className="rail-logo">{logo ? <img src={mediaUrl(logo)} alt="" /> : <BrandMark />}</div>
-      <div className="rail-nav">
+      <div className="rail-nav" ref={nav}>
+        {lens !== null && (
+          <span className="rail-lens" style={{ transform: `translateY(${lens}px)` }} />
+        )}
         {me.isAdmin && (
           <button
             className="rail-btn"

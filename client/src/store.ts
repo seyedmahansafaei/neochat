@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { type ApiError, del, get, patch, post, put, setToken, upload } from "./api";
+import { type ApiError, api, del, get, patch, post, put, setToken, upload } from "./api";
 import { cacheGet, cacheSetLater } from "./cache";
 import { errorText } from "./i18n";
 import { themeReveal } from "./motion";
@@ -240,7 +240,25 @@ export const useApp = create<AppState>((set, getState) => {
   // same chat, so a small photo never overtakes a big one and the caption stays under the last.
   const fileQueue = new Map<number, Promise<void>>();
 
+  /** Sends under way, by client id: a reconnect never starts a second one next to them. */
+  const inFlight = new Set<string>();
+  let resendTimer: number | undefined;
+  let resendWait = 2000;
+  /**
+   * A send that found no network is tried again by itself. The outbox used to wait for the live
+   * connection to reopen, which never happens when that one survived a short drop.
+   */
+  const resendSoon = () => {
+    window.clearTimeout(resendTimer);
+    resendTimer = window.setTimeout(() => getState().flushOutbox(), resendWait);
+    resendWait = Math.min(30_000, resendWait * 2);
+  };
+
   const doSend = async (chatId: number, pending: Message) => {
+    if (pending.clientId) {
+      if (inFlight.has(pending.clientId)) return;
+      inFlight.add(pending.clientId);
+    }
     const f = pending.clientId ? files.get(pending.clientId) : undefined;
     let release = () => {};
     const before = f ? fileQueue.get(chatId) : undefined;
@@ -288,20 +306,26 @@ export const useApp = create<AppState>((set, getState) => {
           }
         }
       }
-      const m = await post<Message>(`/api/chats/${chatId}/messages`, {
-        text: pending.text,
-        mediaId,
-        replyTo: pending.replyTo || 0,
-        clientId: pending.clientId,
-        kind: extra?.kind,
-        once: extra?.once,
-        entities: pending.entities,
-        silent: pending.silent,
-        album: pending.album,
-        quote: pending.quote,
-        topicId: pending.topicId || undefined,
-        video,
-      });
+      const m = await api<Message>(
+        "POST",
+        `/api/chats/${chatId}/messages`,
+        {
+          text: pending.text,
+          mediaId,
+          replyTo: pending.replyTo || 0,
+          clientId: pending.clientId,
+          kind: extra?.kind,
+          once: extra?.once,
+          entities: pending.entities,
+          silent: pending.silent,
+          album: pending.album,
+          quote: pending.quote,
+          topicId: pending.topicId || undefined,
+          video,
+        },
+        20_000,
+      );
+      resendWait = 2000;
       if (pending.clientId) {
         files.delete(pending.clientId);
         sendExtras.delete(pending.clientId);
@@ -321,6 +345,7 @@ export const useApp = create<AppState>((set, getState) => {
             m.clientId === pending.clientId ? { ...m, pending: true, progress: 0 } : m,
           ),
         );
+        resendSoon();
       } else {
         patchMessages(chatId, (l) =>
           l.map((m) =>
@@ -333,6 +358,7 @@ export const useApp = create<AppState>((set, getState) => {
       }
     } finally {
       release();
+      if (pending.clientId) inFlight.delete(pending.clientId);
     }
   };
 

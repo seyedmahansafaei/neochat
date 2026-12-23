@@ -1478,7 +1478,7 @@ ol.steps {
   display: block;
 }
 
-/* ---------- Template picker: three looks, each drawn small in its own style ---------- */
+/* ---------- Template picker: the looks, each drawn small in its own style ---------- */
 .tpl-picker {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
@@ -1547,6 +1547,35 @@ ol.steps {
 }
 .tpl-mini .l {
   padding: 6px 4px;
+}
+/* aurora: panes floating over light in the brand color, my message carries it */
+.tpl-aurora {
+  background:
+    radial-gradient(
+      80% 90% at 10% 0%,
+      color-mix(in srgb, var(--tpl-accent) 60%, transparent),
+      transparent
+    ),
+    radial-gradient(80% 90% at 100% 20%, rgba(63, 124, 240, 0.5), transparent), #eaf0f5;
+}
+.tpl-aurora .r,
+.tpl-aurora .l {
+  background: rgba(255, 255, 255, 0.82);
+}
+.tpl-aurora .l b {
+  background: rgba(12, 32, 48, 0.07);
+}
+.tpl-aurora .l .on {
+  background: color-mix(in srgb, var(--tpl-accent) 26%, #fff);
+}
+.tpl-aurora .c {
+  background: rgba(243, 247, 250, 0.6);
+}
+.tpl-aurora .c .in {
+  background: #fff;
+}
+.tpl-aurora .c .out {
+  background: linear-gradient(120deg, var(--tpl-accent), #2563b8);
 }
 /* classic: white card on cool gray */
 .tpl-classic {

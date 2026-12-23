@@ -193,11 +193,103 @@ export function themeReveal(change: () => void) {
   vt.finished.finally(() => root.classList.remove("theme-reveal")).catch(() => {});
 }
 
+/* ---------- the Aurora look ---------- */
+
+let lastWave = 0;
+
+/** A new message lights up the chat: from the message box for mine, from above for theirs. */
+export function skyWave(mine: boolean) {
+  if (document.documentElement.dataset.template !== "aurora") return;
+  if (reducedMotion() || document.hidden || Date.now() - lastWave < 900) return;
+  const conv = document.querySelector<HTMLElement>(".conv");
+  if (!conv) return;
+  lastWave = Date.now();
+  const wave = document.createElement("span");
+  wave.className = "sky-wave";
+  const light = wave.appendChild(document.createElement("i"));
+  light.style[mine ? "bottom" : "top"] = "-30%";
+  conv.prepend(wave);
+  const far = mine ? "-120%" : "120%";
+  light
+    .animate(
+      [
+        { opacity: 0, transform: "translateY(0) scale(0.7)" },
+        { opacity: 0.85, offset: 0.25 },
+        { opacity: 0, transform: `translateY(${far}) scale(1.25)` },
+      ],
+      { duration: 1500, easing: "cubic-bezier(0.22, 0.7, 0.3, 1)" },
+    )
+    .finished.catch(() => {})
+    .finally(() => wave.remove());
+}
+
+const ONE_EMOJI =
+  /^\p{Extended_Pictographic}[\u{1F3FB}-\u{1F3FF}\uFE0F]?(\u200D\p{Extended_Pictographic}\uFE0F?)*$/u;
+
+/** A message that is one emoji and nothing else fills the chat with it for a moment. */
+export function emojiRain(text: string) {
+  const emoji = text.trim();
+  if (!ONE_EMOJI.test(emoji) || reducedMotion() || document.hidden) return;
+  const conv = document.querySelector<HTMLElement>(".conv");
+  if (!conv || conv.querySelector(".emoji-rain")) return;
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  canvas.className = "emoji-rain";
+  canvas.setAttribute("aria-hidden", "true");
+  const ratio = Math.min(2, devicePixelRatio);
+  const w = conv.clientWidth;
+  const h = conv.clientHeight;
+  canvas.width = w * ratio;
+  canvas.height = h * ratio;
+  conv.append(canvas);
+  // Drawn once and copied: text is slow to draw on every frame.
+  const stamp = document.createElement("canvas");
+  stamp.width = stamp.height = 64 * ratio;
+  const pen = stamp.getContext("2d")!;
+  pen.font = `${46 * ratio}px sans-serif`;
+  pen.textAlign = "center";
+  pen.textBaseline = "middle";
+  pen.fillText(emoji, 32 * ratio, 35 * ratio);
+  const bits = Array.from({ length: 26 }, () => ({
+    x: w * (0.1 + Math.random() * 0.8),
+    vx: (Math.random() - 0.5) * 220,
+    vy: -h * (0.95 + Math.random() * 0.75),
+    size: 24 + Math.random() * 34,
+    turn: (Math.random() - 0.5) * 5,
+    wait: Math.random() * 0.45,
+  }));
+  const LAST = 2.6;
+  const from = performance.now();
+  const draw = (now: number) => {
+    const t = (now - from) / 1000;
+    if (t > LAST || !canvas.isConnected) return canvas.remove();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const b of bits) {
+      const s = t - b.wait;
+      if (s < 0) continue;
+      ctx.globalAlpha = Math.max(0, Math.min(1, (LAST - t) * 1.6));
+      const a = b.turn * s;
+      const x = (b.x + b.vx * s) * ratio;
+      const y = (h + b.size + b.vy * s + h * 0.85 * s * s) * ratio;
+      ctx.setTransform(Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), x, y);
+      const d = b.size * ratio;
+      ctx.drawImage(stamp, -d / 2, -d / 2, d, d);
+    }
+    requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+}
+
 /* ---------- install ---------- */
 
 const faded = new WeakSet<HTMLImageElement>();
 
 export function installMotion() {
+  const away = () => document.documentElement.classList.toggle("away", document.hidden);
+  document.addEventListener("visibilitychange", away);
+  away();
   document.addEventListener("pointerdown", ripple, { capture: true, passive: true });
   document.addEventListener(
     "pointerdown",

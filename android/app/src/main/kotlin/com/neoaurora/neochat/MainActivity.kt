@@ -235,7 +235,7 @@ class MainActivity : ComponentActivity() {
         val size = (96 * resources.displayMetrics.density).toInt()
         val logo = ImageView(this).apply { setImageResource(R.mipmap.ic_launcher) }
         val cover = FrameLayout(this).apply {
-            setBackgroundColor(getColor(R.color.page))
+            background = AuroraDrawable(context).apply { start() }
             isClickable = true
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             addView(logo, FrameLayout.LayoutParams(size, size, Gravity.CENTER))
@@ -265,8 +265,9 @@ class MainActivity : ComponentActivity() {
         splash = null
         (cover.tag as? ObjectAnimator)?.cancel()
         cover.isClickable = false
-        cover.getChildAt(0).animate().scaleX(1.5f).scaleY(1.5f).setDuration(260).start()
-        cover.animate().alpha(0f).setDuration(260).withEndAction { root.removeView(cover) }.start()
+        // The page starts under the same sky, so the logo opens into it.
+        cover.getChildAt(0).animate().scaleX(1.9f).scaleY(1.9f).alpha(0f).setDuration(320).start()
+        cover.animate().alpha(0f).setDuration(420).withEndAction { root.removeView(cover) }.start()
     }
 
     private fun offlineView(): LinearLayout {

@@ -1,9 +1,9 @@
 import { useL } from "./l10n";
 
-export type Template = "classic" | "glass" | "fluent";
+export type Template = "aurora" | "classic" | "glass" | "fluent";
 
 /**
- * The three looks a site (or a brand) can have, each shown as a small drawing of the app in that
+ * The looks a site (or a brand) can have, each shown as a small drawing of the app in that
  * style and the brand color, so the choice is visible before saving.
  */
 export function TemplatePicker({
@@ -17,6 +17,11 @@ export function TemplatePicker({
 }) {
   const L = useL();
   const items: { id: Template; name: string; hint: string }[] = [
+    {
+      id: "aurora",
+      name: L("شفق", "Aurora"),
+      hint: L("نور زنده پشت برنامه", "Living light behind the app"),
+    },
     {
       id: "classic",
       name: L("کلاسیک", "Classic"),

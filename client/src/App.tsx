@@ -43,7 +43,8 @@ function useDocumentTheme() {
     root.lang = lang || "fa";
     root.dir = lang === "en" ? "ltr" : "rtl";
     root.dataset.theme = resolved;
-    // The site's (or brand's) template: classic, glass or fluent (styles/templates.css).
+    // The site's (or brand's) template: aurora (styles/aurora.css), classic, glass or fluent
+    // (styles/templates.css).
     root.dataset.template = config?.template || "classic";
     setIconSet(config?.template);
     // A color picked in Settings → Appearance wins over the server's brand color on this device.
@@ -52,17 +53,34 @@ function useDocumentTheme() {
     if (config?.appName) document.title = config.appName;
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", resolved === "light" ? "#dcdfe6" : "#0c0d10");
+      ?.setAttribute(
+        "content",
+        config?.template === "aurora"
+          ? resolved === "light"
+            ? "#dceaee"
+            : "#060d17"
+          : resolved === "light"
+            ? "#dcdfe6"
+            : "#0c0d10",
+      );
   }, [config, lang, resolved, userAccent]);
 }
 
 function Scene() {
   const bg = useApp((s) => s.config?.backgroundMedia);
   return (
-    <div
-      className={`scene${bg ? " has-image" : ""}`}
-      style={bg ? ({ "--bg-image": `url(${mediaUrl(bg)})` } as React.CSSProperties) : undefined}
-    />
+    <>
+      <div
+        className={`scene${bg ? " has-image" : ""}`}
+        style={bg ? ({ "--bg-image": `url(${mediaUrl(bg)})` } as React.CSSProperties) : undefined}
+      />
+      {/* the moving light of the Aurora look (styles/aurora.css) */}
+      <div className="sky" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
+    </>
   );
 }
 

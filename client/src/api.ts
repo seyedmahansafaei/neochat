@@ -34,20 +34,31 @@ export function setUnauthorizedHandler(fn: () => void) {
   onUnauthorized = fn;
 }
 
-export async function api<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
+export async function api<T = unknown>(
+  method: string,
+  path: string,
+  body?: unknown,
+  /** Milliseconds after which an unanswered request counts as "no network". */
+  timeout = 0,
+): Promise<T> {
   const headers: Record<string, string> = {};
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
   let res: Response;
+  const abort = timeout ? new AbortController() : null;
+  const timer = abort && setTimeout(() => abort.abort(), timeout);
   try {
     res = await fetch(path, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal: abort?.signal,
     });
   } catch {
     throw new ApiError(0, "network", "network");
+  } finally {
+    if (timer) clearTimeout(timer);
   }
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
@@ -80,7 +91,17 @@ export function upload(
     xhr.open("POST", "/api/media");
     const token = getToken();
     if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    // An upload that stops moving (the phone changed networks) ends, so it can be tried again.
+    let stall: ReturnType<typeof setTimeout> | undefined;
+    const moving = () => {
+      clearTimeout(stall);
+      stall = setTimeout(() => xhr.abort(), 45_000);
+    };
+    xhr.upload.onloadstart = moving;
+    xhr.upload.onload = () => clearTimeout(stall); // sent; the server may still work on it
+    xhr.onloadend = () => clearTimeout(stall);
     xhr.upload.onprogress = (e) => {
+      moving();
       if (e.lengthComputable) opts.onProgress?.(e.loaded / e.total);
     };
     xhr.onload = () => {

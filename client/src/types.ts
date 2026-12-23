@@ -198,7 +198,14 @@ export interface Chat {
 }
 
 export type RightName =
-  "delete" | "ban" | "pin" | "invite" | "info" | "calls" | "promote" | "topics";
+  | "delete"
+  | "ban"
+  | "pin"
+  | "invite"
+  | "info"
+  | "calls"
+  | "promote"
+  | "topics";
 export type Rights = Partial<Record<RightName, boolean>>;
 export type PermName = "send" | "media" | "voice" | "links" | "polls" | "invite" | "pin" | "topics";
 export type Perms = Partial<Record<PermName, boolean>>;
@@ -254,7 +261,7 @@ export interface PublicConfig {
   logoMedia: string;
   backgroundMedia: string;
   accentColor: string;
-  template?: "classic" | "glass" | "fluent";
+  template?: "aurora" | "classic" | "glass" | "fluent";
   defaultLang: "fa" | "en";
   defaultTheme: "dark" | "light" | "auto";
   welcomeText: string;

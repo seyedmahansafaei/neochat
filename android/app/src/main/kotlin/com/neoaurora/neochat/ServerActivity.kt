@@ -1,5 +1,7 @@
 package com.neoaurora.neochat
 
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
@@ -8,6 +10,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.animation.PathInterpolator
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
@@ -90,7 +93,7 @@ class ServerActivity : ComponentActivity() {
         }
         add(connect, 18, MATCH_PARENT, dp(54))
         val scroll = ScrollView(this).apply {
-            setBackgroundColor(getColor(R.color.page))
+            background = AuroraDrawable(context).apply { start() }
             isFillViewport = true
             addView(column)
         }
@@ -102,11 +105,29 @@ class ServerActivity : ComponentActivity() {
             WindowInsetsCompat.CONSUMED
         }
         setContentView(scroll)
+        if (savedInstanceState == null) enter(column)
+    }
+
+    /** The parts of the page rise into place one after another. */
+    private fun enter(column: LinearLayout) {
+        if (!ValueAnimator.areAnimatorsEnabled()) return
+        for (i in 0 until column.childCount) {
+            val v = column.getChildAt(i)
+            v.alpha = 0f
+            v.translationY = dp(26).toFloat()
+            v.animate().alpha(1f).translationY(0f).setStartDelay(70L * i).setDuration(520)
+                .setInterpolator(PathInterpolator(0.2f, 0.9f, 0.3f, 1f)).start()
+        }
     }
 
     private fun fail(message: Int) {
         error.setText(message)
         error.visibility = View.VISIBLE
+        // A short shake of the address, like shaking a head.
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            val d = dp(8).toFloat()
+            ObjectAnimator.ofFloat(address, View.TRANSLATION_X, 0f, -d, d, -d / 2, d / 2, 0f).setDuration(380).start()
+        }
     }
 
     private fun setBusy(v: Boolean) {

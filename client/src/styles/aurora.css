@@ -1,0 +1,601 @@
+/* =====================================================================
+   AURORA — the default look. The sky behind the app is alive: three slow ribbons of light in the
+   brand color and its neighbour. Panes float over it, my own words carry the light, and each new
+   message sends a wave through the conversation (motion.ts: skyWave).
+   Everything is scoped to :root[data-template="aurora"]; the ribbons only ever move by transform.
+   ===================================================================== */
+:root[data-template="aurora"] {
+  --aurora-2: #3f7cf0;
+  --aurora-3: #7be3b4;
+  --mine-1: color-mix(in srgb, var(--accent) 74%, #04222b);
+  --mine-2: color-mix(in srgb, var(--accent) 40%, #14408f);
+
+  --page: color-mix(in srgb, var(--accent) 7%, #eaf0f5);
+  --surface: #ffffff;
+  --pane: rgba(255, 255, 255, 0.78);
+  --panel: color-mix(in srgb, var(--accent) 3%, #f3f7fa);
+  --panel-head: rgba(246, 250, 252, 0.8);
+  --row-active: color-mix(in srgb, var(--accent) 9%, #ffffff);
+  --soft: rgba(12, 32, 48, 0.05);
+  --field: rgba(12, 32, 48, 0.05);
+  --sep: rgba(12, 32, 48, 0.08);
+  --icon: #72818d;
+  --label: #0c1c28;
+  --label-2: #566774;
+  --label-3: #7b8a95;
+  --label-sec: #465763;
+  --bubble-in: #ffffff;
+  --bubble-in-ink: #0c1c28;
+  --bubble-out: var(--mine-1);
+  --bubble-out-ink: #ffffff;
+  --shadow-bubble: 0 1px 2px rgba(10, 34, 52, 0.05), 0 6px 18px rgba(10, 34, 52, 0.05);
+  --shadow-window: 0 24px 60px rgba(10, 34, 52, 0.12), 0 2px 8px rgba(10, 34, 52, 0.05);
+  --shadow-pop: 0 24px 60px rgba(10, 34, 52, 0.2), 0 0 0 1px rgba(10, 34, 52, 0.05);
+  --r-window: 28px;
+  --r-card: 26px;
+  --r-row: 18px;
+  --r-control: 14px;
+  --r-group: 20px;
+  --sky-strength: 0.5;
+}
+@supports (color: oklch(from red l c h)) {
+  :root[data-template="aurora"] {
+    --aurora-2: oklch(from var(--accent) 0.62 0.17 calc(h + 85));
+    --aurora-3: oklch(from var(--accent) 0.85 0.13 calc(h - 15));
+  }
+}
+:root[data-template="aurora"][data-theme="dark"] {
+  --page: #060d17;
+  --surface: #101b29;
+  --pane: rgba(14, 25, 39, 0.78);
+  --panel: #0b1522;
+  --panel-head: rgba(11, 21, 34, 0.8);
+  --row-active: color-mix(in srgb, var(--accent) 17%, #101b29);
+  --soft: rgba(190, 225, 255, 0.08);
+  --field: rgba(190, 225, 255, 0.07);
+  --sep: rgba(190, 225, 255, 0.09);
+  --icon: #8296a8;
+  --label: #eaf3f8;
+  --label-2: #9bb0c0;
+  --label-3: #72879a;
+  --label-sec: #b4c6d3;
+  --bubble-in: #17263a;
+  --bubble-in-ink: #eaf3f8;
+  --fill: rgba(190, 225, 255, 0.07);
+  --fill-2: rgba(190, 225, 255, 0.13);
+  --fill-press: rgba(190, 225, 255, 0.05);
+  --sheet: #13202f;
+  --lens: #203146;
+  --bar-solid: #101b29;
+  --shadow-bubble: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-window: 0 24px 60px rgba(0, 0, 0, 0.4);
+  --sky-strength: 0.62;
+}
+
+/* ---------- the sky ---------- */
+.sky {
+  display: none;
+}
+:root[data-template="aurora"] .sky {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--page);
+}
+.sky i {
+  position: absolute;
+  width: 95vmax;
+  height: 52vmax;
+  opacity: var(--sky-strength);
+  will-change: transform;
+}
+.sky i:nth-child(1) {
+  top: -26vmax;
+  left: -18vmax;
+  background: radial-gradient(closest-side, var(--accent), transparent);
+  animation: sky-1 26s ease-in-out infinite alternate;
+}
+.sky i:nth-child(2) {
+  top: -20vmax;
+  right: -30vmax;
+  background: radial-gradient(closest-side, var(--aurora-2), transparent);
+  opacity: calc(var(--sky-strength) * 0.75);
+  animation: sky-2 34s ease-in-out infinite alternate;
+}
+.sky i:nth-child(3) {
+  bottom: -30vmax;
+  left: 5vmax;
+  background: radial-gradient(closest-side, var(--aurora-3), transparent);
+  opacity: calc(var(--sky-strength) * 0.8);
+  animation: sky-3 30s ease-in-out infinite alternate;
+}
+@keyframes sky-1 {
+  from {
+    transform: rotate(-16deg) scale(1);
+  }
+  to {
+    transform: translate(16vmax, 7vmax) rotate(9deg) scale(1.22, 0.86);
+  }
+}
+@keyframes sky-2 {
+  from {
+    transform: rotate(18deg) scale(1.1, 0.9);
+  }
+  to {
+    transform: translate(-20vmax, 9vmax) rotate(-8deg) scale(0.92, 1.15);
+  }
+}
+@keyframes sky-3 {
+  from {
+    transform: rotate(6deg);
+  }
+  to {
+    transform: translate(12vmax, -8vmax) rotate(-10deg) scale(1.2);
+  }
+}
+:root[data-template="aurora"] .scene.has-image ~ .sky {
+  display: none;
+}
+:root[data-template="aurora"] .scene.has-image ~ * {
+  z-index: 1;
+}
+
+/* ---------- sign in ---------- */
+:root[data-template="aurora"] .auth-card {
+  position: relative;
+  background: var(--pane);
+  backdrop-filter: blur(26px) saturate(150%);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  box-shadow: var(--shadow-window);
+}
+:root[data-template="aurora"] .auth-brand {
+  position: relative;
+  isolation: isolate;
+}
+:root[data-template="aurora"] .auth-brand::before,
+:root[data-template="aurora"] .welcome::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent), var(--aurora-2), var(--aurora-3), var(--accent));
+  -webkit-mask: radial-gradient(closest-side, #000, transparent);
+  mask: radial-gradient(closest-side, #000, transparent);
+  opacity: 0.42;
+  animation: halo-turn 14s linear infinite;
+}
+:root[data-template="aurora"] .auth-brand::before {
+  top: -58px;
+}
+@keyframes halo-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+:root[data-template="aurora"] .btn-primary,
+:root[data-template="aurora"] .field-pill .send,
+:root[data-template="aurora"] .cp-big.accept svg {
+  background: linear-gradient(120deg, var(--mine-1), var(--mine-2));
+  color: #fff;
+}
+
+/* ---------- desktop: panes floating over the sky ---------- */
+:root[data-template="aurora"] .dash {
+  padding: 0;
+}
+:root[data-template="aurora"] .dash-card {
+  --rail-w: 72px;
+  --list-w: 348px;
+  --side-w: 332px;
+  gap: 12px;
+  padding: 12px;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+:root[data-template="aurora"] .dash-card.compact {
+  --list-w: 308px;
+}
+:root[data-template="aurora"] .rail,
+:root[data-template="aurora"] .col-list,
+:root[data-template="aurora"] .dash-card:not(.compact) .col-side {
+  border: 0;
+  border-radius: 26px;
+  background: var(--pane);
+  box-shadow: var(--shadow-bubble);
+}
+:root[data-template="aurora"] .rail {
+  padding: 20px 0 16px;
+}
+:root[data-template="aurora"] .rail-nav {
+  position: relative;
+  gap: 6px;
+}
+:root[data-template="aurora"] .rail-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+}
+:root[data-template="aurora"] .rail-btn::after {
+  display: none;
+}
+:root[data-template="aurora"] .rail-btn[aria-current="true"] {
+  background: none;
+  color: #fff;
+}
+:root[data-template="aurora"] .rail-btn[aria-current="true"] svg {
+  animation: icon-hop 460ms var(--spring);
+}
+:root[data-template="aurora"] .rail-btn .badge {
+  top: 3px;
+  inset-inline-end: 1px;
+}
+.rail-lens {
+  display: none;
+}
+:root[data-template="aurora"] .rail-lens {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 24px);
+  display: block;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: linear-gradient(150deg, var(--mine-1), var(--mine-2));
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--accent) 30%, transparent);
+  transition: transform 460ms cubic-bezier(0.3, 1.35, 0.5, 1);
+}
+@keyframes icon-hop {
+  35% {
+    transform: translateY(-4px) scale(1.12);
+  }
+}
+:root[data-template="aurora"] .col-list {
+  overflow: hidden;
+}
+:root[data-template="aurora"] .col-main {
+  padding: 0;
+}
+:root[data-template="aurora"] .col-main > *,
+:root[data-template="aurora"] .conv {
+  background: transparent;
+}
+:root[data-template="aurora"] .col-main > * {
+  position: relative;
+  isolation: isolate;
+  box-shadow: var(--shadow-bubble);
+  background: color-mix(in srgb, var(--panel) 66%, transparent);
+}
+:root[data-template="aurora"] .col-main .screen {
+  background: color-mix(in srgb, var(--panel) 84%, transparent);
+}
+:root[data-template="aurora"] .col-list > .screen > .col-head,
+:root[data-template="aurora"] .col-side .col-head {
+  height: 68px;
+  padding-top: 4px;
+  border: 0;
+}
+
+/* the person: one line instead of half the column */
+:root[data-template="aurora"] .me-block {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 10px 12px;
+  border-radius: 20px;
+  background: var(--field);
+}
+:root[data-template="aurora"] .me-block .me-photo .avatar {
+  width: 46px !important;
+  height: 46px !important;
+}
+:root[data-template="aurora"] .me-block .me-photo .avatar .face {
+  font-size: 18px !important;
+}
+:root[data-template="aurora"] .me-block .avatar .dot {
+  bottom: 0;
+  inset-inline-end: 0;
+}
+:root[data-template="aurora"] .me-photo {
+  grid-row: 1;
+  grid-column: 1;
+}
+:root[data-template="aurora"] .me-name {
+  grid-row: 1;
+  grid-column: 2;
+  margin: 0;
+  font-size: 16px;
+  text-align: start;
+}
+:root[data-template="aurora"] .me-status {
+  grid-row: 1;
+  grid-column: 3;
+  margin: 0;
+  border-radius: 14px;
+}
+:root[data-template="aurora"] .me-gear {
+  display: none;
+}
+:root[data-template="aurora"] .col-list .search-row {
+  margin-top: 12px;
+}
+
+:root[data-template="aurora"] .welcome::before {
+  transform-origin: center;
+  margin-bottom: 190px;
+}
+:root[data-template="aurora"] .rail-nav {
+  justify-content: flex-start;
+  margin-top: 26px;
+}
+
+/* ---------- lists ---------- */
+:root[data-template="aurora"] .chat-cell {
+  border-radius: 18px;
+}
+:root[data-template="aurora"] .badge:not(.mark) {
+  background: var(--mine-1);
+  color: #fff;
+}
+
+/* ---------- conversation ---------- */
+:root[data-template="aurora"] .dash .conv-head {
+  top: 10px;
+  inset-inline: 12px;
+  min-height: 58px;
+  border-radius: 20px;
+  box-shadow: var(--shadow-bubble);
+}
+:root[data-template="aurora"] .dash .messages {
+  padding-top: 88px;
+  /* messages fade out under the floating header instead of showing above it */
+  -webkit-mask-image: linear-gradient(transparent 14px, #000 78px);
+  mask-image: linear-gradient(transparent 14px, #000 78px);
+  scrollbar-color: color-mix(in srgb, var(--label) 18%, transparent) transparent;
+}
+:root[data-template="aurora"] .bubble {
+  border-radius: 20px;
+}
+:root[data-template="aurora"] .bubble:not(.media-only):not(.bare-media):not(.jumbo) {
+  padding: 11px 16px;
+}
+:root[data-template="aurora"] .msg .bubble.media-only {
+  background: transparent;
+}
+:root[data-template="aurora"] .bubble.media-only .media-box {
+  border-radius: inherit;
+}
+:root[data-template="aurora"] .bubble.jumbo .stamp,
+:root[data-template="aurora"] .bubble.jumbo .stamp .read {
+  color: var(--label) !important;
+}
+/* a photo fills its bubble up to a thin, even edge */
+:root[data-template="aurora"] .bubble:not(.media-only) .media-box {
+  margin: -7px -12px 8px;
+  width: calc(100% + 24px);
+  max-width: none;
+  border-radius: 16px;
+}
+/* one light behind all my messages: it changes as they scroll. A bubble color picked in
+   Chat appearance wins. */
+:root[data-template="aurora"]:not([data-bubbles]) .msg.out .bubble:not(.media-only):not(.jumbo),
+:root[data-template="aurora"][data-bubbles="default"]
+  .msg.out
+  .bubble:not(.media-only):not(.jumbo) {
+  background: linear-gradient(135deg, var(--mine-1), var(--mine-2)) fixed;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--mine-1) 22%, transparent);
+}
+:root[data-template="aurora"][data-bubbles="default"]
+  .phone
+  .msg.out
+  .bubble:not(.media-only):not(.jumbo) {
+  background-attachment: scroll;
+}
+:root[data-template="aurora"] .look-card[data-look="default"] .b-out {
+  background: linear-gradient(120deg, var(--mine-1), var(--mine-2));
+}
+:root[data-template="aurora"] .msg.out .bubble:not(.media-only)::after,
+:root[data-template="aurora"] .msg.in.last .bubble:not(.media-only)::after {
+  display: none;
+}
+:root[data-template="aurora"] .msg.out .bubble {
+  border-end-end-radius: 6px;
+}
+:root[data-template="aurora"] .msg.in.last .bubble {
+  border-end-start-radius: 6px;
+}
+:root[data-template="aurora"] .msg.out .bubble a,
+:root[data-template="aurora"] .msg.out .bubble .mention {
+  color: #fff;
+}
+:root[data-template="aurora"] .msg.first {
+  margin-top: 18px;
+}
+:root[data-template="aurora"] .field-pill {
+  border-radius: 24px;
+  box-shadow: var(--shadow-window);
+}
+:root[data-template="aurora"] .field-pill .send {
+  border-radius: 17px;
+}
+:root[data-template="aurora"] .composer-bar {
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+/* the wave of light a new message sends through the chat (motion.ts) */
+/* a box of its own: the chat must not become scrollable sideways because of the light in it */
+.sky-wave {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  contain: strict;
+  pointer-events: none;
+}
+.sky-wave i {
+  position: absolute;
+  inset-inline: -20%;
+  height: 60%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--accent) 46%, transparent),
+    color-mix(in srgb, var(--aurora-2, var(--accent)) 20%, transparent) 55%,
+    transparent
+  );
+}
+:root[data-template="aurora"] .conv {
+  isolation: isolate;
+}
+.emoji-rain {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ---------- phone ---------- */
+:root[data-template="aurora"] .phone {
+  --m-bg: transparent;
+  --m-card: rgba(255, 255, 255, 0.82);
+  --m-ink: var(--label);
+  --m-sub: #526471;
+  --m-faint: #74838e;
+  --m-line: rgba(12, 32, 48, 0.08);
+  --m-round: #ffffff;
+  --m-round-shadow: 0 1px 2px rgba(10, 34, 52, 0.05), 0 8px 22px rgba(10, 34, 52, 0.07);
+  --m-solid: var(--mine-2);
+  --m-solid-2: var(--mine-1);
+  --m-solid-ink: #ffffff;
+  --m-bar: #ffffff;
+  --m-bar-active: var(--mine-1);
+  --m-bar-ink: #3d4e5b;
+  --m-badge: var(--mine-1);
+  --m-segment: rgba(12, 32, 48, 0.06);
+  --m-chat: var(--panel);
+  --panel: color-mix(in srgb, var(--accent) 4%, #eef4f7);
+  --panel-head: rgba(243, 248, 250, 0.84);
+  --surface: #ffffff;
+  --bubble-out: var(--mine-1);
+  --bubble-out-ink: #ffffff;
+  --bubble-in: #ffffff;
+  --bubble-in-ink: #0c1c28;
+  background: transparent;
+}
+:root[data-template="aurora"][data-theme="dark"] .phone {
+  --m-card: rgba(20, 34, 50, 0.84);
+  --m-sub: #9bb0c0;
+  --m-faint: #72879a;
+  --m-line: rgba(190, 225, 255, 0.08);
+  --m-press: rgba(190, 225, 255, 0.06);
+  --m-round: #1a2a3d;
+  --m-bar: #15243a;
+  --m-bar-ink: #c4d5e2;
+  --m-segment: rgba(190, 225, 255, 0.08);
+  --panel: #08111d;
+  --panel-head: rgba(8, 17, 29, 0.84);
+  --surface: #101b29;
+  --bubble-in: #17263a;
+  --bubble-in-ink: #eaf3f8;
+}
+:root[data-template="aurora"]:has(.phone),
+:root[data-template="aurora"]:has(.phone) body {
+  background: var(--page);
+}
+:root[data-template="aurora"] .phone .tab-screen {
+  background: color-mix(in srgb, var(--page) 48%, transparent);
+}
+:root[data-template="aurora"] .phone .tab-screen::after {
+  background: linear-gradient(transparent, var(--page) 78%);
+}
+/* the sky shows through the conversation as still light: one moving layer is enough for a phone */
+:root[data-template="aurora"] .phone .push-screen {
+  background:
+    radial-gradient(
+      90% 42% at 12% 0%,
+      color-mix(in srgb, var(--accent) 24%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      90% 46% at 100% 100%,
+      color-mix(in srgb, var(--aurora-2) 17%, transparent),
+      transparent
+    ),
+    var(--panel);
+}
+:root[data-template="aurora"] .phone .push-screen .conv,
+:root[data-template="aurora"] .phone .push-screen .messages {
+  background-color: transparent;
+}
+:root[data-template="aurora"] .phone .capsule {
+  background: color-mix(in srgb, var(--m-bar) 80%, transparent);
+  box-shadow: var(--shadow-window);
+}
+:root[data-template="aurora"] .phone .capsule .lens {
+  background: linear-gradient(120deg, var(--mine-1), var(--mine-2));
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 32%, transparent);
+  transition:
+    transform 460ms cubic-bezier(0.3, 1.3, 0.5, 1),
+    width 460ms cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+:root[data-template="aurora"] .phone .capsule button[aria-current="true"] {
+  color: #fff;
+}
+:root[data-template="aurora"] .phone .capsule button[aria-current="true"] svg {
+  animation: icon-hop 460ms var(--spring);
+}
+/* the open tab's count sits on the icon's outer corner, clear of the name */
+:root[data-template="aurora"] .phone .capsule button[aria-current="true"] .badge {
+  top: 5px;
+  inset-inline-start: 6px;
+  background: #fff;
+  color: var(--mine-1);
+  box-shadow: none;
+}
+:root[data-template="aurora"] .phone .msg.out .bubble .stamp,
+:root[data-template="aurora"] .phone .msg.out .bubble .stamp .read {
+  color: rgba(255, 255, 255, 0.86);
+}
+
+/* ---------- calls ---------- */
+:root[data-template="aurora"] .call-panel.full:not(.video) {
+  background:
+    radial-gradient(
+      80% 50% at 50% 100%,
+      color-mix(in srgb, var(--aurora-2) 26%, transparent),
+      transparent
+    ),
+    var(--page);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky i,
+  :root[data-template="aurora"] .auth-brand::before,
+  :root[data-template="aurora"] .welcome::before,
+  :root[data-template="aurora"] .rail-btn svg,
+  :root[data-template="aurora"] .capsule svg {
+    animation: none !important;
+  }
+}
+/* nothing moves while nobody looks */
+html.away .sky i {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-template="aurora"] {
+    --pane: var(--surface);
+  }
+  :root[data-template="aurora"] .sky i {
+    display: none;
+  }
+}
