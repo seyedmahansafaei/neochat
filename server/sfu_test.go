@@ -267,7 +267,7 @@ func TestMeeting(t *testing.T) {
 }
 
 // Three people in a room: everyone hears everyone, and nothing already being sent lands on a
-// newcomer's own slots (mids 0-2), which browsers keep for sending only.
+// newcomer's own slots (mids 0-3), which browsers keep for sending only.
 func TestGroupCallThreeWay(t *testing.T) {
 	s, gid := newGroupServer(t)
 	s.opts.RelayPorts = "52140-52150"
@@ -318,7 +318,7 @@ func TestGroupCallThreeWay(t *testing.T) {
 	for uid, p := range gc.peers {
 		for key, sender := range p.senders {
 			for _, tr := range p.pc.GetTransceivers() {
-				if tr.Sender() == sender && (tr.Mid() == "0" || tr.Mid() == "1" || tr.Mid() == "2") {
+				if tr.Sender() == sender && (tr.Mid() == "0" || tr.Mid() == "1" || tr.Mid() == "2" || tr.Mid() == "3") {
 					t.Errorf("%s reaches %d on its own slot %s", key, uid, tr.Mid())
 				}
 			}

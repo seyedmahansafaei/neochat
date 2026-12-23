@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { useCall } from "./call";
+import { mainStream, useCall } from "./call";
 
 /**
  * The call over other apps.
@@ -36,11 +36,12 @@ function hiddenVideo(): HTMLVideoElement {
 
 // Keep the hidden video on the current remote stream.
 useCall.subscribe((st) => {
-  if (!video && !st.remoteStream) return;
+  const stream = mainStream(st);
+  if (!video && !stream) return;
   const v = hiddenVideo();
-  if (v.srcObject !== st.remoteStream) {
-    v.srcObject = st.remoteStream;
-    if (st.remoteStream) v.play().catch(() => {});
+  if (v.srcObject !== stream) {
+    v.srcObject = stream;
+    if (stream) v.play().catch(() => {});
   }
 });
 
@@ -64,7 +65,7 @@ export const usePip = create<{ docWindow: Window | null; system: boolean }>(() =
 
 export async function enterSystemPip(): Promise<boolean> {
   const st = useCall.getState();
-  if (!canSystemPip || !st.remoteStream?.getVideoTracks().length) return false;
+  if (!canSystemPip || !mainStream(st)?.getVideoTracks().length) return false;
   const v = hiddenVideo();
   try {
     if (v.readyState < 1)

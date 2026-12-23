@@ -18,6 +18,7 @@ import { androidApp } from "../androidapp";
 import { disablePush, enablePush, getPref, setPref } from "../notify";
 import { isStandalone, usePwa } from "../pwa";
 import { useApp } from "../store";
+import { type Quality, quality, setQuality } from "../quality";
 import type { User } from "../types";
 import { LargeTitleScreen } from "./Panes";
 import { ArchiveModal, CloseFriendsModal } from "./StoryExtras";
@@ -800,8 +801,37 @@ function CallAudio() {
       /* this device only */
     }
   };
+  const [q, setQ] = useState<Quality>(quality);
   return (
     <div className="card-group">
+      <div className="item">
+        <span className="item-icon" style={{ background: "#7c5cff" }}>
+          <Icon name="video" size={18} />
+        </span>
+        <div className="grow">
+          {t("settings.callQuality")}
+          <small className="hint" style={{ display: "block", margin: 0 }}>
+            {t(`settings.callQuality.${q}`)}
+          </small>
+        </div>
+        <select
+          className="input"
+          style={{ width: "auto" }}
+          aria-label={t("settings.callQuality")}
+          value={q}
+          onChange={(e) => {
+            const v = e.target.value as Quality;
+            setQuality(v);
+            setQ(v);
+          }}
+        >
+          {(["auto", "max", "saver"] as const).map((v) => (
+            <option value={v} key={v}>
+              {t(`call.quality.${v}`)}
+            </option>
+          ))}
+        </select>
+      </div>
       <div className="item">
         <span className="item-icon" style={{ background: "#0a84ff" }}>
           <Icon name="mic" size={18} />

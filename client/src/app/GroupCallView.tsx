@@ -77,7 +77,9 @@ function Speakers() {
   return (
     <div hidden>
       {Object.entries(streams).map(([uid, v]) =>
-        Number(uid) !== me && v.mic ? <Sound key={uid + v.mic.id} stream={v.mic} /> : null,
+        Number(uid) === me
+          ? null
+          : [v.mic, v.sound].map((of) => of && <Sound key={uid + of.id} stream={of} />),
       )}
     </div>
   );
@@ -98,18 +100,28 @@ function Sound({ stream }: { stream: MediaStream }) {
 export const modeKey = (mode: GCMode) =>
   mode === "call" ? "gc.videoChat" : mode === "live" ? "gc.liveStream" : "gc.voiceChat";
 
-function Tile({ p, big }: { p: GCPart; big?: boolean }) {
+/** One person: their shared screen, else their camera, else their photo. camera: never the screen. */
+function Tile({ p, big, camera }: { p: GCPart; big?: boolean; camera?: boolean }) {
   const me = useApp((s) => s.me?.id);
   const speaking = useGroupCall((s) => !!s.speaking[p.id]);
   const remote = useGroupCall((s) => s.streams[p.id]);
   const local = useGroupCall((s) => (p.id === me ? s : null));
   const t = useT();
   const mine = p.id === me;
-  const screen = mine ? (local?.screenOn ? local.screen : null) : p.screen ? remote?.screen : null;
+  const screen = camera
+    ? null
+    : mine
+      ? local?.screenOn
+        ? local.screen
+        : null
+      : p.screen
+        ? remote?.screen
+        : null;
   const cam = mine ? (local?.camOn ? local.local : null) : p.video ? remote?.cam : null;
   const stream = screen || cam;
   return (
     <div
+      data-cam={p.video && (camera || !p.screen) ? p.id : undefined}
       className={`gc-tile${speaking ? " speaking" : ""}${stream ? " has-video" : ""}${big ? " big" : ""}`}
     >
       {stream ? (
@@ -340,9 +352,35 @@ export function GroupCallView() {
     .filter((p) => p.id !== me && (p.video || p.screen))
     .map((p) => p.id);
   const shownKey = shown.join(",");
+  const layout = `${shownKey}|${presenter?.id ?? ""}|${visible.length}|${info.participants
+    .map((p) => `${p.video ? 1 : 0}${p.screen ? 1 : 0}`)
+    .join("")}`;
+  const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    useGroupCall.getState().setView(shownKey ? shownKey.split(",").map(Number) : []);
-  }, [shownKey]);
+    // How many lines each picture is shown with here, so it is sent neither blurry nor too big.
+    const measure = () => {
+      const lines: Record<number, number> = {};
+      for (const id of shownKey ? shownKey.split(",").map(Number) : []) {
+        const tiles = [...(body.current?.querySelectorAll(`[data-cam="${id}"]`) || [])];
+        // Only their screen is on show: the smallest camera there is.
+        if (!tiles.length) {
+          lines[id] = 1;
+          continue;
+        }
+        const px = tiles.map((el) => {
+          const r = el.getBoundingClientRect();
+          return Math.max(r.height, (r.width * 9) / 16) * (window.devicePixelRatio || 1);
+        });
+        lines[id] = Math.round(Math.max(0, ...px));
+      }
+      useGroupCall.getState().setView(lines);
+    };
+    measure();
+    if (!body.current) return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(body.current);
+    return () => ro.disconnect();
+  }, [layout, shownKey]);
   const adminItems: MenuItem[] = [
     {
       icon: "link",
@@ -426,10 +464,16 @@ export function GroupCallView() {
         )}
       </header>
       <Knocks />
-      <div className="gc-body">
+      <div className="gc-body" ref={body}>
         {live && host ? (
           <div className="gc-stage">
             <Tile p={host} big />
+            {/* A presenter is still seen: their camera sits in a corner of their screen. */}
+            {(host.id === me ? st.screenOn && st.camOn : host.screen && host.video) && (
+              <div className="gc-corner">
+                <Tile p={host} camera />
+              </div>
+            )}
             <span className="gc-viewers">
               <Icon name="eye" size={14} /> {count}
             </span>
@@ -444,6 +488,7 @@ export function GroupCallView() {
             <div
               className={presenter ? "gc-grid gc-strip" : `gc-grid n${Math.min(visible.length, 9)}`}
             >
+              {presenter?.video && <Tile p={presenter} camera key={`cam-${presenter.id}`} />}
               {visible
                 .filter((p) => p !== presenter)
                 .map((p) => (

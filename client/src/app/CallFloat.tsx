@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MEDIA_KICK, useCall } from "../call";
+import { mainStream, MEDIA_KICK, setView, useCall } from "../call";
 import { Icon } from "../components/Icon";
 import { Avatar } from "../components/ui";
 import { duration } from "../format";
@@ -144,7 +144,12 @@ export function CallFloat() {
   const st = useCall();
   useTick(1000);
   const audio = useStream<HTMLAudioElement>(st.remoteStream);
-  const vid = useStream<HTMLVideoElement>(st.remoteStream);
+  const screenAudio = useStream<HTMLAudioElement>(
+    st.remoteScreen?.getAudioTracks().length ? st.remoteScreen : null,
+  );
+  const vid = useStream<HTMLVideoElement>(mainStream(st));
+  // A small window needs a small picture.
+  useEffect(() => setView(170, 230), []);
   const level = useLevel(st.video ? null : st.remoteStream);
   const ref = useRef<HTMLDivElement>(null);
   const [corner, setCorner] = useState<Corner>("tr");
@@ -163,7 +168,9 @@ export function CallFloat() {
 
   const remoteVideo =
     st.video &&
-    !!st.remoteStream?.getVideoTracks().some((tr) => tr.readyState === "live" && !tr.muted) &&
+    !!mainStream(st)
+      ?.getVideoTracks()
+      .some((tr) => tr.readyState === "live" && !tr.muted) &&
     (st.peerSharing || (!st.peerState.cameraOff && !st.peerState.away));
 
   const onDown = (e: React.PointerEvent) => {
@@ -263,6 +270,7 @@ export function CallFloat() {
       onPointerCancel={onUp}
     >
       <audio ref={audio} autoPlay playsInline />
+      <audio ref={screenAudio} autoPlay playsInline />
       {remoteVideo ? (
         <video
           ref={vid}

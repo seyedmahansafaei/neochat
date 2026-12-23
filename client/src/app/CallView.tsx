@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { canPickOutput, MEDIA_KICK, useCall } from "../call";
+import { applyQuality, canPickOutput, MEDIA_KICK, type Picture, setView, useCall } from "../call";
 import { Icon } from "../components/Icon";
 import { Avatar, Menu, type MenuItem } from "../components/ui";
 import { duration } from "../format";
 import { useT } from "../i18n";
 import { canDocPip, canSystemPip, enterSystemPip, openDocPip, usePip } from "../pip";
+import { type Quality, quality, sizeName } from "../quality";
 import { useApp } from "../store";
 import type { Message } from "../types";
 import { CallFloat, useLevel, useStream } from "./CallFloat";
 import { EarGuard } from "./EarGuard";
 import { useMedia, useMobile, useTick } from "./hooks";
+import { useZoom } from "./zoom";
 
 // Apple's momentum projection: where a flick would come to rest.
 const ratio = (aspect: string) => {
@@ -20,18 +22,15 @@ const ratio = (aspect: string) => {
 const project = (v: number, rate = 0.99) => ((v / 1000) * rate) / (1 - rate);
 
 /**
- * Small video that follows the finger 1:1 and snaps to the corner its momentum points at.
- * A tap (no drag) swaps the two pictures, like FaceTime.
+ * The small pictures: they follow the finger 1:1 and snap to the corner its momentum points at.
+ * A tap (no drag) on one makes it the large picture, like FaceTime.
  */
 function DraggablePip({
   children,
   onTap,
-  aspect,
 }: {
   children: React.ReactNode;
-  onTap?: () => void;
-  /** The picture's own shape, so a camera turned sideways is not cut to a portrait box. */
-  aspect?: string;
+  onTap: (picture: string) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [corner, setCorner] = useState<"tl" | "tr" | "bl" | "br">("tr");
@@ -39,6 +38,7 @@ function DraggablePip({
     x: number;
     y: number;
     t: number;
+    pic: string;
     hist: { x: number; y: number; t: number }[];
   } | null>(null);
 
@@ -54,6 +54,7 @@ function DraggablePip({
       x: e.clientX,
       y: e.clientY,
       t: e.timeStamp,
+      pic: (e.target as HTMLElement).closest<HTMLElement>("[data-pic]")?.dataset.pic || "",
       hist: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }],
     };
     el.style.transition = "none";
@@ -72,7 +73,7 @@ function DraggablePip({
     const el = ref.current!;
     if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6 && e.timeStamp - d.t < 350) {
       el.style.transform = "";
-      onTap?.();
+      onTap(d.pic);
       return;
     }
     const first = d.hist[0];
@@ -105,14 +106,45 @@ function DraggablePip({
   return (
     <div
       ref={ref}
-      className={`pip ${corner}${aspect && ratio(aspect) > 1 ? " wide" : ""}`}
-      style={aspect ? { aspectRatio: aspect } : undefined}
+      className={`pip ${corner}`}
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
       onPointerCancel={onUp}
     >
       {children}
+    </div>
+  );
+}
+
+/** One small picture, in the shape of what it shows (a camera turned sideways is a wide one). */
+function SmallPicture({
+  pic,
+  stream,
+  mirror,
+}: {
+  pic: Picture;
+  stream: MediaStream | null;
+  mirror: boolean;
+}) {
+  const t = useT();
+  const ref = useStream<HTMLVideoElement>(stream);
+  const shape = useVideoShape(ref, true);
+  const aspect = shape ? `${shape.w} / ${shape.h}` : undefined;
+  return (
+    <div
+      data-pic={pic}
+      className={`pip-pic${aspect && ratio(aspect) > 1 ? " wide" : ""}${pic === "myscreen" ? " live" : ""}`}
+      style={aspect ? { aspectRatio: aspect } : undefined}
+    >
+      <video
+        ref={ref}
+        autoPlay
+        playsInline
+        muted
+        style={{ transform: mirror ? "scaleX(-1)" : "none" }}
+      />
+      {pic === "myscreen" && <span>{t("call.youShare")}</span>}
     </div>
   );
 }
@@ -182,10 +214,43 @@ export function CallView({ embedded }: { embedded?: boolean }) {
   const isMobile = useMobile();
   const docWin = usePip((s) => s.docWindow);
   const remoteAudio = useStream<HTMLAudioElement>(st.remoteStream);
+  // What their shared screen plays (a film, a game) has a player of its own.
+  const screenAudio = useStream<HTMLAudioElement>(
+    st.remoteScreen?.getAudioTracks().length ? st.remoteScreen : null,
+  );
   // The glow around the photo moves with their voice.
   const level = useLevel(st.phase === "active" && !st.video ? st.remoteStream : null);
-  const mainVideo = useStream<HTMLVideoElement>(st.swapped ? st.localStream : st.remoteStream);
-  const smallVideo = useStream<HTMLVideoElement>(st.swapped ? st.remoteStream : st.localStream);
+  const live = (stream: MediaStream | null) =>
+    !!stream?.getVideoTracks().some((tr) => tr.readyState === "live" && !tr.muted);
+  const localHasVideo = !!st.localStream?.getVideoTracks().length && !st.cameraOff;
+  // The other side's camera is off or their app is in the background: show their photo instead
+  // of a frozen or black frame. An older app shares its screen in place of its camera.
+  const oldShare = st.peerSharing && !st.remoteScreen;
+  const pictures: Record<Picture, MediaStream | null> = {
+    screen: st.peerSharing && live(st.remoteScreen) ? st.remoteScreen : null,
+    peer:
+      live(st.remoteStream) && (oldShare || (!st.peerState.cameraOff && !st.peerState.away))
+        ? st.remoteStream
+        : null,
+    me: localHasVideo ? st.localStream : null,
+    myscreen: st.sharing ? st.localScreen : null,
+  };
+  const active = st.phase === "active";
+  const main: Picture | null = !active
+    ? null
+    : st.focus && pictures[st.focus]
+      ? st.focus
+      : pictures.screen
+        ? "screen"
+        : pictures.peer
+          ? "peer"
+          : null;
+  const small = active
+    ? (["peer", "screen", "me", "myscreen"] as const).filter((p) => p !== main && pictures[p])
+    : [];
+  const mainIsScreen = main === "screen" || main === "myscreen" || (main === "peer" && oldShare);
+  const mirrored = main === "me" && st.facing === "user";
+  const mainVideo = useStream<HTMLVideoElement>(main && pictures[main]);
   const panelRef = useRef<HTMLDivElement>(null);
   const [chrome, setChrome] = useState(true);
   const hideTimer = useRef<number>();
@@ -197,18 +262,20 @@ export function CallView({ embedded }: { embedded?: boolean }) {
   // interruption the system may have moved the sound elsewhere, so the choice is applied again.
   useEffect(() => {
     const apply = () => {
-      const el = remoteAudio.current as
-        | (HTMLAudioElement & { setSinkId?(id: string): Promise<void> })
-        | null;
-      if (!el?.setSinkId || !canPickOutput) return;
       const id = useCall.getState().outputId;
-      // Setting the same output again is ignored, so step through the default to re-route.
-      (id ? el.setSinkId("").then(() => el.setSinkId!(id)) : el.setSinkId("")).catch(() => {});
+      for (const ref of [remoteAudio, screenAudio]) {
+        const el = ref.current as
+          | (HTMLAudioElement & { setSinkId?(id: string): Promise<void> })
+          | null;
+        if (!el?.setSinkId || !canPickOutput) continue;
+        // Setting the same output again is ignored, so step through the default to re-route.
+        (id ? el.setSinkId("").then(() => el.setSinkId!(id)) : el.setSinkId("")).catch(() => {});
+      }
     };
     apply();
     window.addEventListener(MEDIA_KICK, apply);
     return () => window.removeEventListener(MEDIA_KICK, apply);
-  }, [st.outputId, st.minimized, embedded, remoteAudio]);
+  }, [st.outputId, st.minimized, embedded, remoteAudio, screenAudio]);
   const [outputs, setOutputs] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
   const pickOutput = async (e: React.MouseEvent) => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -236,26 +303,42 @@ export function CallView({ embedded }: { embedded?: boolean }) {
     });
   };
 
-  const remoteHasVideo = !!st.remoteStream
-    ?.getVideoTracks()
-    .some((tr) => tr.readyState === "live" && !tr.muted);
-  const localHasVideo = !!st.localStream?.getVideoTracks().length && !st.cameraOff;
-  // The other side's camera is off or their app is in the background: show their photo instead
-  // of a frozen or black frame.
-  // Their shared screen shows whatever their camera and window are doing.
-  const peerPicture =
-    remoteHasVideo && (st.peerSharing || (!st.peerState.cameraOff && !st.peerState.away));
-  const showVideo = st.phase === "active" && (st.swapped ? localHasVideo : peerPicture);
-  const showSmall = st.phase === "active" && (st.swapped ? remoteHasVideo : localHasVideo);
+  const showVideo = !!main;
 
   // Turned sideways (or the other phone was): a picture of the other shape is shown whole instead
   // of a narrow strip cut out of it, and the small view takes the shape of its own camera.
   const landscape = useMedia("(orientation: landscape)");
   const mainShape = useVideoShape(mainVideo, showVideo);
-  const smallShape = useVideoShape(smallVideo, showSmall);
   const mainFit =
     !embedded && mainShape && mainShape.w > mainShape.h !== landscape ? " contain" : "";
-  const smallAspect = smallShape ? `${smallShape.w} / ${smallShape.h}` : undefined;
+  const zoomed = useZoom(mainVideo, showVideo && mainIsScreen, main);
+
+  // Tell the other side how large their camera is shown here: they send what fits, no more.
+  useEffect(() => {
+    const el = panelRef.current;
+    if (!el || !active) return;
+    const read = () => {
+      const r = main === "peer" ? el.getBoundingClientRect() : { width: 300, height: 300 };
+      setView(r.width, r.height);
+    };
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [active, main]);
+
+  const pickQuality = (e: React.MouseEvent) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    setOutputs({
+      x: r.left,
+      y: r.bottom + 8,
+      items: (["auto", "max", "saver"] as Quality[]).map((q) => ({
+        icon: quality() === q ? "check" : "video",
+        label: t(`call.quality.${q}`),
+        onClick: () => applyQuality(q),
+      })),
+    });
+  };
 
   // In video the controls fade after a few seconds; any touch brings them back.
   const poke = () => {
@@ -397,7 +480,7 @@ export function CallView({ embedded }: { embedded?: boolean }) {
   const panel = (
     <div
       ref={panelRef}
-      className={`call-panel${embedded ? " embedded" : " full"}${showVideo ? " video" : ""}${chrome ? "" : " chrome-off"}${st.phase === "ended" ? " ended" : ""}`}
+      className={`call-panel${embedded ? " embedded" : " full"}${showVideo ? " video" : ""}${mainIsScreen ? " screen" : ""}${zoomed ? " zoomed" : ""}${chrome ? "" : " chrome-off"}${st.phase === "ended" ? " ended" : ""}`}
       role="dialog"
       aria-label={label}
       // Capture: a tap anywhere brings the controls back, whatever is under the finger. Touch too,
@@ -410,6 +493,7 @@ export function CallView({ embedded }: { embedded?: boolean }) {
       onPointerCancel={onSwipeUp}
     >
       <audio ref={remoteAudio} autoPlay playsInline />
+      <audio ref={screenAudio} autoPlay playsInline />
       <EarGuard
         active={
           isMobile &&
@@ -421,13 +505,12 @@ export function CallView({ embedded }: { embedded?: boolean }) {
       {(st.video || localHasVideo) && (
         <video
           ref={mainVideo}
-          className={`cp-remote${(st.peerSharing && !st.swapped) || mainFit ? " contain" : ""}`}
+          className={`cp-remote${mainIsScreen || mainFit ? " contain" : ""}${mirrored ? " mirror" : ""}`}
           autoPlay
           playsInline
           muted
           style={{
             opacity: showVideo ? 1 : 0,
-            transform: st.swapped && st.facing === "user" ? "scaleX(-1)" : undefined,
           }}
         />
       )}
@@ -445,6 +528,16 @@ export function CallView({ embedded }: { embedded?: boolean }) {
           {t("call.secure")}
         </span>
         <span className="cp-actions">
+          {!isMobile && active && (
+            <button
+              className="icon-btn"
+              aria-label={t(st.expanded ? "call.shrink" : "call.expand")}
+              title={t(st.expanded ? "call.shrink" : "call.expand")}
+              onClick={() => st.setExpanded(!st.expanded)}
+            >
+              <Icon name={st.expanded ? "shrink" : "expand"} size={20} />
+            </button>
+          )}
           {st.phase === "active" && (canDocPip || (canSystemPip && st.video)) && !docWin && (
             <button
               className="icon-btn"
@@ -491,6 +584,17 @@ export function CallView({ embedded }: { embedded?: boolean }) {
               {t(st.net.quality === "poor" ? "call.netPoor" : "call.netFair")}
             </span>
           )}
+          {active && st.net?.video && sizeName(st.net.video.w, st.net.video.h) && (
+            <button
+              className="cp-hd"
+              key={sizeName(st.net.video.w, st.net.video.h)}
+              onClick={pickQuality}
+              title={`${st.net.video.w}×${st.net.video.h} · ${st.net.video.fps} fps · ${st.net.video.codec} · ${st.net.kbps} kbps · ${st.net.rtt} ms`}
+            >
+              {sizeName(st.net.video.w, st.net.video.h)}
+              {st.net.video.fps >= 45 && <small>{st.net.video.fps}</small>}
+            </button>
+          )}
         </div>
         {!showVideo &&
           st.video &&
@@ -527,17 +631,16 @@ export function CallView({ embedded }: { embedded?: boolean }) {
         </button>
       )}
 
-      {showSmall && (
-        <DraggablePip onTap={st.toggleSwap} aspect={smallAspect}>
-          <video
-            ref={smallVideo}
-            autoPlay
-            playsInline
-            muted
-            style={{
-              transform: !st.swapped && st.facing === "user" ? "scaleX(-1)" : "none",
-            }}
-          />
+      {small.length > 0 && (
+        <DraggablePip onTap={(p) => p && st.setFocus(p as Picture)}>
+          {small.map((p) => (
+            <SmallPicture
+              key={p}
+              pic={p}
+              stream={pictures[p]}
+              mirror={p === "me" && st.facing === "user"}
+            />
+          ))}
         </DraggablePip>
       )}
 

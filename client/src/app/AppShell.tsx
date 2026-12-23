@@ -583,6 +583,7 @@ export function AppShell() {
   const callPhase = useCall((s) => s.phase);
   const callMin = useCall((s) => s.minimized);
   const callChatOpen = useCall((s) => s.chatOpen);
+  const callExpanded = useCall((s) => s.expanded);
   const callChatId = useCall((s) => s.chatId);
   const callChat = useApp((s) => (callChatId ? s.chats[callChatId] : undefined));
   const nativeSwipe = useNativeSwipe();
@@ -746,7 +747,7 @@ export function AppShell() {
   // Desktop: the reference's card — rail, list, gray center panel and the shared-files column.
   const inCall = callPhase !== "idle" && !callMin;
   let center: React.ReactNode;
-  if (inCall) center = <CallView embedded />;
+  if (inCall) center = <CallView embedded={!callExpanded} />;
   else if (section === "settings") center = <SettingsPane />;
   else if (chat)
     center = (

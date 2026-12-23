@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { useCall } from "../call";
+import { mainStream, useCall } from "../call";
 import { Icon } from "../components/Icon";
 import { useT } from "../i18n";
 import { closePips, usePip } from "../pip";
@@ -22,7 +22,7 @@ function PipContent() {
   const st = useCall();
   const me = useApp((s) => s.me);
   const msgs = useApp((s) => (st.chatId ? s.messages[st.chatId] : undefined));
-  const remote = useStream<HTMLVideoElement>(st.remoteStream);
+  const remote = useStream<HTMLVideoElement>(mainStream(st));
   const local = useStream<HTMLVideoElement>(st.localStream);
   const [text, setText] = useState("");
   const recent = (msgs || []).filter((m) => m.kind !== "call" && m.kind !== "system").slice(-4);
@@ -35,7 +35,13 @@ function PipContent() {
   return (
     <div className="pipw">
       <div className="pipw-stage">
-        <video ref={remote} autoPlay playsInline muted className="pipw-remote" />
+        <video
+          ref={remote}
+          autoPlay
+          playsInline
+          muted
+          className={`pipw-remote${st.peerSharing ? " contain" : ""}`}
+        />
         {st.localStream?.getVideoTracks().length ? (
           <video ref={local} autoPlay playsInline muted className="pipw-local" />
         ) : null}

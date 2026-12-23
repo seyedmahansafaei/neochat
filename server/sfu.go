@@ -15,7 +15,11 @@ import (
 	"time"
 
 	"github.com/pion/interceptor"
+	"github.com/pion/interceptor/pkg/cc"
+	"github.com/pion/interceptor/pkg/gcc"
+	"github.com/pion/interceptor/pkg/nack"
 	"github.com/pion/rtcp"
+	"github.com/pion/rtp"
 	"github.com/pion/webrtc/v4"
 )
 
@@ -67,6 +71,8 @@ type GroupCall struct {
 	lobby     bool           // meeting: people with the link knock first
 	invited   map[int64]bool // meeting: who the host invited (they join without knocking)
 	peak      int
+	steering  bool   // the loop that picks everyone's picture sizes runs (see steer)
+	agreed    string // the codecs everyone was last told to choose from
 	emptyT    *time.Timer
 	ended     bool
 }
@@ -86,6 +92,15 @@ type gcPeer struct {
 	senders  map[string]*webrtc.RTPSender
 	// view: whose camera and screen this device shows; nil (an older app) means everyone's.
 	view map[int64]bool
+	// size: how large it shows each camera (a rank, see sfu_layers.go); missing means full size.
+	size     map[int64]int
+	layered  bool     // sends its pictures in several sizes, and heeds gc_layers
+	codecs   []string // the picture codecs it can play, beside VP8
+	link     *gcLink
+	sentRate float64
+	demand   gcDemand
+	// What this person may send right now, for the forwarding loops (see refresh).
+	mayTalk, mayShow atomic.Bool
 
 	nmu         sync.Mutex
 	negotiating bool
@@ -98,12 +113,46 @@ type gcPeer struct {
 type gcTrack struct {
 	key    string
 	uid    int64
-	source string                      // mic | cam | screen
-	local  *webrtc.TrackLocalStaticRTP // the microphone: one copy for everyone
-	// outs: a camera or screen gets one copy per viewer, so it is sent only to those showing it.
-	outs   map[int64]*webrtc.TrackLocalStaticRTP
-	remote *webrtc.TrackRemote
+	source string // mic | cam | screen | sound (what a shared screen plays)
+	mime   string
+	local  *webrtc.TrackLocalStaticRTP // sound: one copy for everyone
+	// outs: a camera or screen gets one copy per viewer, so it is sent only to those showing it,
+	// each in the size that suits them.
+	outs   map[int64]*gcOut
+	fan    atomic.Pointer[[]*gcOut] // the same, for the forwarding loops
+	layers [ranks]*gcLayer
+	live   int // streams still arriving
 	pub    *webrtc.PeerConnection
+}
+
+func (t *gcTrack) picture() bool { return t.source == "cam" || t.source == "screen" }
+
+// refresh tells the forwarding loops who gets this picture now. Call with gc.mu held.
+func (t *gcTrack) refresh() {
+	list := make([]*gcOut, 0, len(t.outs))
+	for _, o := range t.outs {
+		list = append(list, o)
+	}
+	t.fan.Store(&list)
+}
+
+// refresh works out again what everyone may send. Call with gc.mu held.
+func (gc *GroupCall) refresh() {
+	for _, p := range gc.peers {
+		p.mayTalk.Store(!p.muted && gc.canTalk(p))
+		p.mayShow.Store(gc.canShow(p))
+	}
+}
+
+// askFor is the largest size of that person's picture this device has use for.
+func (p *gcPeer) askFor(uid int64, source string) int {
+	if source == "screen" {
+		return rankFull
+	}
+	if r, ok := p.size[uid]; ok {
+		return r
+	}
+	return rankFull
 }
 
 // wants: does this device show that person's picture right now?
@@ -114,27 +163,48 @@ func (p *gcPeer) wants(uid int64) bool {
 // subscribe sends a track to one more device. Call with gc.mu held.
 func (g *GroupCalls) subscribe(t *gcTrack, o *gcPeer) bool {
 	local := t.local
-	if t.source != "mic" {
-		l, err := webrtc.NewTrackLocalStaticRTP(t.remote.Codec().RTPCodecCapability, t.key, "u"+t.key)
+	if t.picture() {
+		l, err := webrtc.NewTrackLocalStaticRTP(t.codec(), t.key, "u"+t.key)
 		if err != nil {
 			return false
 		}
 		local = l
 	}
-	// Always a new send-only slot: AddTrack would reuse one of the device's own three slots (mids
-	// 0-2, still unanswered right after it joins), and the device keeps those for sending, so the
+	// The same person over a new connection: the stream of the old one makes way.
+	if old := o.senders[t.key]; old != nil {
+		o.pc.RemoveTrack(old)
+		delete(o.senders, t.key)
+	}
+	// Always a new send-only slot: AddTrack would reuse one of the device's own four slots (mids
+	// 0-3, still unanswered right after it joins), and the device keeps those for sending, so the
 	// people already in the room were never heard or seen by whoever joined after them.
 	tr, err := o.pc.AddTransceiverFromTrack(local, webrtc.RTPTransceiverInit{Direction: webrtc.RTPTransceiverDirectionSendonly})
 	if err != nil {
 		return false
 	}
 	sender := tr.Sender()
-	if t.source != "mic" {
-		t.outs[o.uid] = local
+	var out *gcOut
+	if t.picture() {
+		out = &gcOut{local: local, give: -1}
+		if o.wants(t.uid) {
+			out.want.Store(t.pick(rankFull, nowMs()))
+		}
+		t.outs[o.uid] = out
+		t.refresh()
 	}
 	o.senders[t.key] = sender
-	go g.readRTCP(t, sender)
+	go g.readRTCP(o, out, sender)
 	return true
+}
+
+// codec is what the sender uses for this picture.
+func (t *gcTrack) codec() webrtc.RTPCodecCapability {
+	for _, l := range t.layers {
+		if l != nil && strings.EqualFold(l.remote.Codec().MimeType, t.mime) {
+			return l.remote.Codec().RTPCodecCapability
+		}
+	}
+	return webrtc.RTPCodecCapability{MimeType: t.mime, ClockRate: 90000}
 }
 
 // GroupCalls holds the rooms that are on.
@@ -146,9 +216,8 @@ type GroupCalls struct {
 	byUser map[int64]*GroupCall // live stories
 	byLink map[string]*GroupCall
 
-	apiMu sync.Mutex
-	api   *webrtc.API
-	port  int
+	engMu  sync.Mutex
+	engine *sfuEngine
 }
 
 func newGroupCalls(s *Server) *GroupCalls {
@@ -165,24 +234,21 @@ func (s *Server) sfuPort() int {
 	return s.cfg().TurnPort + 1
 }
 
-func (g *GroupCalls) webrtcAPI() (*webrtc.API, error) {
-	g.apiMu.Lock()
-	defer g.apiMu.Unlock()
-	if g.api != nil {
-		return g.api, nil
+func (g *GroupCalls) media() (*sfuEngine, error) {
+	g.engMu.Lock()
+	defer g.engMu.Unlock()
+	if g.engine != nil {
+		return g.engine, nil
 	}
 	s := g.s
 	// Tenants share the main site's media port: the ICE mux tells calls apart by their credentials.
 	if s.isTenant() {
-		api, err := s.parent.gcalls.webrtcAPI()
+		eng, err := s.parent.gcalls.media()
 		if err != nil {
 			return nil, err
 		}
-		g.api = api
-		s.parent.gcalls.apiMu.Lock()
-		g.port = s.parent.gcalls.port
-		s.parent.gcalls.apiMu.Unlock()
-		return api, nil
+		g.engine = eng
+		return eng, nil
 	}
 	// The firewall-friendly port first; if the system refuses it (taken, or reserved as on some
 	// Windows machines), the port after the call relay's, then any free port (fine on a LAN).
@@ -212,21 +278,40 @@ func (g *GroupCalls) webrtcAPI() (*webrtc.API, error) {
 		if parsed := net.ParseIP(ip); parsed != nil {
 			se.SetNAT1To1IPs([]string{ip}, webrtc.ICECandidateTypeHost)
 		}
+		eng := &sfuEngine{port: port}
 		m := &webrtc.MediaEngine{}
-		if err := m.RegisterDefaultCodecs(); err != nil {
-			conn.Close()
-			return nil, err
-		}
 		reg := &interceptor.Registry{}
-		if err := webrtc.RegisterDefaultInterceptors(m, reg); err != nil {
+		// Watches every device's link (see gcLink). It only listens: packets are not held back here.
+		watch, err := cc.NewInterceptor(func() (cc.BandwidthEstimator, error) {
+			return gcc.NewSendSideBWE(gcc.SendSideBWEPacer(gcc.NewNoOpPacer()),
+				gcc.SendSideBWEInitialBitrate(3_000_000), gcc.SendSideBWEMaxBitrate(200_000_000))
+		})
+		if err == nil {
+			watch.OnNewPeerConnection(func(_ string, est cc.BandwidthEstimator) { eng.est = est })
+			reg.Add(watch)
+			err = m.RegisterDefaultCodecs()
+		}
+		if err == nil {
+			err = webrtc.ConfigureTWCCHeaderExtensionSender(m, reg)
+		}
+		if err == nil {
+			// Full HD and sharper pictures are many packets a second: remember enough of them to
+			// send lost ones again.
+			err = webrtc.RegisterDefaultInterceptorsWithOptions(m, reg,
+				webrtc.WithNackResponderOptions(nack.ResponderSize(4096)))
+		}
+		if err != nil {
 			conn.Close()
 			return nil, err
 		}
-		g.api = webrtc.NewAPI(webrtc.WithMediaEngine(m), webrtc.WithInterceptorRegistry(reg), webrtc.WithSettingEngine(se))
-		g.port = port
+		// Bursts (a full picture of a 4K screen) must fit; the system may allow less.
+		conn.SetReadBuffer(8 << 20)
+		conn.SetWriteBuffer(8 << 20)
+		eng.api = webrtc.NewAPI(webrtc.WithMediaEngine(m), webrtc.WithInterceptorRegistry(reg), webrtc.WithSettingEngine(se))
+		g.engine = eng
 		log.Printf("group calls: media on udp %d, address %s", port, ip)
 	}
-	return g.api, nil
+	return g.engine, nil
 }
 
 // ---------------------------------------------------------------------------- who may do what
@@ -325,6 +410,11 @@ func (g *GroupCalls) handle(c *Client, env wsEnvelope) {
 		// Space: a voice chat where only the host, admins and those they let talk speak; everyone
 		// else listens and raises a hand to ask.
 		Space bool `json:"space"`
+		// Sizes: how large each person in Users is shown: "q" small, "h" medium, "f" full.
+		Sizes map[int64]string `json:"sizes"`
+		// Layers: this device can send its pictures in several sizes. Codecs: what it can play.
+		Layers bool     `json:"layers"`
+		Codecs []string `json:"codecs"`
 	}
 	if json.Unmarshal(env.D, &d) != nil {
 		return
@@ -332,7 +422,7 @@ func (g *GroupCalls) handle(c *Client, env wsEnvelope) {
 	switch env.T {
 	case "gc_join":
 		if d.Mode == "meeting" && d.Link == "" && d.ChatID == 0 && d.Owner == 0 {
-			g.startMeeting(c, d.Title, d.Users, d.Lobby)
+			g.startMeeting(c, d.Title, d.Users, d.Lobby, gcCaps{d.Layers, d.Codecs})
 			return
 		}
 		if d.ID != "" {
@@ -346,11 +436,11 @@ func (g *GroupCalls) handle(c *Client, env wsEnvelope) {
 			d.ChatID, d.Owner, d.Link = gc.ChatID, gc.Owner, gc.link
 			gc.mu.Unlock()
 		}
-		g.join(c, d.ChatID, d.Owner, d.Mode, d.Link, d.Space)
+		g.join(c, d.ChatID, d.Owner, d.Mode, d.Link, d.Space, gcCaps{d.Layers, d.Codecs})
 	case "gc_resume":
 		g.resume(c, d.ID)
 	case "gc_view":
-		g.setView(c, d.ID, d.Users)
+		g.setView(c, d.ID, d.Users, d.Sizes)
 	case "gc_leave":
 		if gc := g.get(d.ID); gc != nil {
 			g.leave(gc, c.userID, c)
@@ -378,8 +468,14 @@ func (g *GroupCalls) fail(c *Client, reason string) {
 	c.push(encodeEvent("gc_failed", map[string]string{"reason": reason}))
 }
 
+// gcCaps is what a device says about its video when it joins.
+type gcCaps struct {
+	layers bool
+	codecs []string
+}
+
 // join puts the device in the room, starting it when the chat has none and the person may.
-func (g *GroupCalls) join(c *Client, chatID, owner int64, mode, link string, space bool) {
+func (g *GroupCalls) join(c *Client, chatID, owner int64, mode, link string, space bool, caps gcCaps) {
 	s := g.s
 	st := s.cfg()
 	if !st.CallsEnabled || !st.GroupCallsEnabled {
@@ -416,7 +512,7 @@ func (g *GroupCalls) join(c *Client, chatID, owner int64, mode, link string, spa
 			return
 		}
 	}
-	api, err := g.webrtcAPI()
+	engine, err := g.media()
 	if err != nil {
 		g.fail(c, "unavailable")
 		return
@@ -451,20 +547,22 @@ func (g *GroupCalls) join(c *Client, chatID, owner int64, mode, link string, spa
 		g.fail(c, "invalid")
 		return
 	}
-	pc, err := api.NewPeerConnection(webrtc.Configuration{})
+	pc, est, err := engine.connect()
 	if err != nil {
 		g.fail(c, "unavailable")
 		return
 	}
 	p := &gcPeer{uid: u.ID, name: u.DisplayName, avatar: u.Avatar, pc: pc, admin: admin,
-		muted: true, joinedAt: nowMs(), senders: map[string]*webrtc.RTPSender{}}
+		muted: true, joinedAt: nowMs(), senders: map[string]*webrtc.RTPSender{},
+		layered: caps.layers, codecs: caps.codecs[:min(len(caps.codecs), 8)], link: newLink(est)}
 	p.client.Store(c)
 	if old != nil {
 		// The same person again (a new connection after the network changed): their place stays.
 		p.joinedAt, p.hand = old.joinedAt, old.hand
 	}
-	// mids 0, 1 and 2: what this device sends (microphone, camera, screen).
-	for _, kind := range []webrtc.RTPCodecType{webrtc.RTPCodecTypeAudio, webrtc.RTPCodecTypeVideo, webrtc.RTPCodecTypeVideo} {
+	// mids 0 to 3: what this device sends (microphone, camera, screen, the screen's sound).
+	kinds := []webrtc.RTPCodecType{webrtc.RTPCodecTypeAudio, webrtc.RTPCodecTypeVideo, webrtc.RTPCodecTypeVideo, webrtc.RTPCodecTypeAudio}
+	for _, kind := range kinds {
 		if _, err := pc.AddTransceiverFromKind(kind, webrtc.RTPTransceiverInit{Direction: webrtc.RTPTransceiverDirectionRecvonly}); err != nil {
 			pc.Close()
 			g.fail(c, "unavailable")
@@ -495,6 +593,11 @@ func (g *GroupCalls) join(c *Client, chatID, owner int64, mode, link string, spa
 		return
 	}
 	gc.peers[p.uid] = p
+	gc.refresh()
+	if !gc.steering {
+		gc.steering = true
+		go g.steer(gc)
+	}
 	delete(gc.knocks, p.uid)
 	if gc.emptyT != nil {
 		gc.emptyT.Stop()
@@ -584,7 +687,8 @@ func (g *GroupCalls) start(uid, chatID, owner int64, mode string, space bool) (*
 	return gc, nil
 }
 
-// publish forwards what a device sends to everyone else in the room.
+// publish forwards what a device sends to everyone else in the room. It runs once for each
+// microphone and once for each size of a camera or screen.
 func (g *GroupCalls) publish(gc *GroupCall, p *gcPeer, remote *webrtc.TrackRemote, recv *webrtc.RTPReceiver) {
 	source := ""
 	for _, t := range p.pc.GetTransceivers() {
@@ -596,82 +700,112 @@ func (g *GroupCalls) publish(gc *GroupCall, p *gcPeer, remote *webrtc.TrackRemot
 				source = "cam"
 			case "2":
 				source = "screen"
+			case "3":
+				source = "sound"
 			}
 		}
 	}
 	if source == "" {
 		return
 	}
-	key := fmt.Sprintf("%d-%s", p.uid, source)
-	local, err := webrtc.NewTrackLocalStaticRTP(remote.Codec().RTPCodecCapability, key, "u"+key)
-	if err != nil {
-		return
-	}
-	t := &gcTrack{key: key, uid: p.uid, source: source, local: local, remote: remote, pub: p.pc,
-		outs: map[int64]*webrtc.TrackLocalStaticRTP{}}
+	key := trackKey(p.uid, source)
+	mime := remote.Codec().MimeType
 	gc.mu.Lock()
 	if gc.ended || gc.peers[p.uid] != p {
 		gc.mu.Unlock()
 		return
 	}
-	gc.tracks[key] = t
+	t := gc.tracks[key]
+	fresh := t == nil || t.pub != p.pc
+	if fresh {
+		t = &gcTrack{key: key, uid: p.uid, source: source, mime: mime, pub: p.pc, outs: map[int64]*gcOut{}}
+		if !t.picture() {
+			local, err := webrtc.NewTrackLocalStaticRTP(remote.Codec().RTPCodecCapability, key, "u"+key)
+			if err != nil {
+				gc.mu.Unlock()
+				return
+			}
+			t.local = local
+		}
+	}
+	layer := &gcLayer{rank: ridRank(remote.RID()), remote: remote, pub: p.pc}
+	layer.at.Store(nowMs())
+	t.layers[layer.rank] = layer
+	t.live++
 	var targets []*gcPeer
-	for _, o := range gc.peers {
-		if o.uid != p.uid && g.subscribe(t, o) {
-			targets = append(targets, o)
+	if fresh {
+		gc.tracks[key] = t
+		for _, o := range gc.peers {
+			if o.uid != p.uid && g.subscribe(t, o) {
+				targets = append(targets, o)
+			}
 		}
 	}
 	gc.mu.Unlock()
 	for _, o := range targets {
 		g.negotiate(gc, o)
 	}
+	g.pump(gc, p, t, layer)
+	g.unpublish(gc, key, t)
+}
+
+// pump passes the packets of one stream on until it ends.
+func (g *GroupCalls) pump(gc *GroupCall, p *gcPeer, t *gcTrack, layer *gcLayer) {
 	buf := make([]byte, 1500)
-	var outs []*webrtc.TrackLocalStaticRTP
+	mime, pt := t.mime, layer.remote.PayloadType()
+	var pkt rtp.Packet
 	for {
-		n, _, err := remote.Read(buf)
+		n, _, err := layer.remote.Read(buf)
 		if err != nil {
-			break
+			return
 		}
-		gc.mu.Lock()
-		allowed := !p.muted || source != "mic"
-		if source == "mic" {
-			allowed = allowed && gc.canTalk(p)
-		} else {
-			allowed = gc.canShow(p)
-			// A picture goes only to the devices showing it.
-			outs = outs[:0]
-			for uid, l := range t.outs {
-				if o := gc.peers[uid]; o != nil && o.wants(p.uid) {
-					outs = append(outs, l)
+		layer.at.Store(nowMs())
+		layer.bytes.Add(int64(n))
+		if !t.picture() {
+			// A microphone reaches others when its owner may talk, a screen's sound when they may show.
+			if t.source == "mic" && p.mayTalk.Load() || t.source == "sound" && p.mayShow.Load() {
+				if _, err := t.local.Write(buf[:n]); err != nil && !errors.Is(err, io.ErrClosedPipe) {
+					return
 				}
 			}
-		}
-		gc.mu.Unlock()
-		if !allowed {
 			continue
 		}
-		if source != "mic" {
-			for _, l := range outs {
-				l.Write(buf[:n])
+		if now := layer.remote.PayloadType(); now != pt {
+			pt, mime = now, layer.remote.Codec().MimeType
+			gc.mu.Lock()
+			changed := !strings.EqualFold(t.mime, mime)
+			t.mime = mime
+			gc.mu.Unlock()
+			if changed {
+				g.recode(gc, t)
 			}
+		}
+		if !p.mayShow.Load() {
 			continue
 		}
-		if _, err := local.Write(buf[:n]); err != nil && !errors.Is(err, io.ErrClosedPipe) {
-			break
+		// A new packet each time: its header keeps what the last one had.
+		pkt = rtp.Packet{}
+		if pkt.Unmarshal(buf[:n]) != nil {
+			continue
+		}
+		key := startsKeyframe(mime, pkt.Payload)
+		for _, o := range *t.fan.Load() {
+			o.forward(layer, &pkt, key)
 		}
 	}
-	g.unpublish(gc, key, t)
 }
 
 func (g *GroupCalls) unpublish(gc *GroupCall, key string, t *gcTrack) {
 	gc.mu.Lock()
-	if gc.tracks[key] != t {
+	t.live--
+	if gc.tracks[key] != t || t.live > 0 {
 		gc.mu.Unlock()
 		return
 	}
 	delete(gc.tracks, key)
 	var targets []*gcPeer
 	for _, o := range gc.peers {
+		delete(t.outs, o.uid)
 		if sender := o.senders[key]; sender != nil {
 			o.pc.RemoveTrack(sender)
 			delete(o.senders, key)
@@ -685,7 +819,7 @@ func (g *GroupCalls) unpublish(gc *GroupCall, key string, t *gcTrack) {
 }
 
 // readRTCP passes a viewer's request for a fresh picture back to the camera it watches.
-func (g *GroupCalls) readRTCP(t *gcTrack, sender *webrtc.RTPSender) {
+func (g *GroupCalls) readRTCP(p *gcPeer, out *gcOut, sender *webrtc.RTPSender) {
 	for {
 		pkts, _, err := sender.ReadRTCP()
 		if err != nil {
@@ -694,7 +828,15 @@ func (g *GroupCalls) readRTCP(t *gcTrack, sender *webrtc.RTPSender) {
 		for _, pk := range pkts {
 			switch pk.(type) {
 			case *rtcp.PictureLossIndication, *rtcp.FullIntraRequest:
-				t.pub.WriteRTCP([]rtcp.Packet{&rtcp.PictureLossIndication{MediaSSRC: uint32(t.remote.SSRC())}})
+				if out == nil {
+					continue
+				}
+				p.link.pleas.Add(1)
+				if l := out.current(); l != nil {
+					l.keyframe()
+				} else if l := out.want.Load(); l != nil {
+					l.keyframe()
+				}
 			}
 		}
 	}
@@ -703,15 +845,17 @@ func (g *GroupCalls) readRTCP(t *gcTrack, sender *webrtc.RTPSender) {
 // keyframes asks every camera and screen for a full picture (after someone joins).
 func (g *GroupCalls) keyframes(gc *GroupCall) {
 	gc.mu.Lock()
-	var list []*gcTrack
+	defer gc.mu.Unlock()
+	now := nowMs()
 	for _, t := range gc.tracks {
-		if t.source != "mic" {
-			list = append(list, t)
+		if !t.picture() {
+			continue
 		}
-	}
-	gc.mu.Unlock()
-	for _, t := range list {
-		t.pub.WriteRTCP([]rtcp.Packet{&rtcp.PictureLossIndication{MediaSSRC: uint32(t.remote.SSRC())}})
+		for _, l := range t.layers {
+			if l != nil && l.alive(t.source, now) {
+				l.keyframe()
+			}
+		}
 	}
 }
 
@@ -735,7 +879,19 @@ func (g *GroupCalls) negotiate(gc *GroupCall, p *gcPeer) {
 		p.nmu.Unlock()
 		return
 	}
-	p.client.Load().push(encodeEvent("gc_signal", map[string]any{"id": gc.ID, "sdp": p.pc.LocalDescription()}))
+	p.client.Load().push(encodeEvent("gc_signal", map[string]any{"id": gc.ID, "sdp": p.offer()}))
+}
+
+// offer is the current offer as the device should see it.
+func (p *gcPeer) offer() *webrtc.SessionDescription {
+	d := p.pc.LocalDescription()
+	p.nmu.Lock()
+	first := !p.remoteSet
+	p.nmu.Unlock()
+	if d == nil || !p.layered || !first {
+		return d
+	}
+	return &webrtc.SessionDescription{Type: d.Type, SDP: addSimulcast(d.SDP)}
 }
 
 func (g *GroupCalls) signal(c *Client, id string, sdp, cand json.RawMessage) {
@@ -1004,6 +1160,7 @@ func (g *GroupCalls) dropPeer(gc *GroupCall, p *gcPeer, left bool) {
 		delete(gc.peers, p.uid)
 		for _, t := range gc.tracks {
 			delete(t.outs, p.uid)
+			t.refresh()
 		}
 	}
 	if p.awayT != nil {
@@ -1125,7 +1282,7 @@ func (g *GroupCalls) resume(c *Client, id string) {
 	p.nmu.Lock()
 	waiting := p.negotiating
 	p.nmu.Unlock()
-	if offer := p.pc.LocalDescription(); waiting && offer != nil {
+	if offer := p.offer(); waiting && offer != nil {
 		c.push(encodeEvent("gc_signal", map[string]any{"id": id, "sdp": offer}))
 	}
 }
@@ -1167,7 +1324,7 @@ func (g *GroupCalls) info(gc *GroupCall, viewer int64) map[string]any {
 	out := map[string]any{"id": gc.ID, "chatId": gc.ChatID, "owner": gc.Owner, "mode": gc.Mode, "title": gc.Title,
 		"startedAt": gc.StartedAt, "participants": parts, "admin": isAdmin, "recording": gc.recording,
 		"joinMuted": gc.joinMuted, "channel": gc.isChannel, "meeting": gc.meeting, "lobby": gc.lobby,
-		"host": gc.StartedBy}
+		"host": gc.StartedBy, "codecs": gc.commonCodecs()}
 	// A meeting's link is for everyone in it to pass on, unless the host checks who comes in.
 	if gc.meeting && !gc.lobby {
 		out["link"] = gc.link
@@ -1187,6 +1344,7 @@ func (g *GroupCalls) info(gc *GroupCall, viewer int64) map[string]any {
 
 func (g *GroupCalls) broadcastState(gc *GroupCall) {
 	gc.mu.Lock()
+	gc.refresh()
 	ids := make([]int64, 0, len(gc.peers))
 	for uid := range gc.peers {
 		ids = append(ids, uid)
@@ -1195,6 +1353,7 @@ func (g *GroupCalls) broadcastState(gc *GroupCall) {
 	for _, uid := range ids {
 		g.s.hub.sendTo(uid, "gc_update", g.info(gc, uid))
 	}
+	g.agree(gc)
 }
 
 // summary is what a chat shows above its messages: a room is on, with so many people.
@@ -1283,7 +1442,7 @@ func (g *GroupCalls) activeCount() int {
 
 // startMeeting opens a video conference that belongs to no chat, puts its host in it and rings the
 // people invited.
-func (g *GroupCalls) startMeeting(c *Client, title string, users []int64, lobby bool) {
+func (g *GroupCalls) startMeeting(c *Client, title string, users []int64, lobby bool, caps gcCaps) {
 	s := g.s
 	st := s.cfg()
 	if !st.CallsEnabled || !st.GroupCallsEnabled || !st.VideoCallsEnabled {
@@ -1319,7 +1478,7 @@ func (g *GroupCalls) startMeeting(c *Client, title string, users []int64, lobby 
 		0, 0, "meeting", c.userID, gc.StartedAt); err == nil {
 		gc.logID, _ = res.LastInsertId()
 	}
-	g.join(c, 0, 0, "call", gc.link, false)
+	g.join(c, 0, 0, "call", gc.link, false, caps)
 	gc.mu.Lock()
 	joined := gc.peers[c.userID] != nil
 	gc.mu.Unlock()
@@ -1385,7 +1544,7 @@ func (g *GroupCalls) invite(gc *GroupCall, from int64, users []int64) {
 
 // setView: the people whose camera this device shows now. Pictures that just came into view are
 // asked for a full frame, so they appear at once instead of after the next one.
-func (g *GroupCalls) setView(c *Client, id string, users []int64) {
+func (g *GroupCalls) setView(c *Client, id string, users []int64, sizes map[int64]string) {
 	gc := g.get(id)
 	if gc == nil {
 		return
@@ -1400,23 +1559,16 @@ func (g *GroupCalls) setView(c *Client, id string, users []int64) {
 		return
 	}
 	next := make(map[int64]bool, len(users))
-	var added []*gcTrack
+	size := map[int64]int{}
 	for _, uid := range users {
 		next[uid] = true
-		if p.view != nil && p.view[uid] {
-			continue
-		}
-		for _, t := range gc.tracks {
-			if t.uid == uid && t.source != "mic" {
-				added = append(added, t)
-			}
+		if v, ok := sizes[uid]; ok {
+			size[uid] = ridRank(v)
 		}
 	}
-	p.view = next
+	p.view, p.size = next, size
 	gc.mu.Unlock()
-	for _, t := range added {
-		t.pub.WriteRTCP([]rtcp.Packet{&rtcp.PictureLossIndication{MediaSSRC: uint32(t.remote.SSRC())}})
-	}
+	g.steerOnce(gc, time.Now(), false) // at once, not at the next round
 }
 
 // audience: everyone a meeting concerns (its host, who was invited or let in, who is in it).

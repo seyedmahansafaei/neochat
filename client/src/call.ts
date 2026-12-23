@@ -8,7 +8,26 @@ import { onEvent, wsSend } from "./ws";
 import { releaseMic } from "./voice";
 import { audioConstraints } from "./gcall";
 import { askMotionPermission } from "./app/EarGuard";
-import { grab, mediaProblem } from "./media";
+import { errName, grab, mediaProblem } from "./media";
+import {
+  bestCodecs,
+  cameraShapes,
+  captureScreen,
+  ceiling,
+  codecOf,
+  pickerClosed,
+  prefer,
+  type Quality,
+  quality,
+  quickStart,
+  setQuality,
+  shapeOf,
+  shrink,
+  soundRate,
+  stereo,
+  tuneVoice,
+  voiceRate,
+} from "./quality";
 
 type Phase = "idle" | "outgoing" | "incoming" | "connecting" | "active" | "ended";
 
@@ -17,8 +36,17 @@ export interface NetStats {
   rtt: number; // ms
   loss: number; // 0..1 over the last sample
   kbps: number;
+  /** What the largest picture from the other side really is right now. */
+  video: { w: number; h: number; fps: number; codec: string } | null;
   quality: "good" | "fair" | "poor";
 }
+
+/** The pictures a call can show: their shared screen, their camera, mine, and my shared screen. */
+export type Picture = "screen" | "peer" | "me" | "myscreen";
+
+/** The picture to show where there is room for one only (floating window, picture-in-picture). */
+export const mainStream = (st: Pick<CallState, "remoteScreen" | "remoteStream">) =>
+  st.remoteScreen || st.remoteStream;
 
 interface CallState {
   phase: Phase;
@@ -28,6 +56,10 @@ interface CallState {
   video: boolean;
   localStream: MediaStream | null;
   remoteStream: MediaStream | null;
+  /** The screen the other side shares, with its sound; their camera stays in remoteStream. */
+  remoteScreen: MediaStream | null;
+  /** My own shared screen, for the small preview. */
+  localScreen: MediaStream | null;
   muted: boolean;
   cameraOff: boolean;
   /** Audio output picked from the speaker menu ("" = the system default). */
@@ -45,8 +77,11 @@ interface CallState {
   videoAsk: boolean;
   /** Desktop: the call's chat is open beside the call. */
   chatOpen: boolean;
-  /** Full-screen call: show our own camera large and theirs in the corner. */
-  swapped: boolean;
+  /** Desktop: the call fills the whole screen instead of the middle of the window. */
+  expanded: boolean;
+  setExpanded(v: boolean): void;
+  /** The picture chosen to be the large one; null: their screen when they share it, else them. */
+  focus: Picture | null;
   answeredAt: number;
   endReason: string;
   facing: "user" | "environment";
@@ -63,7 +98,7 @@ interface CallState {
   flip(): Promise<void>;
   setMinimized(v: boolean): void;
   setChatOpen(v: boolean): void;
-  toggleSwap(): void;
+  setFocus(p: Picture | null): void;
   dismissVideoAsk(): void;
 }
 
@@ -78,7 +113,15 @@ let poorRuns = 0;
 let hintShown = false;
 let lastIn: { bytes: number; lost: number; recv: number; at: number } | null = null;
 let wakeLock: { release(): Promise<void> } | null = null;
-let screenTrack: MediaStreamTrack | null = null;
+/** Sharing has slots of its own, so the camera stays on beside the screen. Kept for the next time. */
+let screenSlot: RTCRtpTransceiver | null = null;
+let soundSlot: RTCRtpTransceiver | null = null;
+let screenOut: MediaStream | null = null;
+/** The other side announced its screen under this stream id. */
+let peerScreenId = "";
+/** How large the other side shows my camera (device pixels), so no more than that is sent. */
+let peerView: { w: number; h: number } | null = null;
+let myView = { w: 0, h: 0 };
 
 /** Gives up on a connection that stayed down this long (matches the server's grace period). */
 const RECOVER_MS = 30_000;
@@ -129,16 +172,13 @@ function stopTone() {
   tone = null;
 }
 
-const camera = (facing: "user" | "environment"): MediaTrackConstraints => ({
-  facingMode: facing,
-  width: { ideal: 1280 },
-  height: { ideal: 720 },
-  frameRate: { ideal: 30, max: 30 },
-});
-
 /** The camera alone, with the same fallbacks as at the start of a call. */
 const cameraTrack = (facing: "user" | "environment") =>
-  grab([{ video: camera(facing) }, { video: { facingMode: facing } }, { video: true }]);
+  grab([
+    ...cameraShapes(facing).map((video) => ({ video })),
+    { video: { facingMode: facing } },
+    { video: true },
+  ]);
 
 /**
  * The call's microphone, and for a video call its camera. They are asked for separately: a camera
@@ -152,10 +192,14 @@ async function getMedia(video: boolean, facing: "user" | "environment" = "user")
   const audio = audioConstraints();
   if (!video) return grab([{ audio }, { audio: true }]);
   // Both at once first: one permission prompt instead of two where nothing was granted yet.
-  try {
-    return await navigator.mediaDevices.getUserMedia({ audio, video: camera(facing) });
-  } catch {
-    // One of the two failed; asking for each alone tells which, and keeps whatever works.
+  for (const video of cameraShapes(facing)) {
+    try {
+      return await navigator.mediaDevices.getUserMedia({ audio, video });
+    } catch (e) {
+      // A camera without this size: the next one. Anything else: one of the two failed; asking for
+      // each alone tells which, and keeps whatever works.
+      if (errName(e) !== "OverconstrainedError") break;
+    }
   }
   const stream = await grab([{ audio }, { audio: true }]);
   try {
@@ -168,51 +212,55 @@ async function getMedia(video: boolean, facing: "user" | "environment" = "user")
 }
 
 /**
- * What to capture of a screen: full HD is as much as a viewer can use, and a 4K or ultra-wide
- * monitor sent whole would only arrive blurry and late.
+ * Tells each sender what it may use (see quality.ts for the numbers). The browser spends less by
+ * itself when the link or the device cannot keep up: a camera then gives up some frames and some
+ * size, a screen only frames, since it is mostly text. The voice always goes first. Called after
+ * every negotiation, since encodings appear only then. One run at a time: setParameters refuses
+ * parameters read before another change.
  */
-export const SCREEN_CAPTURE: DisplayMediaStreamOptions = {
-  video: { width: { max: 1920 }, height: { max: 1080 }, frameRate: { ideal: 30, max: 30 } },
-  audio: false,
-};
-
-/**
- * Browsers protect the frame rate of a camera by default, so on a busy link or a slow phone the
- * picture drops to a blurry low resolution first. Allow up to 2.5 Mbps and trade frame rate and
- * resolution evenly instead. A shared screen is mostly text, so it keeps its resolution and gives up
- * frame rate. Called after every negotiation, since encodings appear only then.
- */
-async function tuneVideo(conn: RTCPeerConnection) {
+let tuning: Promise<void> = Promise.resolve();
+function tuneVideo(conn: RTCPeerConnection) {
+  tuning = tuning.then(() => tuneAll(conn)).catch(() => {});
+  return tuning;
+}
+async function tuneAll(conn: RTCPeerConnection) {
   for (const sender of conn.getSenders()) {
-    if (sender.track?.kind === "audio") {
-      // On a weak link the voice goes first; the picture gives way.
-      const p = sender.getParameters();
-      if (!p.encodings?.length) continue;
-      p.encodings.forEach((e) => {
-        e.maxBitrate = 64_000;
-        e.priority = "high";
-        e.networkPriority = "high";
-      });
-      await sender.setParameters(p).catch(() => {});
+    const track = sender.track;
+    if (!track) continue;
+    const screen = sender === screenSlot?.sender;
+    if (track.kind === "audio") {
+      await tuneVoice(sender, sender === soundSlot?.sender ? soundRate() : voiceRate());
       continue;
     }
-    if (sender.track?.kind !== "video") continue;
-    const screen = sender.track === screenTrack;
     const p = sender.getParameters();
     if (!p.encodings?.length) continue;
+    const { w, h, fps } = shapeOf(track);
+    const by = screen ? 1 : shrink({ w, h }, peerView);
     p.encodings.forEach((e) => {
-      e.maxBitrate = screen ? 4_000_000 : 2_500_000;
-      e.maxFramerate = 30;
-      e.scaleResolutionDownBy = 1;
+      e.maxBitrate = ceiling(screen ? "screen" : "camera", w / by, h / by, fps, codecOf(p));
+      e.maxFramerate = Math.ceil(fps);
+      e.scaleResolutionDownBy = by;
     });
     (p as RTCRtpSendParameters & { degradationPreference?: string }).degradationPreference = screen
       ? "maintain-resolution"
       : "balanced";
     try {
       await sender.setParameters(p);
-    } catch {
-      /* older browsers reject some fields; the defaults still work */
+    } catch (e) {
+      console.warn("call quality", e); // the browser's defaults still work
     }
+  }
+}
+
+/** The best codecs first, in every media section this side can still choose for. */
+async function preferCodecs(conn: RTCPeerConnection) {
+  const cam = await bestCodecs("camera");
+  for (const tr of conn.getTransceivers()) {
+    const kind = tr.receiver.track.kind;
+    if (kind === "video" && tr !== screenSlot) prefer(tr, cam);
+    // Every voice packet carries the one before it again (RED), so a lost one is not heard.
+    else if (kind === "audio" && tr !== soundSlot && quality() !== "saver")
+      prefer(tr, ["red", "opus"], "audio");
   }
 }
 
@@ -226,10 +274,26 @@ async function createPeer(): Promise<RTCPeerConnection> {
   const conn = new RTCPeerConnection({ iceServers, bundlePolicy: "max-bundle" });
   const st = useCall.getState();
   st.localStream?.getTracks().forEach((tr) => conn.addTrack(tr, st.localStream!));
+  await preferCodecs(conn);
   let remote = new MediaStream();
   useCall.setState({ remoteStream: remote });
   const publish = () => useCall.setState({ remoteStream: remote });
   conn.ontrack = (e) => {
+    if (peerScreenId && e.streams[0]?.id === peerScreenId) {
+      peerScreenMids.add(e.transceiver.mid || "");
+      // Their screen (and what it plays) stays apart from their camera and voice.
+      const had = useCall.getState().remoteScreen?.getTracks() ?? [];
+      useCall.setState({
+        remoteScreen: new MediaStream([...had.filter((tr) => tr.kind !== e.track.kind), e.track]),
+        video: true,
+      });
+      // It starts muted and becomes a picture with its first packets.
+      for (const ev of ["mute", "unmute"])
+        e.track.addEventListener(ev, () =>
+          useCall.setState((st) => ({ remoteScreen: st.remoteScreen })),
+        );
+      return;
+    }
     const incoming = [...(e.streams[0]?.getTracks() ?? []), e.track];
     const fresh = incoming.filter(
       (tr, i) => incoming.indexOf(tr) === i && !remote.getTracks().includes(tr),
@@ -259,8 +323,10 @@ async function createPeer(): Promise<RTCPeerConnection> {
     if (!established || pc !== conn) return;
     try {
       makingOffer = true;
-      await conn.setLocalDescription();
-      signal({ type: conn.localDescription!.type, sdp: conn.localDescription!.sdp });
+      const offer = await conn.createOffer();
+      offer.sdp = ownSdp(offer.sdp);
+      await conn.setLocalDescription(offer);
+      signal({ type: "offer", sdp: offer.sdp });
     } catch {
       /* the next negotiationneeded retries */
     } finally {
@@ -305,6 +371,19 @@ async function createPeer(): Promise<RTCPeerConnection> {
   return conn;
 }
 
+/** My description: the shared screen's sound is stereo, whichever side sends it. */
+const ownSdp = (sdp = "") => stereo(sdp, (mid) => soundMids.has(mid) || mid === soundSlot?.mid);
+/** The other side's description: stereo likewise, and a start that is sharp at once. */
+function peerSdp(sdp = "") {
+  if (peerScreenId)
+    stereo(sdp, (mid, lines) => {
+      if (lines.some((l) => l.startsWith(`a=msid:${peerScreenId}`))) soundMids.add(mid);
+      return false;
+    });
+  return quickStart(ownSdp(sdp));
+}
+const soundMids = new Set<string>();
+
 let isCaller = false;
 let established = false;
 let makingOffer = false;
@@ -320,8 +399,21 @@ export function sendState() {
     // Whoever shares their screen is usually in another window: that is the point, not "away".
     away: document.visibilityState === "hidden" && !st.sharing,
     sharing: st.sharing,
+    screenId: st.sharing ? screenOut?.id : "",
+    view: myView,
   });
 }
+
+/** The call screen says how large it shows the other side's camera; they send no more than that. */
+export function setView(w: number, h: number) {
+  const dpr = window.devicePixelRatio || 1;
+  const next = { w: Math.round(w * dpr), h: Math.round(h * dpr) };
+  if (Math.abs(next.w - myView.w) < 40 && Math.abs(next.h - myView.h) < 40) return;
+  myView = next;
+  window.clearTimeout(viewTimer);
+  viewTimer = window.setTimeout(sendState, 400);
+}
+let viewTimer: number | undefined;
 document.addEventListener("visibilitychange", sendState);
 
 /**
@@ -399,6 +491,7 @@ function restartIce() {
         await conn.setLocalDescription({ type: "rollback" });
       if (conn.signalingState !== "stable" || pc !== conn) return;
       const offer = await conn.createOffer({ iceRestart: true });
+      offer.sdp = ownSdp(offer.sdp);
       await conn.setLocalDescription(offer);
       signal({ type: "offer", sdp: offer.sdp });
     })().catch(() => {});
@@ -406,7 +499,11 @@ function restartIce() {
   // Check again later; a restart that went nowhere (signaling was down too) is simply repeated.
   restartTimer = window.setTimeout(
     () => {
-      if (pc === conn && conn.connectionState !== "connected") restartIce();
+      if (pc !== conn) return;
+      if (conn.connectionState !== "connected") return restartIce();
+      // The link never went down here (the other side asked): the next real drop counts from zero.
+      restarts = 0;
+      downSince = 0;
     },
     Math.min(8000, 2000 * 2 ** attempt),
   );
@@ -424,6 +521,7 @@ function startStats() {
     let bytes = 0;
     let lost = 0;
     let recv = 0;
+    let video: NetStats["video"] = null;
     try {
       const report = await conn.getStats();
       report.forEach((r: any) => {
@@ -433,6 +531,16 @@ function startStats() {
           bytes += r.bytesReceived || 0;
           lost += r.packetsLost || 0;
           recv += r.packetsReceived || 0;
+          if (r.kind === "video" && r.frameWidth && r.framesPerSecond > 0) {
+            const px = r.frameWidth * r.frameHeight;
+            if (!video || px > video.w * video.h)
+              video = {
+                w: r.frameWidth,
+                h: r.frameHeight,
+                fps: Math.round(r.framesPerSecond),
+                codec: (report.get(r.codecId)?.mimeType || "").split("/")[1] || "",
+              };
+          }
         }
       });
     } catch {
@@ -456,7 +564,7 @@ function startStats() {
       weakHint = true;
     }
     useCall.setState({
-      net: { rtt: Math.round(rtt), loss, kbps: Math.round(kbps), quality },
+      net: { rtt: Math.round(rtt), loss, kbps: Math.round(kbps), video, quality },
       weakHint,
     });
   }, 2000);
@@ -565,16 +673,36 @@ async function reviveCamera() {
   }
   cur.getVideoTracks().forEach((tr) => cur.removeTrack(tr));
   cur.addTrack(track);
-  const sender = pc
+  const sender = cameraSlot(pc)?.sender;
+  await sender?.replaceTrack(track).catch(() => {});
+  if (pc) tuneVideo(pc);
+  useCall.setState({ localStream: new MediaStream(cur.getTracks()) });
+}
+
+/** The camera's place in the connection while it sends nothing (off, or ended by the system). */
+const cameraSlot = (conn: RTCPeerConnection) =>
+  conn
     .getTransceivers()
     .find(
       (x) =>
         x.receiver.track.kind === "video" &&
+        x !== screenSlot &&
+        !isPeerScreen(x) &&
         (!x.sender.track || x.sender.track.readyState === "ended"),
-    )?.sender;
-  await sender?.replaceTrack(track).catch(() => {});
+    );
+/** A slot the other side made for its screen: it only receives. */
+const isPeerScreen = (x: RTCRtpTransceiver) => peerScreenMids.has(x.mid || "");
+const peerScreenMids = new Set<string>();
+
+/** A quality picked during the call applies at once, to the camera too. */
+export async function applyQuality(q: Quality) {
+  setQuality(q);
+  const st = useCall.getState();
+  await st.localStream
+    ?.getVideoTracks()[0]
+    ?.applyConstraints(cameraShapes(st.facing).at(q === "max" ? 0 : -1)!)
+    .catch(() => {});
   if (pc) tuneVideo(pc);
-  useCall.setState({ localStream: new MediaStream(cur.getTracks()) });
 }
 
 /** Whether this browser can route call audio to a chosen output (not iOS, where the system decides). */
@@ -599,9 +727,18 @@ function clearCallNotice(chatId: number | null) {
 }
 
 function cleanup(reason = "") {
-  screenTrack?.stop();
-  screenTrack = null;
-  useCall.setState({ sharing: false, peerSharing: false });
+  useCall
+    .getState()
+    .localScreen?.getTracks()
+    .forEach((tr) => tr.stop());
+  screenSlot = soundSlot = screenOut = peerView = null;
+  peerScreenId = "";
+  soundMids.clear();
+  peerScreenMids.clear();
+  myView = { w: 0, h: 0 };
+  window.clearTimeout(viewTimer);
+  signals = Promise.resolve();
+  useCall.setState({ sharing: false, peerSharing: false, localScreen: null, remoteScreen: null });
   stopTone();
   clearCallNotice(useCall.getState().chatId);
   pc?.close();
@@ -634,8 +771,9 @@ function cleanup(reason = "") {
     peerState: { muted: false, cameraOff: false, away: false },
     videoAsk: false,
     chatOpen: false,
-    swapped: false,
+    focus: null,
   });
+  if (useCall.getState().expanded) useCall.getState().setExpanded(false);
   if (reason) {
     window.setTimeout(() => {
       if (useCall.getState().phase === "ended")
@@ -654,6 +792,8 @@ export const useCall = create<CallState>((set, getState) => ({
   video: false,
   localStream: null,
   remoteStream: null,
+  remoteScreen: null,
+  localScreen: null,
   muted: false,
   cameraOff: false,
   outputId: "",
@@ -665,7 +805,8 @@ export const useCall = create<CallState>((set, getState) => ({
   peerState: { muted: false, cameraOff: false, away: false },
   videoAsk: false,
   chatOpen: false,
-  swapped: false,
+  focus: null,
+  expanded: false,
   answeredAt: 0,
   endReason: "",
   sharing: false,
@@ -765,16 +906,13 @@ export const useCall = create<CallState>((set, getState) => ({
         return;
       }
       stream.addTrack(track);
-      // While the screen is shared it has the video slot; the camera takes it when sharing stops.
-      if (!getState().sharing) {
-        const free = pc
-          ?.getTransceivers()
-          .find((tr) => tr.receiver.track.kind === "video" && !tr.sender.track);
-        if (free) {
-          await free.sender.replaceTrack(track);
-          free.direction = "sendrecv"; // fires negotiationneeded
-        } else pc?.addTrack(track, stream);
-      }
+      const free = pc && cameraSlot(pc);
+      if (free) {
+        await free.sender.replaceTrack(track);
+        free.sender.setStreams?.(stream);
+        free.direction = "sendrecv"; // fires negotiationneeded
+      } else pc?.addTrack(track, stream);
+      if (pc) await preferCodecs(pc);
       set({
         video: true,
         cameraOff: false,
@@ -814,13 +952,9 @@ export const useCall = create<CallState>((set, getState) => ({
       const cur = getState().localStream || stream;
       cur.addTrack(track);
       // The video slot from the start of the call is still there, so no renegotiation is needed.
-      if (!getState().sharing) {
-        const slot = pc
-          ?.getTransceivers()
-          .find((x) => x.receiver.track.kind === "video" && !x.sender.track);
-        if (slot) await slot.sender.replaceTrack(track).catch(() => {});
-        else pc?.addTrack(track, cur);
-      }
+      const slot = pc && cameraSlot(pc);
+      if (slot) await slot.sender.replaceTrack(track).catch(() => {});
+      else pc?.addTrack(track, cur);
       if (pc) tuneVideo(pc);
       set({
         cameraOff: false,
@@ -841,57 +975,58 @@ export const useCall = create<CallState>((set, getState) => ({
     const st = getState();
     const conn = pc;
     if (!conn) return;
-    if (st.sharing && screenTrack) {
-      const sender = conn.getSenders().find((x) => x.track === screenTrack);
-      const camTrack = st.localStream?.getVideoTracks()[0] || null;
-      screenTrack.stop();
-      screenTrack = null;
-      await sender?.replaceTrack(st.cameraOff ? null : camTrack).catch(() => {});
-      set({ sharing: false });
+    if (st.sharing) {
+      st.localScreen?.getTracks().forEach((tr) => tr.stop());
+      set({ sharing: false, localScreen: null, focus: st.focus === "myscreen" ? null : st.focus });
       signal({ type: "screen", on: false });
+      for (const slot of [screenSlot, soundSlot]) {
+        await slot?.sender.replaceTrack(null).catch(() => {});
+        if (slot) slot.direction = "inactive";
+      }
       sendState();
-      tuneVideo(conn);
       return;
     }
-    let track: MediaStreamTrack;
+    let display: MediaStream;
     try {
-      const display = await navigator.mediaDevices.getDisplayMedia(SCREEN_CAPTURE);
-      track = display.getVideoTracks()[0];
+      display = await captureScreen();
     } catch (e) {
-      // Closing the picker is not an error; the system refusing to capture is.
-      if ((e as DOMException)?.name !== "NotAllowedError" || /system/i.test(String(e)))
-        useApp.getState().toast(t("call.shareFailed"), "error");
+      if (!pickerClosed(e)) useApp.getState().toast(t("call.shareFailed"), "error");
       return;
     }
     // The call may have ended, or another share started, while the picker was open.
     if (pc !== conn || getState().sharing) {
-      track.stop();
+      display.getTracks().forEach((tr) => tr.stop());
       return;
     }
-    (track as MediaStreamTrack & { contentHint: string }).contentHint = "detail";
-    screenTrack = track;
+    const track = display.getVideoTracks()[0];
+    const sound = display.getAudioTracks()[0];
     track.addEventListener("ended", () => {
-      if (screenTrack === track) getState().toggleShare();
+      if (getState().localScreen === display) getState().toggleShare();
     });
+    set({ sharing: true, video: true, localScreen: display });
+    screenOut ||= new MediaStream();
+    const codecs = await bestCodecs("screen"); // before the slot exists: its offer goes out at once
+    // Said before the offer, so the other side knows what the new stream is when it arrives.
+    signal({ type: "screen", on: true, id: screenOut.id });
     try {
-      const sender = conn.getSenders().find((x) => x.track?.kind === "video");
-      const free = conn
-        .getTransceivers()
-        .find((tr) => tr.receiver.track.kind === "video" && !tr.sender.track);
-      if (sender) await sender.replaceTrack(track);
-      else if (free) {
-        await free.sender.replaceTrack(track);
-        free.direction = "sendrecv"; // fires negotiationneeded
-      } else conn.addTrack(track, getState().localStream || new MediaStream([track]));
+      const init: RTCRtpTransceiverInit = { direction: "sendonly", streams: [screenOut] };
+      if (screenSlot) {
+        await screenSlot.sender.replaceTrack(track);
+        screenSlot.direction = "sendonly";
+      } else {
+        screenSlot = conn.addTransceiver(track, init);
+        prefer(screenSlot, codecs);
+      }
+      if (sound && soundSlot) {
+        await soundSlot.sender.replaceTrack(sound);
+        soundSlot.direction = "sendonly";
+      } else if (sound) soundSlot = conn.addTransceiver(sound, init);
     } catch {
-      track.stop();
-      if (screenTrack === track) screenTrack = null;
+      if (getState().localScreen === display) await getState().toggleShare();
       useApp.getState().toast(t("call.shareFailed"), "error");
       return;
     }
     if (pc !== conn) return;
-    set({ sharing: true, video: true });
-    signal({ type: "screen", on: true });
     sendState();
     tuneVideo(conn);
   },
@@ -901,13 +1036,15 @@ export const useCall = create<CallState>((set, getState) => ({
     if (!st.video || !st.localStream || st.cameraOff) return;
     const facing = st.facing === "user" ? "environment" : "user";
     const stream = st.localStream;
-    const sender = pc?.getSenders().find((s) => s.track?.kind === "video");
+    const sender = pc
+      ?.getSenders()
+      .find((s) => s.track?.kind === "video" && s !== screenSlot?.sender);
     const old = stream.getVideoTracks();
     let track: MediaStreamTrack;
     try {
       // Same constraints as the first camera; a bare facingMode request falls back to 640×480.
       track = (
-        await navigator.mediaDevices.getUserMedia({ video: camera(facing) })
+        await navigator.mediaDevices.getUserMedia({ video: cameraShapes(facing)[0] })
       ).getVideoTracks()[0];
     } catch {
       // Many Android phones open one camera at a time: let go of this one, then take the other.
@@ -947,8 +1084,14 @@ export const useCall = create<CallState>((set, getState) => ({
     set({ chatOpen: v });
   },
 
-  toggleSwap() {
-    set({ swapped: !getState().swapped });
+  setFocus(p) {
+    set({ focus: p });
+  },
+
+  setExpanded(v) {
+    set({ expanded: v });
+    if (v) document.documentElement.requestFullscreen?.().catch(() => {});
+    else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   },
 
   dismissVideoAsk() {
@@ -968,6 +1111,12 @@ useCall.subscribe((st) => {
     // stop() (camera off, flip, hang up) does not fire "ended"; only the system does.
     tr.addEventListener("ended", () => window.setTimeout(recover, 300));
   });
+});
+
+// Escape leaves the browser's full screen; the call goes back into the window with it.
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && useCall.getState().expanded)
+    useCall.setState({ expanded: false });
 });
 
 // --- signaling events from the server ---
@@ -1031,6 +1180,7 @@ async function onAccepted() {
     !pc.getTransceivers().some((x) => x.receiver.track.kind === "video")
   )
     pc.addTransceiver("video", { direction: "recvonly" });
+  await preferCodecs(pc);
   const offer = await pc.createOffer();
   await pc.setLocalDescription(offer);
   tuneVideo(pc);
@@ -1071,21 +1221,29 @@ onEvent("call_handled", (d) => {
   if (d.callId === useCall.getState().callId && useCall.getState().phase === "incoming") cleanup();
 });
 
-onEvent("call_signal", async (d) => {
+/** One at a time and in order: a candidate must not overtake the description it belongs to. */
+let signals: Promise<void> = Promise.resolve();
+onEvent("call_signal", (d) => {
+  signals = signals.then(() => onSignal(d));
+});
+
+async function onSignal(d: { callId: string; data: unknown }) {
   if (d.callId !== useCall.getState().callId || !pc) return;
   const data = d.data as { type: string; sdp?: string; candidate?: RTCIceCandidateInit };
   try {
     if (data.type === "offer") {
       const collision = makingOffer || pc.signalingState !== "stable";
       if (collision && isCaller) return; // impolite side: our own offer wins
-      await pc.setRemoteDescription({ type: "offer", sdp: data.sdp }); // the polite side rolls back
+      await pc.setRemoteDescription({ type: "offer", sdp: peerSdp(data.sdp) }); // the polite side rolls back
       const answer = await pc.createAnswer();
+      answer.sdp = ownSdp(answer.sdp);
       await pc.setLocalDescription(answer);
       tuneVideo(pc);
       signal({ type: "answer", sdp: answer.sdp });
       for (const c of pendingCandidates.splice(0)) await pc.addIceCandidate(c);
     } else if (data.type === "answer") {
-      await pc.setRemoteDescription({ type: "answer", sdp: data.sdp });
+      await pc.setRemoteDescription({ type: "answer", sdp: peerSdp(data.sdp) });
+      tuneVideo(pc);
       for (const c of pendingCandidates.splice(0)) await pc.addIceCandidate(c);
     } else if (data.type === "restart") {
       if (isCaller) restartIce();
@@ -1095,16 +1253,33 @@ onEvent("call_signal", async (d) => {
         cameraOff?: boolean;
         away?: boolean;
         sharing?: boolean;
+        screenId?: string;
+        view?: { w: number; h: number };
       };
+      if (x.screenId) peerScreenId = x.screenId;
+      if (x.view && (x.view.w !== peerView?.w || x.view.h !== peerView?.h)) {
+        peerView = x.view;
+        tuneVideo(pc);
+      }
       useCall.setState({
         // Sent again after a reconnect, when the "screen" message itself may have been lost.
         ...(typeof x.sharing === "boolean" && { peerSharing: x.sharing }),
+        ...(x.sharing === false && { remoteScreen: null }),
         ...(x.sharing && { video: true }),
         peerState: { muted: !!x.muted, cameraOff: !!x.cameraOff, away: !!x.away },
       });
     } else if (data.type === "screen") {
-      const on = !!(data as unknown as { on?: boolean }).on;
-      useCall.setState(on ? { peerSharing: true, video: true } : { peerSharing: false });
+      const x = data as unknown as { on?: boolean; id?: string };
+      if (x.id) peerScreenId = x.id;
+      useCall.setState((st) =>
+        x.on
+          ? { peerSharing: true, video: true }
+          : {
+              peerSharing: false,
+              remoteScreen: null,
+              focus: st.focus === "screen" ? null : st.focus,
+            },
+      );
     } else if (data.type === "video-on") {
       const st = useCall.getState();
       if (!st.localStream?.getVideoTracks().length) useCall.setState({ videoAsk: true });
@@ -1115,7 +1290,7 @@ onEvent("call_signal", async (d) => {
   } catch (e) {
     console.warn("call signaling", e);
   }
-});
+}
 
 onEvent("call_ended", (d) => {
   const st = useCall.getState();

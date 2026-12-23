@@ -4,6 +4,22 @@ import { translate } from "./i18n";
 import { grab, mediaProblem } from "./media";
 import { chime } from "./notify";
 import { isIOS } from "./pwa";
+import {
+  bestCodecs,
+  cameraShapes,
+  captureScreen,
+  ceiling,
+  codecFirst,
+  codecOf,
+  pickerClosed,
+  playable,
+  quickStart,
+  shapeOf,
+  soundRate,
+  stereo,
+  tuneVoice,
+  voiceRate,
+} from "./quality";
 import { useApp } from "./store";
 import { releaseMic } from "./voice";
 import { onEvent, wsSend } from "./ws";
@@ -81,6 +97,8 @@ interface GCInfo {
   meeting?: boolean;
   lobby?: boolean;
   host?: number;
+  /** The picture codecs everyone here can play, best first. */
+  codecs?: string[];
 }
 
 export interface GCComment {
@@ -92,10 +110,10 @@ export interface GCComment {
   at: number;
 }
 
-/** Each person's streams: microphone, camera, screen. */
+/** Each person's streams: microphone, camera, screen and what the shared screen plays. */
 export type GCStreams = Record<
   number,
-  { mic?: MediaStream; cam?: MediaStream; screen?: MediaStream }
+  { mic?: MediaStream; cam?: MediaStream; screen?: MediaStream; sound?: MediaStream }
 >;
 
 interface GCState {
@@ -135,8 +153,11 @@ interface GCState {
   startMeeting(title: string, users: number[], lobby: boolean): Promise<void>;
   /** The host rings more people into the meeting. */
   inviteMore(users: number[]): void;
-  /** Whose camera or screen this device shows now; the server sends only those. */
-  setView(users: number[]): void;
+  /**
+   * Whose camera or screen this device shows now, and how many pixels high; the server sends only
+   * those, each in the size that suits it.
+   */
+  setView(users: Record<number, number>): void;
   answerInvite(join: boolean): void;
   leave(): void;
   end(): void;
@@ -187,65 +208,125 @@ function senderAt(i: number): RTCRtpSender | undefined {
   return pc?.getTransceivers()[i]?.sender;
 }
 
-/** Puts my current tracks on the three slots the server reserved (mic, camera, screen). */
+/** Puts my current tracks on the slots the server reserved (mic, camera, screen, its sound). */
 async function attachTracks() {
   const st = useGroupCall.getState();
   const mic = st.local?.getAudioTracks()[0] || null;
   const cam = (st.camOn && st.local?.getVideoTracks()[0]) || null;
   const scr = (st.screenOn && st.screen?.getVideoTracks()[0]) || null;
+  const snd = (st.screenOn && st.screen?.getAudioTracks()[0]) || null;
+  // The sizes are set before a track starts, so its first moments are not sent at the wrong one.
+  await tuneSend(cam, scr);
   await Promise.all([
     senderAt(0)?.replaceTrack(mic),
     senderAt(1)?.replaceTrack(cam),
     senderAt(2)?.replaceTrack(scr),
+    senderAt(3)?.replaceTrack(snd),
   ]);
-  tuneSend(true);
+  await tuneSend(cam, scr);
 }
 
 /**
- * How much my camera sends depends on how many people are in the room: each of them may be
- * showing it on a small tile, and phones on mobile data receive many at once. Fewer bits and a
- * smaller picture as the room grows keep a big meeting smooth for everyone.
+ * The camera goes out in up to three sizes and a screen in two, and the server gives each viewer the
+ * one that suits them. It says (gc_layers) which sizes anybody is watching right now; the others
+ * are not even encoded. A bit per size: 1 small, 2 medium, 4 full.
  */
-let sentTier = -1;
-function tuneSend(force = false) {
-  const n = useGroupCall.getState().info?.participants.length || 1;
-  const tier = n >= 9 ? 2 : n >= 4 ? 1 : 0;
-  if (!pc || (!force && tier === sentTier)) return;
-  sentTier = tier;
-  const set = async (
-    sender: RTCRtpSender | undefined,
-    bitrate: number,
-    scale: number,
-    prefer: "balanced" | "maintain-resolution",
-  ) => {
-    if (!sender?.track) return;
-    const prm = sender.getParameters();
-    if (!prm.encodings?.length) return;
-    prm.encodings.forEach((e) => {
-      e.maxBitrate = bitrate;
-      e.scaleResolutionDownBy = scale;
-    });
-    (prm as RTCRtpSendParameters & { degradationPreference?: string }).degradationPreference =
-      prefer;
-    await sender.setParameters(prm).catch(() => {});
-  };
-  set(senderAt(1), [1_200_000, 650_000, 320_000][tier], [1, 1.5, 2][tier], "balanced");
+let wantCam = 7;
+let wantScreen = 4;
+/** One change at a time: setParameters refuses parameters read before another change. */
+let tuning: Promise<void> = Promise.resolve();
+function tuneSend(cam?: MediaStreamTrack | null, scr?: MediaStreamTrack | null) {
+  tuning = tuning
+    .then(async () => {
+      await tuneVoice(senderAt(0), voiceRate());
+      await tuneVoice(senderAt(3), soundRate());
+      await tunePicture(senderAt(1), cam ?? senderAt(1)?.track, "camera", wantCam);
+      await tunePicture(senderAt(2), scr ?? senderAt(2)?.track, "screen", wantScreen);
+    })
+    .catch(() => {});
+  return tuning;
+}
+
+const RANK: Record<string, number> = { q: 0, h: 1, f: 2 };
+async function tunePicture(
+  sender: RTCRtpSender | undefined,
+  track: MediaStreamTrack | null | undefined,
+  what: "camera" | "screen",
+  want: number,
+) {
+  if (!sender || !track) return;
+  const p = sender.getParameters();
+  if (!p.encodings?.length) return;
+  const { w, h, fps } = shapeOf(track);
+  const short = Math.min(w, h);
+  const codec = codecOf(p);
+  const many = p.encodings.length > 1;
+  p.encodings.forEach((e) => {
+    const rank = many ? (RANK[e.rid || "f"] ?? 2) : 2;
+    // Medium is about 540 lines and small about 270, whatever the camera gives.
+    const by = rank === 2 ? 1 : rank === 1 ? Math.max(2, short / 540) : Math.max(4, short / 270);
+    const rate = rank === 0 ? 15 : what === "screen" && rank === 1 ? 10 : fps;
+    e.scaleResolutionDownBy = by;
+    e.maxFramerate = Math.ceil(rate);
+    // The smaller ones are there for small tiles and weak links, so they stay light.
+    const most = rank === 2 ? Infinity : rank === 1 ? 1_200_000 : 350_000;
+    e.maxBitrate = Math.min(most, ceiling(what, w / by, h / by, rate, codec));
+    e.active = !many || !!(want & (1 << rank));
+    // VP9 and AV1 send separate sizes only when told that each of them is a plain stream.
+    if (many && (codec === "vp9" || codec === "av1"))
+      (e as RTCRtpEncodingParameters & { scalabilityMode?: string }).scalabilityMode = "L1T2";
+  });
   // A screen is read, not watched: it keeps its resolution and gives up frame rate.
-  set(senderAt(2), [3_000_000, 2_500_000, 2_000_000][tier], 1, "maintain-resolution");
+  (p as RTCRtpSendParameters & { degradationPreference?: string }).degradationPreference =
+    what === "screen" ? "maintain-resolution" : "balanced";
+  await sender.setParameters(p).catch((e) => console.warn("call quality", e));
+}
+
+onEvent("gc_layers", (d: { id: string; cam: number; screen: number }) => {
+  if (d.id !== useGroupCall.getState().info?.id) return;
+  wantCam = d.cam;
+  wantScreen = d.screen;
+  tuneSend();
+});
+
+/** What this device plays, and which codecs it sends well; asked once. */
+let plays: Promise<string[]> | null = null;
+let sends: Promise<{ cam: string[]; screen: string[] }> | null = null;
+async function caps() {
+  plays ||= playable();
+  return { layers: true, codecs: await plays };
+}
+/** My codecs for this room: the best ones I can send and everybody in it can play. */
+async function roomCodecs() {
+  sends = Promise.all([bestCodecs("room"), bestCodecs("screen")]).then(([cam, screen]) => ({
+    cam,
+    screen,
+  }));
+  const { cam, screen } = await sends;
+  const all = useGroupCall.getState().info?.codecs || ["vp8"];
+  const only = (l: string[]) => [...l.filter((c) => all.includes(c)), "vp8"];
+  return { cam: only(cam), screen: only(screen) };
 }
 
 // --- which pictures this device shows -----------------------------------------------------------
 
-let wantView: number[] | null = null;
+let wantView: Record<number, number> | null = null;
 let sentView = "";
 /** Nothing is shown while the call is tucked away or the app is in the background. */
 function pushView() {
   const st = useGroupCall.getState();
   if (!st.info || wantView === null) return;
-  const ids = st.minimized || document.visibilityState === "hidden" ? [] : wantView;
-  const key = ids.join(",");
+  const off = st.minimized || document.visibilityState === "hidden";
+  const users = off ? [] : Object.keys(wantView).map(Number);
+  const sizes: Record<number, string> = {};
+  for (const u of users) {
+    const px = wantView[u];
+    // Not measured yet (0): the full picture. Otherwise the smallest size that is not blown up.
+    sizes[u] = !px || px > 600 ? "f" : px > 290 ? "h" : "q";
+  }
+  const key = JSON.stringify(sizes);
   if (key === sentView) return;
-  if (send("gc_view", { users: ids })) sentView = key;
+  if (send("gc_view", { users, sizes })) sentView = key;
 }
 document.addEventListener("visibilitychange", pushView);
 
@@ -307,10 +388,10 @@ async function createPeer() {
   const conn = new RTCPeerConnection({ iceServers, bundlePolicy: "max-bundle" });
   conn.ontrack = (e) => {
     const sid = e.streams[0]?.id || "";
-    const m = /^u(\d+)-(mic|cam|screen)$/.exec(sid);
+    const m = /^u(\d+)-(mic|cam|screen|sound)$/.exec(sid);
     if (!m) return;
     const uid = Number(m[1]);
-    const source = m[2] as "mic" | "cam" | "screen";
+    const source = m[2] as "mic" | "cam" | "screen" | "sound";
     const stream = e.streams[0];
     useGroupCall.setState((st) => ({
       streams: { ...st.streams, [uid]: { ...st.streams[uid], [source]: stream } },
@@ -387,7 +468,7 @@ async function rejoin() {
   signals = Promise.resolve();
   rejoining = true;
   useGroupCall.setState({ streams: {} });
-  send("gc_join", { mode: info.mode });
+  send("gc_join", { mode: info.mode, ...(await caps()) });
 }
 
 /** Signals are handled one at a time: two offers at once would answer each other's description. */
@@ -406,20 +487,33 @@ async function onSignal(d: {
     return;
   }
   if (!d.sdp) return;
-  await pc.setRemoteDescription(d.sdp);
+  const conn = pc;
+  // This device sends with the first codec of the server's list, so the best one goes to the top.
+  const mine = await roomCodecs();
+  const isSound = (mid: string, lines: string[]) =>
+    mid === "3" || lines.some((l) => /^a=(msid:|ssrc:\d+ msid:)u\d+-sound/.test(l));
+  const soundMids = new Set<string>();
+  let sdp = codecFirst(d.sdp.sdp || "", "1", mine.cam);
+  sdp = quickStart(codecFirst(sdp, "2", mine.screen));
+  sdp = stereo(sdp, (mid, lines) => isSound(mid, lines) && !!soundMids.add(mid));
+  if (pc !== conn) return;
+  await conn.setRemoteDescription({ type: "offer", sdp });
   if (first) {
     first = false;
-    // The first three slots are what this device sends; they stay "send only" for the whole call
+    // The first four slots are what this device sends; they stay "send only" for the whole call
     // so a camera or screen can start later by swapping the track, without a new offer.
-    pc.getTransceivers()
-      .slice(0, 3)
+    conn
+      .getTransceivers()
+      .slice(0, 4)
       .forEach((tr) => (tr.direction = "sendonly"));
     await attachTracks();
   }
-  for (const c of pendingCands.splice(0)) pc.addIceCandidate(c).catch(() => {});
-  const answer = await pc.createAnswer();
-  await pc.setLocalDescription(answer);
-  send("gc_signal", { sdp: { type: "answer", sdp: pc.localDescription!.sdp } });
+  for (const c of pendingCands.splice(0)) conn.addIceCandidate(c).catch(() => {});
+  const answer = await conn.createAnswer();
+  answer.sdp = stereo(answer.sdp || "", (mid) => soundMids.has(mid));
+  await conn.setLocalDescription(answer);
+  send("gc_signal", { sdp: { type: "answer", sdp: conn.localDescription!.sdp } });
+  tuneSend(); // the codec may have changed, and with it what the picture needs
 }
 
 /** Who is talking: a level meter on every microphone (mine included), checked 5 times a second. */
@@ -488,7 +582,8 @@ function startMeters() {
 function cleanup() {
   wantView = null;
   sentView = "";
-  sentTier = -1;
+  wantCam = 7;
+  wantScreen = 4;
   const st = useGroupCall.getState();
   st.local?.getTracks().forEach((tr) => tr.stop());
   st.screen?.getTracks().forEach((tr) => tr.stop());
@@ -594,7 +689,7 @@ export const useGroupCall = create<GCState>((set, getState) => ({
       toast("gc.failed", "error");
       return;
     }
-    if (!wsSend("gc_join", { mode: "meeting", title, users, lobby })) {
+    if (!wsSend("gc_join", { mode: "meeting", title, users, lobby, ...(await caps()) })) {
       cleanup();
       toast("gc.offline", "error");
     }
@@ -629,7 +724,7 @@ export const useGroupCall = create<GCState>((set, getState) => ({
       toast("gc.failed", "error");
       return;
     }
-    if (!wsSend("gc_join", { ...target, mode, space: !!space })) {
+    if (!wsSend("gc_join", { ...target, mode, space: !!space, ...(await caps()) })) {
       cleanup();
       toast("gc.offline", "error");
     }
@@ -708,18 +803,16 @@ export const useGroupCall = create<GCState>((set, getState) => ({
     }
     try {
       const cam = await grab([
-        {
-          video: {
-            facingMode: "user",
-            width: { ideal: 960 },
-            height: { ideal: 540 },
-            frameRate: { ideal: 24, max: 30 },
-          },
-        },
+        ...cameraShapes("user", true).map((video) => ({ video })),
         { video: { facingMode: "user" } },
         { video: true },
       ]);
-      const local = new MediaStream([...(st.local?.getTracks() || []), ...cam.getVideoTracks()]);
+      const now = getState();
+      if (now.info?.id !== st.info.id || now.camOn) {
+        cam.getTracks().forEach((tr) => tr.stop()); // left, or tapped twice, while it started
+        return;
+      }
+      const local = new MediaStream([...(now.local?.getTracks() || []), ...cam.getVideoTracks()]);
       set({ camOn: true, local });
       await attachTracks();
       send("gc_state", { video: true });
@@ -740,17 +833,13 @@ export const useGroupCall = create<GCState>((set, getState) => ({
     }
     try {
       const room = st.info.id;
-      const screen = await navigator.mediaDevices.getDisplayMedia({
-        video: { width: { max: 1920 }, height: { max: 1080 }, frameRate: { ideal: 15, max: 20 } },
-        audio: false,
-      });
+      const screen = await captureScreen();
       // The call may have ended, or another share started, while the picker was open.
       if (getState().info?.id !== room || getState().screenOn) {
         screen.getTracks().forEach((tr) => tr.stop());
         return;
       }
       screen.getVideoTracks().forEach((tr) => {
-        (tr as MediaStreamTrack & { contentHint: string }).contentHint = "detail";
         tr.addEventListener("ended", () => {
           if (getState().screen === screen) getState().toggleScreen();
         });
@@ -759,9 +848,7 @@ export const useGroupCall = create<GCState>((set, getState) => ({
       await attachTracks();
       send("gc_state", { screen: true });
     } catch (e) {
-      // Closing the picker is not an error; the system refusing to capture is.
-      if ((e as DOMException)?.name !== "NotAllowedError" || /system/i.test(String(e)))
-        toast("call.shareFailed", "error");
+      if (!pickerClosed(e)) toast("call.shareFailed", "error");
     }
   },
 
@@ -896,7 +983,6 @@ onEvent("gc_update", (d: GCInfo) => {
   const streams: GCStreams = {};
   for (const [k, v] of Object.entries(st.streams)) if (ids.has(Number(k))) streams[Number(k)] = v;
   useGroupCall.setState({ info: d, streams });
-  tuneSend();
 });
 onEvent("gc_muted", () => {
   const st = useGroupCall.getState();
