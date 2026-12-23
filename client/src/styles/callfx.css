@@ -1,0 +1,607 @@
+/* =====================================================================
+   Motion graphics of calls and meetings. The living shape around the photo is a canvas
+   (app/CallOrb.tsx) and tiles move by app/stageMotion.ts; the rest is here. Only transform,
+   opacity, clip-path and small shadows move, so a video never waits for a decoration.
+   ===================================================================== */
+:root {
+  --fx-2: color-mix(in srgb, var(--accent) 45%, #a855f7);
+  --fx-glide: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@supports (color: oklch(from red l c h)) {
+  :root {
+    --fx-2: oklch(from var(--accent) 0.68 0.19 calc(h + 78));
+  }
+}
+
+/* ---------- one to one ---------- */
+.cp-orb {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 420px;
+  height: 420px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  /* read by the canvas: its two colours */
+  color: var(--accent);
+  border: 0 solid var(--fx-2);
+}
+.cp-portrait .avatar {
+  animation: fx-portrait 620ms var(--spring) both;
+}
+.cp-portrait.ringing .avatar {
+  animation:
+    fx-portrait 620ms var(--spring) both,
+    fx-breathe 2.4s ease-in-out 620ms infinite;
+}
+@keyframes fx-portrait {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+}
+@keyframes fx-breathe {
+  50% {
+    transform: scale(1.045);
+  }
+}
+.cp-center h2,
+.cp-state {
+  position: relative; /* above the shape */
+}
+.call-panel.full .cp-center h2 {
+  animation: fx-rise 520ms var(--fx-glide) 90ms both;
+}
+.call-panel.full .cp-state {
+  animation: fx-rise 520ms var(--fx-glide) 160ms both;
+}
+@keyframes fx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* the picture opens out of the photo, and closes back into it when it goes */
+.cp-remote {
+  clip-path: circle(0 at 50% 40%);
+  transition:
+    opacity 260ms ease 140ms,
+    clip-path 420ms var(--fx-glide);
+}
+.call-panel.video .cp-remote {
+  clip-path: circle(120% at 50% 40%);
+  transition:
+    opacity 120ms ease,
+    clip-path 900ms cubic-bezier(0.3, 0, 0.1, 1);
+}
+.call-panel {
+  transition: background-color 500ms ease;
+}
+.call-panel.video {
+  background-color: #0b0c10;
+  transition: background-color 400ms ease 500ms;
+}
+/* the controls belong at the bottom, away from the face */
+.call-panel.video .cp-pill {
+  margin-top: auto;
+}
+.pip-pic {
+  animation: fx-pip 520ms var(--spring) both;
+  transition: box-shadow 200ms ease;
+}
+/* until its first picture arrives a small view shimmers */
+.pip-pic::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, #16181e 30%, #2b2f3a 50%, #16181e 70%) 0 0 / 220% 100%;
+  animation: fx-wait 1.4s linear 4;
+}
+.pip-pic video {
+  position: relative;
+}
+@keyframes fx-wait {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@keyframes fx-pip {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+/* a screen arrives: one pass of light over it */
+.cp-sweep {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.call-panel > .cp-sweep {
+  z-index: -1;
+}
+.cp-sweep::before {
+  content: "";
+  position: absolute;
+  inset: -20% -60%;
+  background: linear-gradient(
+    105deg,
+    transparent 42%,
+    color-mix(in srgb, var(--accent) 34%, transparent) 47%,
+    rgba(255, 255, 255, 0.42) 50%,
+    color-mix(in srgb, var(--fx-2) 34%, transparent) 53%,
+    transparent 58%
+  );
+  opacity: 0;
+  animation: fx-sweep 1100ms cubic-bezier(0.4, 0, 0.2, 1) 160ms;
+}
+@keyframes fx-sweep {
+  0% {
+    opacity: 1;
+    transform: translateX(-60%);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(60%);
+  }
+}
+
+/* controls: the symbol springs when it changes, and turning something on sends out a ring */
+.cp-btn,
+.gc-btn {
+  position: relative;
+}
+.cp-btn > svg,
+.gc-btn > svg {
+  animation: fx-icon 420ms var(--spring);
+}
+@keyframes fx-icon {
+  0% {
+    transform: scale(0.55) rotate(-18deg);
+  }
+}
+.cp-btn.on::after,
+.gc-btn.on::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  border: 2px solid var(--accent);
+  opacity: 0;
+  animation: fx-ring 560ms ease-out;
+}
+.cp-btn.on::after {
+  inset: 0;
+  border-radius: 13px;
+}
+.gc-btn.on::after {
+  top: 0;
+  left: 50%;
+  width: 52px;
+  height: 52px;
+  margin-left: -26px;
+  border-color: #f5f5f7;
+  border-radius: 50%;
+}
+@keyframes fx-ring {
+  from {
+    opacity: 0.8;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .cp-btn > svg {
+    transition: transform 260ms var(--spring);
+  }
+  .cp-btn:hover > svg {
+    transform: scale(1.14);
+  }
+  .cp-btn.end:hover > svg,
+  .gc-btn.leave:hover > svg {
+    transform: rotate(-12deg) scale(1.08);
+  }
+}
+
+/* an incoming call: the green button calls for a finger */
+.cp-big {
+  position: relative;
+  animation: fx-rise 560ms var(--spring) 220ms both;
+}
+.cp-big.accept {
+  animation-delay: 300ms;
+}
+.cp-big.accept::before,
+.cp-big.accept::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 66px;
+  height: 66px;
+  margin-left: -33px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: fx-call 2s ease-out infinite;
+}
+.cp-big.accept::after {
+  animation-delay: 1s;
+}
+.cp-big > svg {
+  position: relative;
+  z-index: 1;
+}
+@keyframes fx-call {
+  0% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2);
+  }
+}
+.cp-hd {
+  animation: fx-pop 420ms var(--spring);
+}
+.cp-ask,
+.cp-hint,
+.cp-peer-state > span {
+  animation: fx-pop 380ms var(--spring) both;
+}
+@keyframes fx-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* ---------- meetings ---------- */
+.gc-view {
+  isolation: isolate;
+  overflow: hidden;
+  animation: fx-open 620ms var(--fx-glide);
+}
+@keyframes fx-open {
+  from {
+    opacity: 0;
+    clip-path: circle(12% at 50% 88%);
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    clip-path: circle(130% at 50% 88%);
+  }
+}
+.gc-view::before,
+.gc-view::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 90vmax;
+  height: 90vmax;
+  pointer-events: none;
+  opacity: 0.34;
+  background: radial-gradient(closest-side, var(--fx-a, var(--accent)), transparent);
+  animation: fx-drift 26s ease-in-out infinite alternate;
+}
+.gc-view::before {
+  top: -48vmax;
+  left: -30vmax;
+}
+.gc-view::after {
+  --fx-a: var(--fx-2);
+  right: -34vmax;
+  bottom: -52vmax;
+  animation-duration: 32s;
+  animation-direction: alternate-reverse;
+}
+/* While there are pictures the light stands still: the device has better things to draw. */
+.gc-view.busy::before,
+.gc-view.busy::after,
+html.away .gc-view::before,
+html.away .gc-view::after {
+  animation-play-state: paused;
+}
+@keyframes fx-drift {
+  from {
+    transform: translate(-6%, -4%) scale(0.9);
+  }
+  to {
+    transform: translate(16%, 14%) scale(1.15);
+  }
+}
+.gc-body {
+  position: relative;
+}
+.gc-tile {
+  background: color-mix(in srgb, #24262d 82%, transparent);
+}
+.gc-ghost {
+  position: absolute !important;
+  z-index: 2;
+  margin: 0;
+  pointer-events: none;
+}
+.gc-ghost canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* who speaks: the edge glows as loud as the voice (--level, see showLevel) */
+.gc-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow:
+    inset 0 0 0 calc(2px + var(--level, 0.4) * 3px) #30d158,
+    inset 0 0 calc(10px + var(--level, 0.4) * 46px) rgba(48, 209, 88, 0.55);
+  transition:
+    opacity 260ms ease,
+    box-shadow 130ms linear;
+}
+.gc-tile.speaking {
+  box-shadow: none;
+}
+.gc-tile.speaking::after {
+  opacity: 1;
+}
+.gc-face {
+  position: relative;
+}
+.gc-face .avatar {
+  position: relative;
+}
+.gc-face::before,
+.gc-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #30d158;
+  opacity: 0;
+  transition:
+    transform 150ms ease-out,
+    opacity 220ms ease;
+}
+.gc-tile.speaking .gc-face {
+  box-shadow: none;
+  transform: scale(calc(1.02 + var(--level, 0.4) * 0.08));
+}
+.gc-tile.speaking .gc-face::before {
+  opacity: 0.34;
+  transform: scale(calc(1.08 + var(--level, 0.4) * 0.3));
+}
+.gc-tile.speaking .gc-face::after {
+  z-index: -1;
+  opacity: 0.16;
+  transform: scale(calc(1.14 + var(--level, 0.4) * 0.72));
+}
+.gc-tile video {
+  transition: opacity 320ms ease;
+}
+.gc-tile video.waiting {
+  opacity: 0;
+}
+/* tiles beside a shared screen are small: the photo makes room for the name */
+.gc-strip .gc-face,
+.gc-corner .gc-face {
+  scale: 0.66;
+  translate: 0 -11px;
+}
+.gc-name,
+.gc-hd {
+  z-index: 2;
+}
+.gc-name svg {
+  flex-shrink: 0;
+}
+.gc-wave {
+  display: inline-block;
+  transform-origin: 70% 90%;
+  animation: fx-wave 1.5s ease-in-out infinite;
+}
+@keyframes fx-wave {
+  0%,
+  55%,
+  100% {
+    transform: rotate(0);
+  }
+  10%,
+  30% {
+    transform: rotate(18deg);
+  }
+  20%,
+  42% {
+    transform: rotate(-12deg);
+  }
+}
+.gc-hd {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  animation: fx-pop 420ms var(--spring);
+}
+
+/* controls and reactions */
+.gc-controls .gc-btn {
+  animation: fx-rise 520ms var(--spring) both;
+}
+.gc-controls .gc-btn:nth-child(1) {
+  animation-delay: 120ms;
+}
+.gc-controls .gc-btn:nth-child(2) {
+  animation-delay: 160ms;
+}
+.gc-controls .gc-btn:nth-child(3) {
+  animation-delay: 200ms;
+}
+.gc-controls .gc-btn:nth-child(4) {
+  animation-delay: 240ms;
+}
+.gc-controls .gc-btn:nth-child(5) {
+  animation-delay: 280ms;
+}
+.gc-controls .gc-btn:nth-child(n + 6) {
+  animation-delay: 320ms;
+}
+.gc-react-row {
+  animation: fx-row 360ms var(--spring);
+}
+@keyframes fx-row {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(18px) scale(0.7);
+  }
+}
+.gc-react-row button {
+  animation: fx-pop 380ms var(--spring) both;
+}
+.gc-react-row button:nth-child(2) {
+  animation-delay: 30ms;
+}
+.gc-react-row button:nth-child(3) {
+  animation-delay: 60ms;
+}
+.gc-react-row button:nth-child(4) {
+  animation-delay: 90ms;
+}
+.gc-react-row button:nth-child(5) {
+  animation-delay: 120ms;
+}
+.gc-react-row button:nth-child(6) {
+  animation-delay: 150ms;
+}
+.gc-bit {
+  position: absolute;
+  z-index: 4;
+  line-height: 1;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.gc-bit.ring {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+}
+.gc-live-dot {
+  animation: fx-live 1.8s ease-in-out infinite;
+}
+@keyframes fx-live {
+  50% {
+    box-shadow: 0 0 0 5px rgba(255, 59, 48, 0.22);
+  }
+}
+.gc-knock {
+  animation: fx-rise 420ms var(--spring) both;
+}
+
+/* an invitation to a meeting: the photo rings */
+.meet-invite > .avatar {
+  animation: fx-invite 1.6s ease-out infinite;
+}
+@keyframes fx-invite {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 16px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .call-panel *,
+  .call-panel *::before,
+  .call-panel *::after,
+  .gc-view,
+  .gc-view::before,
+  .gc-view::after,
+  .gc-view *,
+  .gc-view *::before,
+  .gc-view *::after,
+  .meet-invite > .avatar {
+    animation: none !important;
+  }
+  .cp-remote {
+    clip-path: none !important;
+  }
+}
+:root[data-motion="reduced"] .cp-remote {
+  clip-path: none;
+}
+
+/* ---------- the grid: tiles as near to a camera's own shape as the screen allows ---------- */
+.gc-grid.n3,
+.gc-grid.n4 {
+  grid-template-columns: repeat(2, 1fr);
+}
+.gc-grid.n5,
+.gc-grid.n6,
+.gc-grid.n7,
+.gc-grid.n8,
+.gc-grid.n9 {
+  grid-template-columns: repeat(3, 1fr);
+}
+/* the odd one out sits in the middle of its row */
+.gc-grid.n3 > .gc-tile:nth-child(3) {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: calc(50% - 4px);
+}
+@media (orientation: portrait) and (max-width: 760px) {
+  .gc-grid.n2,
+  .gc-grid.n3 {
+    grid-template-columns: 1fr;
+  }
+  .gc-grid.n3 > .gc-tile:nth-child(3) {
+    width: auto;
+    justify-self: stretch;
+  }
+  .gc-grid.n4,
+  .gc-grid.n5,
+  .gc-grid.n6 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .gc-grid.n5 > .gc-tile:nth-child(5) {
+    grid-column: 1 / -1;
+  }
+}
+/* a wide and low screen (a phone on its side): one row as long as it fits */
+@media (orientation: landscape) and (max-height: 520px) {
+  .gc-grid.n3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .gc-grid.n3 > .gc-tile:nth-child(3) {
+    grid-column: auto;
+    width: auto;
+    justify-self: stretch;
+  }
+}

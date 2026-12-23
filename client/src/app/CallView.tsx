@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { applyQuality, canPickOutput, MEDIA_KICK, type Picture, setView, useCall } from "../call";
 import { Icon } from "../components/Icon";
@@ -10,8 +10,10 @@ import { type Quality, quality, sizeName } from "../quality";
 import { useApp } from "../store";
 import type { Message } from "../types";
 import { CallFloat, useLevel, useStream } from "./CallFloat";
+import { CallOrb, orbOn } from "./CallOrb";
 import { EarGuard } from "./EarGuard";
-import { useMedia, useMobile, useTick } from "./hooks";
+import { useMedia, useMobile, useTick, useVideoShape } from "./hooks";
+import { growFrom } from "./stageMotion";
 import { useZoom } from "./zoom";
 
 // Apple's momentum projection: where a flick would come to rest.
@@ -181,31 +183,6 @@ function useCallMessages(chatId: number | null, watching: boolean) {
   return { unread, bubble, clear: () => setUnread(0) };
 }
 
-/**
- * The shape of what a <video> is showing right now. It changes when either phone turns sideways
- * (the camera then sends wide frames), so the views follow it instead of keeping the first shape.
- */
-function useVideoShape(ref: React.RefObject<HTMLVideoElement>, on: boolean) {
-  const [shape, setShape] = useState<{ w: number; h: number } | null>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!on || !el) return setShape(null);
-    const read = () => {
-      const w = el.videoWidth;
-      const h = el.videoHeight;
-      setShape((s) => (!w || !h ? null : s && s.w === w && s.h === h ? s : { w, h }));
-    };
-    read();
-    el.addEventListener("loadedmetadata", read);
-    el.addEventListener("resize", read);
-    return () => {
-      el.removeEventListener("loadedmetadata", read);
-      el.removeEventListener("resize", read);
-    };
-  }, [ref, on]);
-  return shape;
-}
-
 /** Call panel from the reference: squircle portrait, name, timer and a glass pill of controls. */
 export function CallView({ embedded }: { embedded?: boolean }) {
   const t = useT();
@@ -218,8 +195,9 @@ export function CallView({ embedded }: { embedded?: boolean }) {
   const screenAudio = useStream<HTMLAudioElement>(
     st.remoteScreen?.getAudioTracks().length ? st.remoteScreen : null,
   );
-  // The glow around the photo moves with their voice.
-  const level = useLevel(st.phase === "active" && !st.video ? st.remoteStream : null);
+  // The shape around the photo moves with their voice (a plain glow where motion is unwanted).
+  const orb = orbOn();
+  const level = useLevel(!orb && st.phase === "active" && !st.video ? st.remoteStream : null);
   const live = (stream: MediaStream | null) =>
     !!stream?.getVideoTracks().some((tr) => tr.readyState === "live" && !tr.muted);
   const localHasVideo = !!st.localStream?.getVideoTracks().length && !st.cameraOff;
@@ -303,12 +281,27 @@ export function CallView({ embedded }: { embedded?: boolean }) {
     });
   };
 
-  const showVideo = !!main;
+  // The photo stays until the first picture is really there, instead of a black screen.
+  const mainShape = useVideoShape(mainVideo, !!main);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (!main) return setSeen(false);
+    const id = window.setTimeout(() => setSeen(true), mainShape ? 0 : 2500);
+    return () => window.clearTimeout(id);
+  }, [!main, !mainShape]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Once there is a picture it stays through a change to another one (which has no size at first).
+  const showVideo = !!main && (!!mainShape || seen);
+
+  // A small picture that was tapped opens up into the large one.
+  const tapped = useRef<DOMRect | null>(null);
+  useLayoutEffect(() => {
+    if (tapped.current && mainVideo.current) growFrom(mainVideo.current, tapped.current, mirrored);
+    tapped.current = null;
+  }, [main]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Turned sideways (or the other phone was): a picture of the other shape is shown whole instead
   // of a narrow strip cut out of it, and the small view takes the shape of its own camera.
   const landscape = useMedia("(orientation: landscape)");
-  const mainShape = useVideoShape(mainVideo, showVideo);
   const mainFit =
     !embedded && mainShape && mainShape.w > mainShape.h !== landscape ? " contain" : "";
   const zoomed = useZoom(mainVideo, showVideo && mainIsScreen, main);
@@ -448,7 +441,7 @@ export function CallView({ embedded }: { embedded?: boolean }) {
       aria-label={text}
       title={text}
     >
-      <Icon name={icon} size={22} />
+      <Icon name={icon} size={22} key={icon} />
     </button>
   );
 
@@ -514,6 +507,7 @@ export function CallView({ embedded }: { embedded?: boolean }) {
           }}
         />
       )}
+      {showVideo && mainIsScreen && <span className="cp-sweep" key={main} aria-hidden="true" />}
       <header className="cp-top">
         <button
           className="icon-btn"
@@ -560,9 +554,22 @@ export function CallView({ embedded }: { embedded?: boolean }) {
             className={`cp-portrait${ringing ? " ringing" : ""}`}
             style={{ "--level": level.toFixed(2) } as React.CSSProperties}
           >
-            <span className="cp-halo" aria-hidden="true" />
-            <i />
-            <i />
+            {orb ? (
+              <CallOrb
+                phase={
+                  ringing
+                    ? "ringing"
+                    : st.phase === "ended"
+                      ? "ended"
+                      : st.phase === "connecting" || st.reconnecting
+                        ? "connecting"
+                        : "active"
+                }
+                stream={st.remoteStream}
+              />
+            ) : (
+              <span className="cp-halo" aria-hidden="true" />
+            )}
             <Avatar
               id={st.peer.id}
               name={st.peer.displayName}
@@ -632,7 +639,14 @@ export function CallView({ embedded }: { embedded?: boolean }) {
       )}
 
       {small.length > 0 && (
-        <DraggablePip onTap={(p) => p && st.setFocus(p as Picture)}>
+        <DraggablePip
+          onTap={(p) => {
+            if (!p) return;
+            const pic = panelRef.current?.querySelector(`[data-pic="${p}"]`);
+            tapped.current = pic?.getBoundingClientRect() || null;
+            st.setFocus(p as Picture);
+          }}
+        >
           {small.map((p) => (
             <SmallPicture
               key={p}

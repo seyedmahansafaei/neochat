@@ -11,6 +11,7 @@ import "./styles/app.css";
 import "./styles/mobile.css";
 import "./styles/calls.css";
 import "./styles/motion.css";
+import "./styles/callfx.css";
 import "./styles/appearance.css";
 import "./styles/stories.css";
 import "./styles/templates.css";

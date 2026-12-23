@@ -7,9 +7,12 @@ import { type GCMode, type GCPart, useGroupCall } from "../gcall";
 import { useT } from "../i18n";
 import { useApp } from "../store";
 import type { Chat } from "../types";
-import { useMobile, useTick } from "./hooks";
+import { sizeName } from "../quality";
+import { useMobile, useTick, useVideoShape } from "./hooks";
 import { InvitePeopleModal, MeetingInvite } from "./Meeting";
 import { useLayer } from "./nav";
+import { burst, useReflow } from "./stageMotion";
+import { useZoom } from "./zoom";
 
 const REACTIONS = ["👍", "❤️", "😂", "🔥", "👏", "😮"];
 
@@ -44,14 +47,26 @@ function Media({
   muted,
   mirror,
   screen,
+  stage,
 }: {
   stream?: MediaStream;
   muted?: boolean;
   mirror?: boolean;
   /** A shared screen: always shown whole, never cropped to the tile. */
   screen?: boolean;
+  /** The large picture: how sharp it arrives is shown, and a screen can be zoomed into. */
+  stage?: boolean;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
+  const shape = useVideoShape(ref, !!stage);
+  useZoom(ref, !!stage && !!screen, stream);
+  const sharp = shape && sizeName(shape.w, shape.h);
+  // Until the first picture arrives the photo underneath is what one sees.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setReady(true), 3000);
+    return () => window.clearTimeout(id);
+  }, []);
   useEffect(() => {
     const el = ref.current;
     if (el && el.srcObject !== (stream || null)) {
@@ -60,13 +75,22 @@ function Media({
     }
   }, [stream]);
   return (
-    <video
-      ref={ref}
-      autoPlay
-      playsInline
-      muted={muted ?? true}
-      className={mirror ? "mirror" : screen ? "screen" : ""}
-    />
+    <>
+      <video
+        ref={ref}
+        autoPlay
+        playsInline
+        muted={muted ?? true}
+        onLoadedData={() => setReady(true)}
+        className={`${mirror ? "mirror" : screen ? "screen" : ""}${ready ? "" : " waiting"}`}
+      />
+      {ready && stage && screen && <span className="cp-sweep" aria-hidden="true" />}
+      {sharp && (
+        <span className="gc-hd" key={sharp} title={`${shape.w}×${shape.h}`}>
+          {sharp}
+        </span>
+      )}
+    </>
   );
 }
 
@@ -121,15 +145,22 @@ function Tile({ p, big, camera }: { p: GCPart; big?: boolean; camera?: boolean }
   const stream = screen || cam;
   return (
     <div
+      data-who={p.id}
+      data-flip={(screen ? "s" : "c") + p.id}
       data-cam={p.video && (camera || !p.screen) ? p.id : undefined}
       className={`gc-tile${speaking ? " speaking" : ""}${stream ? " has-video" : ""}${big ? " big" : ""}`}
     >
-      {stream ? (
-        <Media stream={stream} mirror={mine && !screen} screen={!!screen} />
-      ) : (
-        <div className="gc-face">
-          <Avatar id={p.id} name={p.name} media={p.avatar} size={big ? 120 : 72} />
-        </div>
+      <div className="gc-face">
+        <Avatar id={p.id} name={p.name} media={p.avatar} size={big ? 120 : 72} />
+      </div>
+      {stream && (
+        <Media
+          key={screen ? "screen" : "cam"}
+          stream={stream}
+          mirror={mine && !screen}
+          screen={!!screen}
+          stage={big}
+        />
       )}
       <div className="gc-name">
         {!p.canTalk ? null : p.muted ? (
@@ -139,7 +170,11 @@ function Tile({ p, big, camera }: { p: GCPart; big?: boolean; camera?: boolean }
         )}
         <span>{mine ? t("gc.you") : p.name}</span>
         {p.admin && <em>{t("gc.admin")}</em>}
-        {!!p.hand && <b aria-label={t("gc.handUp")}>✋</b>}
+        {!!p.hand && (
+          <b className="gc-wave" aria-label={t("gc.handUp")}>
+            ✋
+          </b>
+        )}
       </div>
     </div>
   );
@@ -264,8 +299,19 @@ function Comments({ live }: { live: boolean }) {
 
 function Floating() {
   const floating = useGroupCall((s) => s.floating);
+  const ref = useRef<HTMLDivElement>(null);
+  const seen = useRef(0);
+  useEffect(() => {
+    const view = ref.current?.closest<HTMLElement>(".gc-view");
+    for (const f of floating) {
+      if (f.key <= seen.current) continue;
+      seen.current = f.key;
+      const tile = view?.querySelector(`[data-who="${f.user}"]`);
+      if (view && tile && f.emoji) burst(f.emoji, tile, view);
+    }
+  }, [floating]);
   return (
-    <div className="gc-floating" aria-hidden="true">
+    <div className="gc-floating" aria-hidden="true" ref={ref}>
       {floating.map((f) => (
         <span key={f.key} style={{ insetInlineEnd: `${12 + ((f.key * 37) % 60)}px` }}>
           {f.emoji}
@@ -356,6 +402,10 @@ export function GroupCallView() {
     .map((p) => `${p.video ? 1 : 0}${p.screen ? 1 : 0}`)
     .join("")}`;
   const body = useRef<HTMLDivElement>(null);
+  useReflow(
+    body,
+    `${layout}|${visible.map((p) => p.id).join()}|${st.screenOn}|${chat}|${live && host?.id}`,
+  );
   useEffect(() => {
     // How many lines each picture is shown with here, so it is sent neither blurry nor too big.
     const measure = () => {
@@ -368,8 +418,9 @@ export function GroupCallView() {
           continue;
         }
         const px = tiles.map((el) => {
-          const r = el.getBoundingClientRect();
-          return Math.max(r.height, (r.width * 9) / 16) * (window.devicePixelRatio || 1);
+          // The size it has in the layout, not in the middle of an animation.
+          const { offsetWidth: w, offsetHeight: h } = el as HTMLElement;
+          return Math.max(h, (w * 9) / 16) * (window.devicePixelRatio || 1);
         });
         lines[id] = Math.round(Math.max(0, ...px));
       }
@@ -427,7 +478,11 @@ export function GroupCallView() {
   const hasMenu = adminItems.some((i) => !i.hidden);
 
   return createPortal(
-    <div className={`gc-view mode-${info.mode}`} role="dialog" aria-label={info.title}>
+    <div
+      className={`gc-view mode-${info.mode}${info.participants.some((p) => p.video || p.screen) ? " busy" : ""}`}
+      role="dialog"
+      aria-label={info.title}
+    >
       <header className="gc-top">
         <button
           className="icon-btn"
@@ -541,7 +596,7 @@ export function GroupCallView() {
       <footer className="gc-controls">
         {canTalk ? (
           <button className={`gc-btn${st.muted ? "" : " on"}`} onClick={st.toggleMic}>
-            <Icon name={st.muted ? "mic-off" : "mic"} size={24} />
+            <Icon name={st.muted ? "mic-off" : "mic"} size={24} key={String(st.muted)} />
             <span>{st.muted ? t("gc.unmute") : t("gc.muteMe")}</span>
           </button>
         ) : (
@@ -552,7 +607,7 @@ export function GroupCallView() {
         )}
         {canShow && (
           <button className={`gc-btn${st.camOn ? " on" : ""}`} onClick={st.toggleCam}>
-            <Icon name={st.camOn ? "video" : "video-off"} size={24} />
+            <Icon name={st.camOn ? "video" : "video-off"} size={24} key={String(st.camOn)} />
             <span>{t("gc.camera")}</span>
           </button>
         )}

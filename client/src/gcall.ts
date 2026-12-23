@@ -516,7 +516,20 @@ async function onSignal(d: {
   tuneSend(); // the codec may have changed, and with it what the picture needs
 }
 
-/** Who is talking: a level meter on every microphone (mine included), checked 5 times a second. */
+const loudAt: Record<number, number> = {};
+const levels: Record<number, number> = {};
+/** How loud somebody is, for their tile's glow: written straight to the page, 8 times a second. */
+function showLevel(uid: number, level: number) {
+  const next = Math.min(1, level);
+  // Quiet stays quiet: nothing to redraw.
+  if (Math.abs(next - (levels[uid] || 0)) < 0.04) return;
+  levels[uid] = next;
+  document
+    .querySelectorAll<HTMLElement>(`[data-who="${uid}"]`)
+    .forEach((el) => el.style.setProperty("--level", next.toFixed(2)));
+}
+
+/** Who is talking: a level meter on every microphone (mine included), checked 8 times a second. */
 function startMeters() {
   if (meters) return;
   const AC =
@@ -544,6 +557,7 @@ function startMeters() {
         const rx = pc?.getReceivers().find((r) => r.track === tr);
         const level = rx?.getSynchronizationSources?.()[0]?.audioLevel ?? 0;
         if (level > 0.05) speaking[uid] = true;
+        showLevel(uid, level * 1.6);
         continue;
       }
       const key = `${uid}:${stream.id}`;
@@ -564,13 +578,19 @@ function startMeters() {
       let peak = 0;
       for (const v of n.buf) peak = Math.max(peak, Math.abs(v - 128));
       if (peak > 10) speaking[uid] = true;
+      showLevel(uid, peak / 90);
     }
+    // Between two words nobody stops speaking: the ring stays for a moment.
+    const now = Date.now();
+    for (const uid of Object.keys(speaking)) loudAt[Number(uid)] = now;
+    for (const uid of Object.keys(st.speaking))
+      if (now - (loudAt[Number(uid)] || 0) < 450) speaking[Number(uid)] = true;
     const prev = st.speaking;
     const same =
       Object.keys(prev).length === Object.keys(speaking).length &&
       Object.keys(speaking).every((k) => prev[Number(k)]);
     if (!same) useGroupCall.setState({ speaking });
-  }, 200);
+  }, 120);
   meters = {
     stop() {
       window.clearInterval(timer);

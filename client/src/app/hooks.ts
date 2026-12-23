@@ -76,3 +76,28 @@ export function useTick(ms = 30_000) {
     return () => clearInterval(id);
   }, [ms]);
 }
+
+/**
+ * The shape of what a <video> is showing right now. It changes when either phone turns sideways
+ * (the camera then sends wide frames), so the views follow it instead of keeping the first shape.
+ */
+export function useVideoShape(ref: React.RefObject<HTMLVideoElement>, on: boolean) {
+  const [shape, setShape] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!on || !el) return setShape(null);
+    const read = () => {
+      const w = el.videoWidth;
+      const h = el.videoHeight;
+      setShape((s) => (!w || !h ? null : s && s.w === w && s.h === h ? s : { w, h }));
+    };
+    read();
+    el.addEventListener("loadedmetadata", read);
+    el.addEventListener("resize", read);
+    return () => {
+      el.removeEventListener("loadedmetadata", read);
+      el.removeEventListener("resize", read);
+    };
+  }, [ref, on]);
+  return shape;
+}

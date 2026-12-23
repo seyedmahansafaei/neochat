@@ -200,6 +200,9 @@ function merge(existing: Message[], incoming: Message[]): Message[] {
     });
 }
 
+/** When the server last sent (or took away) a chat by itself, beside the whole list. */
+const chatSeen = new Map<number, number>();
+
 export const useApp = create<AppState>((set, getState) => {
   // The phone keeps a longer history than the admin's per-chat setting asks for at minimum.
   const keepPerChat = () => {
@@ -455,7 +458,8 @@ export const useApp = create<AppState>((set, getState) => {
           if (list && !getState().chatsLoaded) {
             const chats: Record<number, Chat> = {};
             for (const c of list) chats[c.id] = c;
-            set({ chats });
+            // What the server sent meanwhile (a chat opened from a notification) is newer.
+            set((st) => ({ chats: { ...chats, ...st.chats } }));
           }
         });
       }
@@ -492,9 +496,17 @@ export const useApp = create<AppState>((set, getState) => {
     },
 
     async loadChats() {
+      const asked = performance.now();
       const list = await get<Chat[]>("/api/chats");
       const chats: Record<number, Chat> = {};
       for (const c of list) chats[c.id] = c;
+      // Chats that came or went while the list was on its way are newer than the list.
+      for (const [id, at] of chatSeen) {
+        if (at < asked) continue;
+        const c = getState().chats[id];
+        if (c) chats[id] = c;
+        else delete chats[id];
+      }
       // A draft started on another device shows here unless this one has its own.
       const drafts = { ...getState().drafts };
       let draftsChanged = false;
@@ -517,10 +529,12 @@ export const useApp = create<AppState>((set, getState) => {
       }
     },
     upsertChat(c) {
+      chatSeen.set(c.id, performance.now());
       set((s) => ({ chats: { ...s.chats, [c.id]: c } }));
       cacheChats();
     },
     removeChat(id) {
+      chatSeen.set(id, performance.now());
       set((s) => {
         const chats = { ...s.chats };
         delete chats[id];

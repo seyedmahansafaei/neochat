@@ -150,30 +150,6 @@
 .cp-portrait .avatar .face {
   font-size: 52px;
 }
-.cp-portrait i {
-  position: absolute;
-  width: 140px;
-  height: 140px;
-  border-radius: 36%;
-  border: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
-  opacity: 0;
-}
-.cp-portrait.ringing i {
-  animation: cp-ripple 2.4s var(--ease-out) infinite;
-}
-.cp-portrait.ringing i:nth-child(2) {
-  animation-delay: 1.2s;
-}
-@keyframes cp-ripple {
-  0% {
-    transform: scale(1);
-    opacity: 0.6;
-  }
-  100% {
-    transform: scale(1.7);
-    opacity: 0;
-  }
-}
 .cp-center h2 {
   margin: 0;
   font-size: 26px;
@@ -523,6 +499,14 @@
 }
 .call-panel.video .cp-btn {
   color: #fff;
+}
+/* on a picture "on" is white with a dark symbol, whatever the theme */
+.call-panel.video .cp-btn.on {
+  background: #fff;
+  color: #14161c;
+}
+.call-panel.video .cp-ask {
+  color: var(--label);
 }
 
 /* link quality chip next to the timer, and the one-time "switch to voice" hint */
