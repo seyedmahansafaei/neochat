@@ -24,8 +24,12 @@ export function wsSend(t: string, d: unknown): boolean {
   return true;
 }
 
+/** Set by the Android app while it is in the background, see below. */
+let suspended = false;
+
 export function connect() {
   wanted = true;
+  if (suspended) return;
   if (socket && socket.readyState <= WebSocket.OPEN) return;
   const proto = location.protocol === "https:" ? "wss" : "ws";
   const ws = new WebSocket(`${proto}://${location.host}/api/ws`);
@@ -58,6 +62,22 @@ export function disconnect() {
   socket?.close();
   socket = null;
 }
+
+// The Android app stays alive in the background to receive notifications (server/apppush.go). It
+// asks the page to drop this connection meanwhile, so the person is not shown as online, and to
+// connect again when it comes back to the front.
+window.addEventListener("neochat:suspend", () => {
+  suspended = true;
+  window.clearTimeout(timer);
+  socket?.close();
+});
+window.addEventListener("neochat:resume", () => {
+  if (!suspended) return;
+  suspended = false;
+  window.clearTimeout(timer);
+  retry = 0;
+  if (wanted) connect();
+});
 
 // Reconnect immediately when the network or the tab comes back.
 window.addEventListener("online", () => {

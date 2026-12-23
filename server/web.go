@@ -97,7 +97,7 @@ func securityHeaders(next http.Handler) http.Handler {
 		h.Set("X-Powered-By", "NeoChat by NeoAurora")
 		h.Set("Referrer-Policy", "same-origin")
 		h.Set("X-Frame-Options", "DENY")
-		h.Set("Permissions-Policy", "camera=(self), microphone=(self), geolocation=()")
+		h.Set("Permissions-Policy", "camera=(self), microphone=(self), geolocation=(self)")
 		if !strings.HasPrefix(r.URL.Path, "/media/") {
 			h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; "+
 				"connect-src 'self' ws: wss:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self' data:; "+

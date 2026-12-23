@@ -349,6 +349,10 @@ func (s *Server) deliver(subs []pushSub, build func(lang string) (pushPayload, b
 				if !ok {
 					continue
 				}
+				if sid, isApp := appSession(x.endpoint); isApp {
+					s.appPush.notify(sid, p)
+					continue
+				}
 				payload, _ := json.Marshal(p)
 				gone, err := s.sendPush(x.endpoint, x.p256dh, x.auth, payload)
 				if gone {

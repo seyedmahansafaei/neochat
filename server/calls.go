@@ -218,6 +218,7 @@ func (m *CallManager) accept(c *Client, callID string) {
 		}
 	}
 	m.s.hub.mu.RUnlock()
+	m.s.cancelAppRing(c.userID, callTag(call.ChatID))
 }
 
 func (m *CallManager) signal(c *Client, callID string, data json.RawMessage) {
@@ -270,6 +271,9 @@ func (m *CallManager) finish(callID string, by int64, reason string) {
 	}
 	ev := map[string]any{"callId": callID, "reason": status}
 	m.s.hub.sendToMany([]int64{call.CallerID, call.CalleeID}, "call_ended", ev)
+	if call.Status == "ringing" {
+		m.s.cancelAppRing(call.CalleeID, callTag(call.ChatID)) // before the "missed call" note
+	}
 	m.s.logCall(call, status)
 }
 

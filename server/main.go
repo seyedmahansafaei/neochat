@@ -58,6 +58,7 @@ type Server struct {
 	mediaDir  string
 	settings  atomic.Pointer[Settings]
 	hub       *Hub
+	appPush   appPushHub
 	calls     *CallManager
 	gcalls    *GroupCalls
 	limiter   *limiter
@@ -598,6 +599,7 @@ func (s *Server) routes() http.Handler {
 	h("GET /api/admin/invoices", s.admin(s.handleAdminInvoices))
 
 	mux.HandleFunc("GET /api/ws", s.handleWS)
+	mux.HandleFunc("GET /api/push/stream", s.handlePushStream)
 	mux.HandleFunc("GET /manifest.webmanifest", s.handleManifest)
 	mux.HandleFunc("GET /app-icon/{file}", s.handleAppIcon)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
