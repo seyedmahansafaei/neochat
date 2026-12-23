@@ -153,7 +153,9 @@ func TestBotsWebhooksAndCallbacks(t *testing.T) {
 		got <- r.Header.Get("X-Telegram-Bot-Api-Secret-Token") + "|" + string(b)
 	}))
 	defer hook.Close()
-	s.settings.Load().LinkPreviews = "all" // the test webhook is on this machine
+	st := *s.settings.Load() // a copy: earlier messages may still be reading the settings
+	st.LinkPreviews = "all"  // the test webhook is on this machine
+	s.settings.Store(&st)
 	botCall(t, s, token, "setWebhook", `{"url":"`+hook.URL+`","secret_token":"s3cret","drop_pending_updates":true}`)
 	if g := botCall(t, s, token, "getUpdates", ""); g["ok"] != false {
 		t.Fatal("getUpdates worked with a webhook set")

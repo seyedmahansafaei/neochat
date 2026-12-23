@@ -159,7 +159,8 @@ func TestMutedGroupStillGetsMentions(t *testing.T) {
 	gid, _ := res.LastInsertId()
 	s.db.Exec(`INSERT INTO chat_members(chat_id,user_id,role,joined_at,muted) VALUES(?,1,'owner',0,0),(?,2,'member',0,1)`, gid, gid)
 	s.db.Exec(`INSERT INTO sessions(token_hash,user_id,created_at,last_used) VALUES('h',2,0,0)`)
-	s.db.Exec(`INSERT INTO push_subscriptions(user_id,session_id,endpoint,p256dh,auth,created_at) VALUES(2,1,'https://fcm.googleapis.com/x','k','a',0)`)
+	// The app's kind of subscription: a browser one with made-up keys is removed on the first push.
+	s.db.Exec(`INSERT INTO push_subscriptions(user_id,session_id,endpoint,p256dh,auth,created_at) VALUES(2,1,'app:1','','',0)`)
 	m1, _ := s.insertMessage(gid, 1, "text", "hello all", "", 0, "")
 	m2, _ := s.insertMessage(gid, 1, "text", "ping @Sara!", "", 0, "")
 	m3, _ := s.insertMessage(gid, 1, "text", "@sarah is not her", "", 0, "")

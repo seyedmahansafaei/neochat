@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -15,7 +16,7 @@ type testPeer struct {
 	s      *Server
 	c      *Client
 	pc     *webrtc.PeerConnection
-	callID string
+	callID atomic.Value // string; set and read on different goroutines
 	tracks chan string
 	events chan map[string]any
 }
@@ -38,8 +39,8 @@ func newTestPeer(t *testing.T, s *Server, uid int64, publish bool) *testPeer {
 		}
 	})
 	pc.OnICECandidate(func(cand *webrtc.ICECandidate) {
-		if cand != nil && tp.callID != "" {
-			tp.send("gc_signal", map[string]any{"id": tp.callID, "candidate": cand.ToJSON()})
+		if id := tp.callID.Load(); cand != nil && id != nil {
+			tp.send("gc_signal", map[string]any{"id": id, "candidate": cand.ToJSON()})
 		}
 	})
 	var mic *webrtc.TrackLocalStaticSample
@@ -68,7 +69,7 @@ func newTestPeer(t *testing.T, s *Server, uid int64, publish bool) *testPeer {
 					Candidate *webrtc.ICECandidateInit   `json:"candidate"`
 				}
 				json.Unmarshal(env.D, &d)
-				tp.callID = d.ID
+				tp.callID.Store(d.ID)
 				if d.Candidate != nil {
 					pc.AddICECandidate(*d.Candidate)
 					continue
