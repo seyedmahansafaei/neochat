@@ -17,6 +17,7 @@
     <string name="offline_cert">The server\'s security certificate has changed or is not valid.</string>
     <string name="retry">Try again</string>
     <string name="webview_old">Update “Android System WebView” in Google Play, then open NeoChat again.</string>
+    <string name="webview_crash">The phone\'s browser engine keeps stopping. Update “Android System WebView” and “Chrome” in Google Play, then try again.</string>
     <string name="ch_messages">Messages</string>
     <string name="ch_silent">Silent messages</string>
     <string name="ch_calls">Incoming calls</string>

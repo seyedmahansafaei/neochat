@@ -17,6 +17,7 @@
     <string name="offline_cert">گواهی امنیتی سرور عوض شده یا معتبر نیست.</string>
     <string name="retry">تلاش دوباره</string>
     <string name="webview_old">برنامه‌ی «Android System WebView» را در گوگل‌پلی به‌روز کنید و دوباره نئوچت را باز کنید.</string>
+    <string name="webview_crash">مرورگر داخلی گوشی پشت سر هم از کار می‌افتد. «Android System WebView» و «Chrome» را در گوگل‌پلی به‌روز کنید و دوباره امتحان کنید.</string>
     <string name="ch_messages">پیام‌ها</string>
     <string name="ch_silent">پیام‌های بی‌صدا</string>
     <string name="ch_calls">تماس‌های ورودی</string>

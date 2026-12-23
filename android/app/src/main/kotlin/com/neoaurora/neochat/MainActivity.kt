@@ -1,6 +1,9 @@
 package com.neoaurora.neochat
 
 import android.Manifest
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
@@ -16,6 +19,7 @@ import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Log
@@ -24,6 +28,7 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowManager
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
@@ -37,6 +42,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -52,11 +58,11 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
-import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
+import org.json.JSONObject
 
 /**
  * The NeoChat client of the chosen server, in a WebView. The page is loaded from the server, so it
@@ -67,6 +73,7 @@ class MainActivity : ComponentActivity() {
     private var web: WebView? = null
     private lateinit var offline: LinearLayout
     private lateinit var offlineText: TextView
+    private var splash: View? = null
     private lateinit var files: Files
     private var fullscreen: View? = null
     private var fullscreenDone: WebChromeClient.CustomViewCallback? = null
@@ -138,6 +145,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         })
+        showSplash()
         web = createWeb().also {
             root.addView(it, 0, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             it.loadUrl(origin + startPath(if (savedInstanceState == null) intent else null))
@@ -222,6 +230,45 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    /** The logo breathes over the empty page until the app inside is ready, then it opens up. */
+    private fun showSplash() {
+        val size = (96 * resources.displayMetrics.density).toInt()
+        val logo = ImageView(this).apply { setImageResource(R.mipmap.ic_launcher) }
+        val cover = FrameLayout(this).apply {
+            setBackgroundColor(getColor(R.color.page))
+            isClickable = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            addView(logo, FrameLayout.LayoutParams(size, size, Gravity.CENTER))
+        }
+        root.addView(cover, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        splash = cover
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            ObjectAnimator.ofPropertyValuesHolder(
+                logo,
+                PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.08f),
+                PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.08f),
+            ).apply {
+                duration = 800
+                repeatCount = ValueAnimator.INFINITE
+                repeatMode = ValueAnimator.REVERSE
+                interpolator = AccelerateDecelerateInterpolator()
+                start()
+                cover.tag = this
+            }
+        }
+        // Whatever the page does, it is not kept covered for long.
+        cover.postDelayed(::hideSplash, 12_000)
+    }
+
+    private fun hideSplash() {
+        val cover = splash as? FrameLayout ?: return
+        splash = null
+        (cover.tag as? ObjectAnimator)?.cancel()
+        cover.isClickable = false
+        cover.getChildAt(0).animate().scaleX(1.5f).scaleY(1.5f).setDuration(260).start()
+        cover.animate().alpha(0f).setDuration(260).withEndAction { root.removeView(cover) }.start()
+    }
+
     private fun offlineView(): LinearLayout {
         fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
         fun button(text: Int, action: () -> Unit) = Button(this).apply {
@@ -250,6 +297,7 @@ class MainActivity : ComponentActivity() {
     private fun showOffline(message: Int) {
         failed = true
         pageReady = false
+        hideSplash()
         offlineText.setText(message)
         offline.visibility = View.VISIBLE
         web?.visibility = View.INVISIBLE
@@ -307,6 +355,7 @@ class MainActivity : ComponentActivity() {
         when (type) {
             "state" -> {
                 pageReady = true
+                hideSplash()
                 if (Prefs.setState(d.optString("token"), d.optBoolean("notify", true), d.optString("lang"))) PushService.update(this)
                 if (Prefs.token.isNotEmpty() && Prefs.notify) offerNotifications()
             }
@@ -520,7 +569,12 @@ class MainActivity : ComponentActivity() {
             web = null
             App.inCall = false
             PushService.update(this@MainActivity)
-            recreate()
+            // Once is an accident (the system took its memory); again and again it would only loop
+            // over an empty page, so the person is told what helps.
+            val now = SystemClock.elapsedRealtime()
+            val again = lastCrash != 0L && now - lastCrash < 5 * 60_000
+            lastCrash = now
+            if (again) showOffline(R.string.webview_crash) else recreate()
             return true
         }
     }
@@ -571,6 +625,9 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        /** When the browser engine last crashed; outlives the screen, which is made anew after it. */
+        private var lastCrash = 0L
+
         const val OPEN = "com.neoaurora.neochat.OPEN"
         const val CHANGE_SERVER = "com.neoaurora.neochat.CHANGE_SERVER"
         const val EXTRA_CHAT = "chatId"
