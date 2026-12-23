@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { get, mediaUrl } from "../api";
 import { useCall } from "../call";
+import { BrandMark } from "../components/BrandMark";
 import { Icon } from "../components/Icon";
 import { Avatar, BrandLogo } from "../components/ui";
 import { num } from "../format";
@@ -56,6 +57,7 @@ function Rail() {
   const unread = useUnreadTotal();
   const lang = useApp((s) => s.lang);
   const logo = useApp((s) => s.config?.logoMedia);
+  const accent = useApp((s) => s.config?.accentColor);
   const items: { id: Section; icon: string; key: (typeof sections)[number]["key"] }[] = [
     { id: "explore", icon: "eye", key: "nav.explore" },
     { id: "chats", icon: "group", key: "nav.chats" },
@@ -76,7 +78,9 @@ function Rail() {
   }, [section]);
   return (
     <nav className="rail" aria-label="main">
-      <div className="rail-logo">{logo ? <img src={mediaUrl(logo)} alt="" /> : <BrandMark />}</div>
+      <div className="rail-logo">
+        {logo ? <img src={mediaUrl(logo)} alt="" /> : <BrandMark size={36} accent={accent} />}
+      </div>
       <div className="rail-nav" ref={nav}>
         {lens !== null && (
           <span className="rail-lens" style={{ transform: `translateY(${lens}px)` }} />
@@ -116,21 +120,6 @@ function Rail() {
         <Avatar id={me.id} name={me.displayName} media={me.avatar} size={38} />
       </button>
     </nav>
-  );
-}
-
-/** The app's mark without its tile: a speech bubble in the accent color. */
-function BrandMark() {
-  return (
-    <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-      <path
-        d="M16 4.5C8.8 4.5 3 9.6 3 15.9c0 3.6 1.9 6.8 4.8 8.9l-1 4.5c-.2.8.7 1.4 1.4 1l5.3-3.1c.8.1 1.6.2 2.5.2 7.2 0 13-5.1 13-11.5S23.2 4.5 16 4.5Z"
-        fill="var(--accent)"
-      />
-      <circle cx="10.8" cy="16" r="1.8" fill="#fff" />
-      <circle cx="16" cy="16" r="1.8" fill="#fff" />
-      <circle cx="21.2" cy="16" r="1.8" fill="#fff" />
-    </svg>
   );
 }
 

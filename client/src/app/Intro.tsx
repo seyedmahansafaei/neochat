@@ -1,13 +1,14 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { BrandMark, ownColors } from "../components/BrandMark";
 import { BrandLogo } from "../components/ui";
 import { reducedMotion } from "../motion";
 import { useApp } from "../store";
 
 const SEEN = "neochat.intro";
 /** The logo has formed: the app starts to come in. */
-const OPEN = 1350;
+const OPEN = 1650;
 /** Everything stands still again. */
-const END = 2450;
+const END = 2750;
 
 /** Once per start of the app: not on a reload, nor when a message or a call is waiting. */
 function wanted() {
@@ -64,7 +65,13 @@ export function Intro() {
       <div className="intro-mark">
         <i />
         <i />
-        <BrandLogo size={104} />
+        {config?.logoMedia ? (
+          <BrandLogo size={112} />
+        ) : (
+          <div className={`logo built${ownColors(config?.accentColor) ? "" : " tinted"}`}>
+            <BrandMark size={112} accent={config?.accentColor} />
+          </div>
+        )}
         <b>{config?.appName}</b>
       </div>
     </div>

@@ -8,7 +8,7 @@
   --aurora-2: #3f7cf0;
   --aurora-3: #7be3b4;
   --mine-1: color-mix(in srgb, var(--accent) 74%, #04222b);
-  --mine-2: color-mix(in srgb, var(--accent) 40%, #14408f);
+  --mine-2: color-mix(in srgb, var(--accent) 26%, #1c3ca8);
 
   --page: color-mix(in srgb, var(--accent) 7%, #eaf0f5);
   --surface: #ffffff;
@@ -640,12 +640,50 @@ html.away .sky i {
   color: var(--label);
   animation: intro-name 520ms var(--ease-out) 820ms backwards;
 }
+/* the built-in mark comes together from its own pieces */
+.intro-mark .logo.built {
+  width: 112px;
+  height: 112px;
+  color: #fff;
+  background: linear-gradient(225deg, #33606f, #1a2b37 50%, #1f2a2b);
+}
+.intro-mark .logo.tinted {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent));
+}
+.intro-mark .bm {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: intro-drop 460ms cubic-bezier(0.2, 1.4, 0.4, 1) calc(640ms + var(--i) * 45ms) backwards;
+}
+.intro-mark .bm:nth-of-type(n + 8) {
+  --y: 130px;
+  transform-origin: 50% 0;
+}
+/* the two flags unfurl from the pole */
+.intro-mark .bm:nth-of-type(6),
+.intro-mark .bm:nth-of-type(7) {
+  transform-origin: 0 50%;
+  animation-name: intro-unfurl;
+  animation-duration: 560ms;
+}
+@keyframes intro-drop {
+  from {
+    opacity: 0;
+    transform: translateY(var(--y, -130px)) scaleY(0.2);
+  }
+}
+@keyframes intro-unfurl {
+  from {
+    opacity: 0;
+    transform: scaleX(0) skewY(-18deg);
+  }
+}
 /* two rings of light leave the logo as it forms */
 .intro-mark i {
   position: absolute;
   top: 0;
-  width: 104px;
-  height: 104px;
+  width: 112px;
+  height: 112px;
   border-radius: 34px;
   border: 2px solid var(--accent);
   opacity: 0;
@@ -723,4 +761,8 @@ html.away .sky i {
     translate: var(--from, 0 40px);
     scale: 0.94;
   }
+}
+
+.rail-logo .brand-mark {
+  color: var(--accent);
 }

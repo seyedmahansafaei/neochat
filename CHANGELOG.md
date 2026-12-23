@@ -7,6 +7,7 @@ All notable changes to NeoChat are documented in this file.
 ### Added
 
 - Aurora, a new look and the default for new installs: slow moving light in the brand color behind floating panes, in light and dark, on computers and phones. Existing sites keep their look until an admin picks it in Admin > Branding
+- The NeoAurora mark as the built-in logo: browser tab, home screen, notifications, install prompt and the Android app. With another brand color it is white on a tile of that color; an uploaded logo still replaces it
 - An opening: light gathers into the logo and bursts into the app. Once per start; a tap or key skips it, and it stays away when a message or call is being opened
 - A wave of light with each new message, and a message of one emoji rains it down the chat. All of it follows "reduce motion"
 

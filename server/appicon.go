@@ -7,8 +7,10 @@ import (
 	"image/color"
 	"image/png"
 	"io/fs"
+	"math"
 	"net/http"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -56,13 +58,9 @@ func (s *Server) handleAppIcon(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		svg, err := fs.ReadFile(webFS, "web/dist/icon.svg")
-		if err != nil {
-			http.NotFound(w, r)
-			return
+		if err != nil || accent != defaultSettings().AccentColor {
+			svg = markSVG(accent)
 		}
-		top, bot := iconColors(accent)
-		svg = bytes.ReplaceAll(svg, []byte("#33c9ad"), []byte(hexRGB(top)))
-		svg = bytes.ReplaceAll(svg, []byte("#00a388"), []byte(hexRGB(bot)))
 		w.Header().Set("Content-Type", "image/svg+xml")
 		w.Write(svg)
 		return
@@ -191,73 +189,112 @@ func iconColors(accent string) (top, bot color.RGBA) {
 
 func hexRGB(c color.RGBA) string { return fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B) }
 
-// drawDefaultIcon draws the built-in mark (client/public/icon.svg) at any size, in the brand
-// color: a tile with a white speech bubble and three dots. `square` drops the rounded corners for
-// platforms that apply their own mask.
+// drawDefaultIcon draws the built-in mark (client/public/icon.svg) at any size. It keeps its own
+// colors on its dark tile; with another brand color the tile takes that color and the mark is
+// white. `square` drops the rounded corners for platforms that apply their own mask.
 func drawDefaultIcon(size int, square bool, accent string) image.Image {
 	sc := float32(size) / 512
-	top, bot := iconColors(accent)
+	own := accent == defaultSettings().AccentColor
+	tile := markTile
+	if !own {
+		top, bot := iconColors(accent)
+		tile = []color.RGBA{top, bot}
+	}
 	dst := image.NewRGBA(image.Rect(0, 0, size, size))
-	// Diagonal gradient, as in the SVG.
 	for y := 0; y < size; y++ {
 		for x := 0; x < size; x++ {
 			t := float64(x+y) / float64(2*size)
-			dst.SetRGBA(x, y, color.RGBA{
-				uint8(float64(top.R) + (float64(bot.R)-float64(top.R))*t),
-				uint8(float64(top.G) + (float64(bot.G)-float64(top.G))*t),
-				uint8(float64(top.B) + (float64(bot.B)-float64(top.B))*t),
-				0xff,
-			})
+			if own { // from the top right corner down to the left
+				t = float64(size-x+y) / float64(2*size)
+			}
+			dst.SetRGBA(x, y, blend(tile, t))
 		}
 	}
 	if !square {
 		// Rounded tile: clear the corners outside a radius of 120/512.
 		mask := vector.NewRasterizer(size, size)
 		roundRect(mask, 0, 0, 512*sc, 512*sc, 120*sc)
-		tile := image.NewRGBA(dst.Bounds())
-		mask.Draw(tile, tile.Bounds(), dst, image.Point{})
-		dst = tile
+		rounded := image.NewRGBA(dst.Bounds())
+		mask.Draw(rounded, rounded.Bounds(), dst, image.Point{})
+		dst = rounded
 	}
-	white := image.NewUniform(color.White)
-	bubble := vector.NewRasterizer(size, size)
-	p := func(x, y float32) (float32, float32) { return x * sc, y * sc }
-	bubble.MoveTo(p(256, 118))
-	cube := func(ax, ay, bx, by, cx, cy float32) {
-		x1, y1 := p(ax, ay)
-		x2, y2 := p(bx, by)
-		x3, y3 := p(cx, cy)
-		bubble.CubeTo(x1, y1, x2, y2, x3, y3)
+	for _, p := range markPieces {
+		r := vector.NewRasterizer(size, size)
+		top, bottom := drawPath(r, p.d, sc)
+		var fill image.Image = image.NewUniform(color.White)
+		if own {
+			g := image.NewRGBA(dst.Bounds())
+			for y := int(top); y < size && y <= int(bottom)+1; y++ {
+				c := blend(p.colors, float64((float32(y)-top)/(bottom-top)))
+				for x := 0; x < size; x++ {
+					g.SetRGBA(x, y, c)
+				}
+			}
+			fill = g
+		}
+		r.Draw(dst, dst.Bounds(), fill, image.Point{})
 	}
-	cube(174, 118, 108, 176, 108, 248)
-	cube(108, 289, 129, 325, 163, 349)
-	bubble.LineTo(p(151, 401))
-	cube(149, 410, 159, 417, 167, 412)
-	bubble.LineTo(p(227, 377))
-	cube(236, 379, 246, 379, 256, 379)
-	cube(338, 379, 404, 321, 404, 248)
-	cube(404, 175, 338, 118, 256, 118)
-	bubble.ClosePath()
-	bubble.Draw(dst, dst.Bounds(), white, image.Point{})
-	dots := vector.NewRasterizer(size, size)
-	for _, cx := range []float32{196, 256, 316} {
-		circle(dots, cx*sc, 249*sc, 20*sc)
-	}
-	dots.Draw(dst, dst.Bounds(), image.NewUniform(bot), image.Point{})
 	return dst
+}
+
+// markSVG is the mark in white on a tile of the brand color.
+func markSVG(accent string) []byte {
+	top, bot := iconColors(accent)
+	var b bytes.Buffer
+	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient></defs><rect width="512" height="512" rx="120" fill="url(#t)"/>`, hexRGB(top), hexRGB(bot))
+	for _, p := range markPieces {
+		fmt.Fprintf(&b, `<path d="%s" fill="#fff"/>`, p.d)
+	}
+	b.WriteString("</svg>")
+	return b.Bytes()
+}
+
+// blend gives the color at t (0 to 1) of an even gradient.
+func blend(c []color.RGBA, t float64) color.RGBA {
+	t = min(max(t, 0), 1) * float64(len(c)-1)
+	i := min(int(t), len(c)-2)
+	t -= float64(i)
+	mix := func(a, b uint8) uint8 { return uint8(float64(a) + (float64(b)-float64(a))*t) }
+	return color.RGBA{mix(c[i].R, c[i+1].R), mix(c[i].G, c[i+1].G), mix(c[i].B, c[i+1].B), 0xff}
+}
+
+var pathRe = regexp.MustCompile(`[MLCZ]|-?[0-9.]+`)
+
+// drawPath adds an SVG path of absolute M, L, C and Z commands, scaled, and returns how far up and
+// down it reaches.
+func drawPath(r *vector.Rasterizer, d string, sc float32) (top, bottom float32) {
+	top = float32(math.MaxFloat32)
+	cmd, n := "", []float32{}
+	for _, tok := range pathRe.FindAllString(d, -1) {
+		if tok >= "A" {
+			cmd, n = tok, n[:0]
+			if cmd == "Z" {
+				r.ClosePath()
+			}
+			continue
+		}
+		v, _ := strconv.ParseFloat(tok, 32)
+		n = append(n, float32(v)*sc)
+		if len(n)%2 == 0 {
+			top, bottom = min(top, n[len(n)-1]), max(bottom, n[len(n)-1])
+		}
+		switch {
+		case cmd == "M" && len(n) == 2:
+			r.MoveTo(n[0], n[1])
+		case cmd == "L" && len(n) == 2:
+			r.LineTo(n[0], n[1])
+		case cmd == "C" && len(n) == 6:
+			r.CubeTo(n[0], n[1], n[2], n[3], n[4], n[5])
+		default:
+			continue
+		}
+		n = n[:0]
+	}
+	return top, bottom
 }
 
 // bezierK is the control-point distance that makes a cubic Bézier match a quarter circle.
 const bezierK = 0.5522847
-
-func circle(r *vector.Rasterizer, cx, cy, rad float32) {
-	c := rad * bezierK
-	r.MoveTo(cx+rad, cy)
-	r.CubeTo(cx+rad, cy+c, cx+c, cy+rad, cx, cy+rad)
-	r.CubeTo(cx-c, cy+rad, cx-rad, cy+c, cx-rad, cy)
-	r.CubeTo(cx-rad, cy-c, cx-c, cy-rad, cx, cy-rad)
-	r.CubeTo(cx+c, cy-rad, cx+rad, cy-c, cx+rad, cy)
-	r.ClosePath()
-}
 
 func roundRect(r *vector.Rasterizer, x, y, w, h, rad float32) {
 	c := rad * bezierK
