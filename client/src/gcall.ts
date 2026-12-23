@@ -101,6 +101,8 @@ export type GCStreams = Record<
 interface GCState {
   info: GCInfo | null;
   joining: boolean;
+  /** The connection to the room dropped and is being made again. */
+  reconnecting: boolean;
   minimized: boolean;
   muted: boolean;
   camOn: boolean;
@@ -210,7 +212,12 @@ function tuneSend(force = false) {
   const tier = n >= 9 ? 2 : n >= 4 ? 1 : 0;
   if (!pc || (!force && tier === sentTier)) return;
   sentTier = tier;
-  const set = async (sender: RTCRtpSender | undefined, bitrate: number, scale: number) => {
+  const set = async (
+    sender: RTCRtpSender | undefined,
+    bitrate: number,
+    scale: number,
+    prefer: "balanced" | "maintain-resolution",
+  ) => {
     if (!sender?.track) return;
     const prm = sender.getParameters();
     if (!prm.encodings?.length) return;
@@ -218,10 +225,13 @@ function tuneSend(force = false) {
       e.maxBitrate = bitrate;
       e.scaleResolutionDownBy = scale;
     });
+    (prm as RTCRtpSendParameters & { degradationPreference?: string }).degradationPreference =
+      prefer;
     await sender.setParameters(prm).catch(() => {});
   };
-  set(senderAt(1), [1_200_000, 650_000, 320_000][tier], [1, 1.5, 2][tier]);
-  set(senderAt(2), 1_500_000, 1);
+  set(senderAt(1), [1_200_000, 650_000, 320_000][tier], [1, 1.5, 2][tier], "balanced");
+  // A screen is read, not watched: it keeps its resolution and gives up frame rate.
+  set(senderAt(2), [3_000_000, 2_500_000, 2_000_000][tier], 1, "maintain-resolution");
 }
 
 // --- which pictures this device shows -----------------------------------------------------------
@@ -322,13 +332,66 @@ async function createPeer() {
   };
   conn.onconnectionstatechange = () => {
     if (pc !== conn) return;
-    if (conn.connectionState === "failed") {
-      toast("gc.lost", "error");
-      useGroupCall.getState().leave();
-    }
+    const s = conn.connectionState;
+    if (s === "connected") {
+      window.clearTimeout(rejoinTimer);
+      downSince = 0;
+      rejoining = false;
+      useGroupCall.setState({ reconnecting: false });
+    } else if (s === "disconnected") {
+      // Often recovers by itself within a second or two; otherwise a new connection is made.
+      useGroupCall.setState({ reconnecting: true });
+      if (!downSince) downSince = Date.now();
+      rejoinSoon(3000);
+    } else if (s === "failed") rejoin();
   };
   return conn;
 }
+
+// --- coming back after the network dropped or changed (Wi-Fi <-> mobile data) ----------------------
+
+const REJOIN_MS = 60_000;
+let downSince = 0;
+let rejoining = false;
+let rejoinTimer: number | undefined;
+
+function rejoinSoon(ms: number) {
+  window.clearTimeout(rejoinTimer);
+  rejoinTimer = window.setTimeout(() => {
+    if (pc?.connectionState !== "connected") rejoin();
+  }, ms);
+}
+
+/**
+ * Takes my place in the room again over a new connection. The microphone, camera and shared screen
+ * keep running meanwhile, so nothing has to be turned on again.
+ */
+async function rejoin() {
+  const info = useGroupCall.getState().info;
+  if (!info) return;
+  if (!downSince) downSince = Date.now();
+  if (Date.now() - downSince > REJOIN_MS) {
+    toast("gc.lost", "error");
+    useGroupCall.getState().leave();
+    return;
+  }
+  useGroupCall.setState({ reconnecting: true });
+  rejoinSoon(8000); // tried again if this one goes nowhere
+  if (!useApp.getState().connected) return; // "ready" brings us back here
+  const conn = await createPeer();
+  if (useGroupCall.getState().info?.id !== info.id) return conn.close(); // left meanwhile
+  pc?.close();
+  pc = conn;
+  first = true;
+  pendingCands = [];
+  signals = Promise.resolve();
+  rejoining = true;
+  useGroupCall.setState({ streams: {} });
+  send("gc_join", { mode: info.mode });
+}
+
+/** Signals are handled one at a time: two offers at once would answer each other's description. */
+let signals: Promise<void> = Promise.resolve();
 
 async function onSignal(d: {
   id: string;
@@ -436,9 +499,14 @@ function cleanup() {
   pendingCands = [];
   meters?.stop();
   meters = null;
+  window.clearTimeout(rejoinTimer);
+  downSince = 0;
+  rejoining = false;
+  signals = Promise.resolve();
   useGroupCall.setState({
     info: null,
     joining: false,
+    reconnecting: false,
     minimized: false,
     local: null,
     screen: null,
@@ -494,6 +562,7 @@ function startRecording() {
 export const useGroupCall = create<GCState>((set, getState) => ({
   info: null,
   joining: false,
+  reconnecting: false,
   minimized: false,
   muted: true,
   camOn: false,
@@ -670,18 +739,29 @@ export const useGroupCall = create<GCState>((set, getState) => ({
       return;
     }
     try {
+      const room = st.info.id;
       const screen = await navigator.mediaDevices.getDisplayMedia({
-        video: { frameRate: 15 },
+        video: { width: { max: 1920 }, height: { max: 1080 }, frameRate: { ideal: 15, max: 20 } },
         audio: false,
       });
-      screen.getVideoTracks()[0]?.addEventListener("ended", () => {
-        if (getState().screen === screen) getState().toggleScreen();
+      // The call may have ended, or another share started, while the picker was open.
+      if (getState().info?.id !== room || getState().screenOn) {
+        screen.getTracks().forEach((tr) => tr.stop());
+        return;
+      }
+      screen.getVideoTracks().forEach((tr) => {
+        (tr as MediaStreamTrack & { contentHint: string }).contentHint = "detail";
+        tr.addEventListener("ended", () => {
+          if (getState().screen === screen) getState().toggleScreen();
+        });
       });
       set({ screenOn: true, screen });
       await attachTracks();
       send("gc_state", { screen: true });
-    } catch {
-      /* the person closed the picker */
+    } catch (e) {
+      // Closing the picker is not an error; the system refusing to capture is.
+      if ((e as DOMException)?.name !== "NotAllowedError" || /system/i.test(String(e)))
+        toast("call.shareFailed", "error");
     }
   },
 
@@ -750,6 +830,13 @@ onEvent("gc_joined", async (d: GCInfo) => {
   const me = useApp.getState().me?.id;
   const mine = d.participants.find((p) => p.id === me);
   sentView = "";
+  if (rejoining) {
+    const st = useGroupCall.getState();
+    useGroupCall.setState({ info: d });
+    pushView();
+    send("gc_state", { muted: st.muted, video: st.camOn, screen: st.screenOn, hand: st.hand });
+    return;
+  }
   useGroupCall.setState({ info: d, joining: false, minimized: false, muted: true });
   pushView();
   // People who may talk get their microphone ready (still muted) so unmuting is instant.
@@ -779,7 +866,7 @@ onEvent("gc_joined", async (d: GCInfo) => {
   }
 });
 onEvent("gc_signal", (d) => {
-  onSignal(d).catch(() => {});
+  signals = signals.then(() => onSignal(d)).catch(() => {});
 });
 onEvent("gc_update", (d: GCInfo) => {
   const st = useGroupCall.getState();
@@ -820,7 +907,12 @@ onEvent("gc_muted", () => {
 onEvent("gc_ended", (d: { id: string; reason: string }) => {
   if (useGroupCall.getState().info?.id !== d.id) return;
   cleanup();
-  toast(d.reason === "removed" ? "gc.removed" : "gc.ended");
+  toast(
+    d.reason === "removed" ? "gc.removed" : d.reason === "elsewhere" ? "gc.elsewhere" : "gc.ended",
+  );
+});
+onEvent("gc_rejoin", (d: { id: string }) => {
+  if (useGroupCall.getState().info?.id === d.id) rejoin();
 });
 onEvent("gc_failed", (d: { reason: string }) => {
   cleanup();
@@ -930,6 +1022,13 @@ useGroupCall.subscribe((st) => {
 });
 onEvent("ready", () => {
   useGroupCall.getState().loadActive();
+  // The socket came back during a group call: the server is told this is still me.
+  if (useGroupCall.getState().info) {
+    sentView = "";
+    send("gc_resume", {});
+    pushView();
+    if (downSince && pc?.connectionState !== "connected") rejoin();
+  }
 });
 
 /** Opens a call link (/call/<code>): joins when I may, else asks the host to let me in. */

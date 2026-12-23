@@ -549,6 +549,10 @@ body:has(.call-panel.full) .menu-overlay {
   display: block;
   pointer-events: none;
 }
+.cf-video.contain {
+  object-fit: contain;
+  background: #000;
+}
 .cf-badge {
   position: absolute;
   inset-inline: 0;
@@ -927,6 +931,35 @@ body:has(.gc-view) .overlay {
   flex-direction: column;
   gap: 6px;
 }
+/* A shared screen is always whole: its edges hold menus, tabs and text. */
+.gc-tile video.screen {
+  object-fit: contain;
+}
+.gc-grid-wrap > .gc-stage {
+  min-height: 0;
+  animation: gc-stage-in 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.gc-grid.gc-strip {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: safe center;
+  overflow: auto hidden;
+}
+.gc-strip .gc-tile {
+  flex: 0 0 150px;
+  height: 104px;
+  min-height: 0;
+}
+@keyframes gc-stage-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.gc-lost {
+  color: #ffd60a;
+  font-style: normal;
+}
 .gc-pager {
   display: flex;
   align-items: center;
@@ -940,6 +973,7 @@ body:has(.gc-view) .overlay {
   opacity: 0.3;
 }
 @media (prefers-reduced-motion: reduce) {
+  .gc-grid-wrap > .gc-stage,
   .meet-invite,
   .meet-round.accept {
     animation: none;

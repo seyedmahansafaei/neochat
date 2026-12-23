@@ -164,8 +164,7 @@ export function CallFloat() {
   const remoteVideo =
     st.video &&
     !!st.remoteStream?.getVideoTracks().some((tr) => tr.readyState === "live" && !tr.muted) &&
-    !st.peerState.cameraOff &&
-    !st.peerState.away;
+    (st.peerSharing || (!st.peerState.cameraOff && !st.peerState.away));
 
   const onDown = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest("button")) return;
@@ -265,7 +264,13 @@ export function CallFloat() {
     >
       <audio ref={audio} autoPlay playsInline />
       {remoteVideo ? (
-        <video ref={vid} className="cf-video" autoPlay playsInline muted />
+        <video
+          ref={vid}
+          className={`cf-video${st.peerSharing ? " contain" : ""}`}
+          autoPlay
+          playsInline
+          muted
+        />
       ) : (
         <div className="cf-voice">
           <Avatar id={st.peer.id} name={st.peer.displayName} media={st.peer.avatar} size={38} />

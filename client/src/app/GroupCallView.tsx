@@ -43,10 +43,13 @@ function Media({
   stream,
   muted,
   mirror,
+  screen,
 }: {
   stream?: MediaStream;
   muted?: boolean;
   mirror?: boolean;
+  /** A shared screen: always shown whole, never cropped to the tile. */
+  screen?: boolean;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
@@ -62,7 +65,7 @@ function Media({
       autoPlay
       playsInline
       muted={muted ?? true}
-      className={mirror ? "mirror" : ""}
+      className={mirror ? "mirror" : screen ? "screen" : ""}
     />
   );
 }
@@ -110,7 +113,7 @@ function Tile({ p, big }: { p: GCPart; big?: boolean }) {
       className={`gc-tile${speaking ? " speaking" : ""}${stream ? " has-video" : ""}${big ? " big" : ""}`}
     >
       {stream ? (
-        <Media stream={stream} mirror={mine && !screen} />
+        <Media stream={stream} mirror={mine && !screen} screen={!!screen} />
       ) : (
         <div className="gc-face">
           <Avatar id={p.id} name={p.name} media={p.avatar} size={big ? 120 : 72} />
@@ -328,10 +331,12 @@ export function GroupCallView() {
   const pages = Math.max(1, Math.ceil(ordered.length / pageSize));
   const at = Math.min(page, pages - 1);
   const visible = ordered.slice(at * pageSize, at * pageSize + pageSize);
+  // Someone else shows their screen: it takes the stage, and everyone moves to a strip beside it.
+  const presenter = live ? undefined : ordered.find((p) => p.screen && p.id !== me);
   const count = info.participants.length;
   // Only the pictures on screen are sent to this device (see setView): the stage of a live stream,
   // or the page of the grid.
-  const shown = (live && host ? [host] : visible)
+  const shown = [...new Set(live && host ? [host] : presenter ? [presenter, ...visible] : visible)]
     .filter((p) => p.id !== me && (p.video || p.screen))
     .map((p) => p.id);
   const shownKey = shown.join(",");
@@ -396,6 +401,7 @@ export function GroupCallView() {
         <div className="gc-title">
           <b>{info.title}</b>
           <span>
+            {st.reconnecting && <i className="gc-lost">{t("call.reconnecting")} </i>}
             {live && <i className="gc-live-dot">{t("gc.live")}</i>}
             {info.meeting
               ? t("meet.label")
@@ -430,10 +436,19 @@ export function GroupCallView() {
           </div>
         ) : (
           <div className="gc-grid-wrap">
-            <div className={`gc-grid n${Math.min(visible.length, 9)}`}>
-              {visible.map((p) => (
-                <Tile p={p} key={p.id} />
-              ))}
+            {presenter && (
+              <div className="gc-stage">
+                <Tile p={presenter} big key={`stage-${presenter.id}`} />
+              </div>
+            )}
+            <div
+              className={presenter ? "gc-grid gc-strip" : `gc-grid n${Math.min(visible.length, 9)}`}
+            >
+              {visible
+                .filter((p) => p !== presenter)
+                .map((p) => (
+                  <Tile p={p} key={p.id} />
+                ))}
             </div>
             {pages > 1 && (
               <div className="gc-pager">

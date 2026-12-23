@@ -168,22 +168,46 @@ async function getMedia(video: boolean, facing: "user" | "environment" = "user")
 }
 
 /**
+ * What to capture of a screen: full HD is as much as a viewer can use, and a 4K or ultra-wide
+ * monitor sent whole would only arrive blurry and late.
+ */
+export const SCREEN_CAPTURE: DisplayMediaStreamOptions = {
+  video: { width: { max: 1920 }, height: { max: 1080 }, frameRate: { ideal: 30, max: 30 } },
+  audio: false,
+};
+
+/**
  * Browsers protect the frame rate of a camera by default, so on a busy link or a slow phone the
  * picture drops to a blurry low resolution first. Allow up to 2.5 Mbps and trade frame rate and
- * resolution evenly instead. Called after every negotiation, since encodings appear only then.
+ * resolution evenly instead. A shared screen is mostly text, so it keeps its resolution and gives up
+ * frame rate. Called after every negotiation, since encodings appear only then.
  */
 async function tuneVideo(conn: RTCPeerConnection) {
   for (const sender of conn.getSenders()) {
+    if (sender.track?.kind === "audio") {
+      // On a weak link the voice goes first; the picture gives way.
+      const p = sender.getParameters();
+      if (!p.encodings?.length) continue;
+      p.encodings.forEach((e) => {
+        e.maxBitrate = 64_000;
+        e.priority = "high";
+        e.networkPriority = "high";
+      });
+      await sender.setParameters(p).catch(() => {});
+      continue;
+    }
     if (sender.track?.kind !== "video") continue;
+    const screen = sender.track === screenTrack;
     const p = sender.getParameters();
     if (!p.encodings?.length) continue;
     p.encodings.forEach((e) => {
-      e.maxBitrate = 2_500_000;
+      e.maxBitrate = screen ? 4_000_000 : 2_500_000;
       e.maxFramerate = 30;
       e.scaleResolutionDownBy = 1;
     });
-    (p as RTCRtpSendParameters & { degradationPreference?: string }).degradationPreference =
-      "balanced";
+    (p as RTCRtpSendParameters & { degradationPreference?: string }).degradationPreference = screen
+      ? "maintain-resolution"
+      : "balanced";
     try {
       await sender.setParameters(p);
     } catch {
@@ -293,7 +317,9 @@ export function sendState() {
     type: "state",
     muted: st.muted,
     cameraOff: st.cameraOff || !st.localStream?.getVideoTracks().length,
-    away: document.visibilityState === "hidden",
+    // Whoever shares their screen is usually in another window: that is the point, not "away".
+    away: document.visibilityState === "hidden" && !st.sharing,
+    sharing: st.sharing,
   });
 }
 document.addEventListener("visibilitychange", sendState);
@@ -739,14 +765,23 @@ export const useCall = create<CallState>((set, getState) => ({
         return;
       }
       stream.addTrack(track);
-      const free = pc
-        ?.getTransceivers()
-        .find((tr) => tr.receiver.track.kind === "video" && !tr.sender.track);
-      if (free) {
-        await free.sender.replaceTrack(track);
-        free.direction = "sendrecv"; // fires negotiationneeded
-      } else pc?.addTrack(track, stream);
-      set({ video: true, cameraOff: false, localStream: stream, videoAsk: false, weakHint: false });
+      // While the screen is shared it has the video slot; the camera takes it when sharing stops.
+      if (!getState().sharing) {
+        const free = pc
+          ?.getTransceivers()
+          .find((tr) => tr.receiver.track.kind === "video" && !tr.sender.track);
+        if (free) {
+          await free.sender.replaceTrack(track);
+          free.direction = "sendrecv"; // fires negotiationneeded
+        } else pc?.addTrack(track, stream);
+      }
+      set({
+        video: true,
+        cameraOff: false,
+        localStream: new MediaStream(stream.getTracks()),
+        videoAsk: false,
+        weakHint: false,
+      });
       signal({ type: "video-on" });
       sendState();
       syncMediaSession();
@@ -779,11 +814,13 @@ export const useCall = create<CallState>((set, getState) => ({
       const cur = getState().localStream || stream;
       cur.addTrack(track);
       // The video slot from the start of the call is still there, so no renegotiation is needed.
-      const slot = pc
-        ?.getTransceivers()
-        .find((x) => x.receiver.track.kind === "video" && !x.sender.track);
-      if (slot) await slot.sender.replaceTrack(track).catch(() => {});
-      else pc?.addTrack(track, cur);
+      if (!getState().sharing) {
+        const slot = pc
+          ?.getTransceivers()
+          .find((x) => x.receiver.track.kind === "video" && !x.sender.track);
+        if (slot) await slot.sender.replaceTrack(track).catch(() => {});
+        else pc?.addTrack(track, cur);
+      }
       if (pc) tuneVideo(pc);
       set({
         cameraOff: false,
@@ -802,46 +839,61 @@ export const useCall = create<CallState>((set, getState) => ({
 
   async toggleShare() {
     const st = getState();
-    if (!pc) return;
-    const camTrack = st.localStream?.getVideoTracks()[0] || null;
+    const conn = pc;
+    if (!conn) return;
     if (st.sharing && screenTrack) {
-      const sender = pc.getSenders().find((x) => x.track === screenTrack);
+      const sender = conn.getSenders().find((x) => x.track === screenTrack);
+      const camTrack = st.localStream?.getVideoTracks()[0] || null;
       screenTrack.stop();
       screenTrack = null;
       await sender?.replaceTrack(st.cameraOff ? null : camTrack).catch(() => {});
       set({ sharing: false });
       signal({ type: "screen", on: false });
+      sendState();
+      tuneVideo(conn);
       return;
     }
     let track: MediaStreamTrack;
     try {
-      const display = await navigator.mediaDevices.getDisplayMedia({
-        video: { frameRate: 30 },
-        audio: false,
-      });
+      const display = await navigator.mediaDevices.getDisplayMedia(SCREEN_CAPTURE);
       track = display.getVideoTracks()[0];
-    } catch {
-      return; // the picker was closed
+    } catch (e) {
+      // Closing the picker is not an error; the system refusing to capture is.
+      if ((e as DOMException)?.name !== "NotAllowedError" || /system/i.test(String(e)))
+        useApp.getState().toast(t("call.shareFailed"), "error");
+      return;
+    }
+    // The call may have ended, or another share started, while the picker was open.
+    if (pc !== conn || getState().sharing) {
+      track.stop();
+      return;
     }
     (track as MediaStreamTrack & { contentHint: string }).contentHint = "detail";
     screenTrack = track;
     track.addEventListener("ended", () => {
       if (screenTrack === track) getState().toggleShare();
     });
-    const sender = pc.getSenders().find((x) => x.track?.kind === "video");
-    if (sender) await sender.replaceTrack(track).catch(() => {});
-    else {
-      const free = pc
+    try {
+      const sender = conn.getSenders().find((x) => x.track?.kind === "video");
+      const free = conn
         .getTransceivers()
         .find((tr) => tr.receiver.track.kind === "video" && !tr.sender.track);
-      if (free) {
+      if (sender) await sender.replaceTrack(track);
+      else if (free) {
         await free.sender.replaceTrack(track);
         free.direction = "sendrecv"; // fires negotiationneeded
-      } else pc.addTrack(track, st.localStream || new MediaStream([track]));
+      } else conn.addTrack(track, getState().localStream || new MediaStream([track]));
+    } catch {
+      track.stop();
+      if (screenTrack === track) screenTrack = null;
+      useApp.getState().toast(t("call.shareFailed"), "error");
+      return;
     }
-    tuneVideo(pc);
+    if (pc !== conn) return;
     set({ sharing: true, video: true });
     signal({ type: "screen", on: true });
+    sendState();
+    tuneVideo(conn);
   },
 
   async flip() {
@@ -1038,8 +1090,16 @@ onEvent("call_signal", async (d) => {
     } else if (data.type === "restart") {
       if (isCaller) restartIce();
     } else if (data.type === "state") {
-      const x = data as unknown as { muted?: boolean; cameraOff?: boolean; away?: boolean };
+      const x = data as unknown as {
+        muted?: boolean;
+        cameraOff?: boolean;
+        away?: boolean;
+        sharing?: boolean;
+      };
       useCall.setState({
+        // Sent again after a reconnect, when the "screen" message itself may have been lost.
+        ...(typeof x.sharing === "boolean" && { peerSharing: x.sharing }),
+        ...(x.sharing && { video: true }),
         peerState: { muted: !!x.muted, cameraOff: !!x.cameraOff, away: !!x.away },
       });
     } else if (data.type === "screen") {

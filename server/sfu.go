@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/pion/interceptor"
@@ -74,7 +75,7 @@ type gcPeer struct {
 	uid      int64
 	name     string
 	avatar   string
-	client   *Client
+	client   atomic.Pointer[Client] // replaced when the device's socket comes back (see resume)
 	pc       *webrtc.PeerConnection
 	admin    bool
 	muted    bool
@@ -334,7 +335,20 @@ func (g *GroupCalls) handle(c *Client, env wsEnvelope) {
 			g.startMeeting(c, d.Title, d.Users, d.Lobby)
 			return
 		}
+		if d.ID != "" {
+			// Coming back to a room: one that ended meanwhile is not started again.
+			gc := g.get(d.ID)
+			if gc == nil {
+				g.fail(c, "ended")
+				return
+			}
+			gc.mu.Lock()
+			d.ChatID, d.Owner, d.Link = gc.ChatID, gc.Owner, gc.link
+			gc.mu.Unlock()
+		}
 		g.join(c, d.ChatID, d.Owner, d.Mode, d.Link, d.Space)
+	case "gc_resume":
+		g.resume(c, d.ID)
 	case "gc_view":
 		g.setView(c, d.ID, d.Users)
 	case "gc_leave":
@@ -426,6 +440,10 @@ func (g *GroupCalls) join(c *Client, chatID, owner int64, mode, link string, spa
 	old := gc.peers[c.userID]
 	gc.mu.Unlock()
 	if old != nil {
+		// Their other device leaves the room; it must not try to come back and push this one out.
+		if oc := old.client.Load(); oc != c && oc.session != c.session {
+			oc.push(encodeEvent("gc_ended", map[string]string{"id": gc.ID, "reason": "elsewhere"}))
+		}
 		g.dropPeer(gc, old, false)
 	}
 	u, err := s.userByID(c.userID)
@@ -438,8 +456,13 @@ func (g *GroupCalls) join(c *Client, chatID, owner int64, mode, link string, spa
 		g.fail(c, "unavailable")
 		return
 	}
-	p := &gcPeer{uid: u.ID, name: u.DisplayName, avatar: u.Avatar, client: c, pc: pc, admin: admin,
+	p := &gcPeer{uid: u.ID, name: u.DisplayName, avatar: u.Avatar, pc: pc, admin: admin,
 		muted: true, joinedAt: nowMs(), senders: map[string]*webrtc.RTPSender{}}
+	p.client.Store(c)
+	if old != nil {
+		// The same person again (a new connection after the network changed): their place stays.
+		p.joinedAt, p.hand = old.joinedAt, old.hand
+	}
 	// mids 0, 1 and 2: what this device sends (microphone, camera, screen).
 	for _, kind := range []webrtc.RTPCodecType{webrtc.RTPCodecTypeAudio, webrtc.RTPCodecTypeVideo, webrtc.RTPCodecTypeVideo} {
 		if _, err := pc.AddTransceiverFromKind(kind, webrtc.RTPTransceiverInit{Direction: webrtc.RTPTransceiverDirectionRecvonly}); err != nil {
@@ -453,11 +476,11 @@ func (g *GroupCalls) join(c *Client, chatID, owner int64, mode, link string, spa
 			return
 		}
 		j := cand.ToJSON()
-		p.client.push(encodeEvent("gc_signal", map[string]any{"id": gc.ID, "candidate": j}))
+		p.client.Load().push(encodeEvent("gc_signal", map[string]any{"id": gc.ID, "candidate": j}))
 	})
 	pc.OnConnectionStateChange(func(state webrtc.PeerConnectionState) {
 		if state == webrtc.PeerConnectionStateFailed {
-			g.leave(gc, p.uid, p.client)
+			g.remove(gc, p)
 		}
 	})
 	pc.OnTrack(func(remote *webrtc.TrackRemote, recv *webrtc.RTPReceiver) {
@@ -712,7 +735,7 @@ func (g *GroupCalls) negotiate(gc *GroupCall, p *gcPeer) {
 		p.nmu.Unlock()
 		return
 	}
-	p.client.push(encodeEvent("gc_signal", map[string]any{"id": gc.ID, "sdp": p.pc.LocalDescription()}))
+	p.client.Load().push(encodeEvent("gc_signal", map[string]any{"id": gc.ID, "sdp": p.pc.LocalDescription()}))
 }
 
 func (g *GroupCalls) signal(c *Client, id string, sdp, cand json.RawMessage) {
@@ -723,7 +746,7 @@ func (g *GroupCalls) signal(c *Client, id string, sdp, cand json.RawMessage) {
 	gc.mu.Lock()
 	p := gc.peers[c.userID]
 	gc.mu.Unlock()
-	if p == nil || p.client != c {
+	if p == nil || p.client.Load() != c {
 		return
 	}
 	if len(sdp) > 0 && string(sdp) != "null" {
@@ -835,13 +858,13 @@ func (g *GroupCalls) adminAction(c *Client, id, action string, target int64, on 
 	case "mute":
 		if t != nil {
 			t.muted = true
-			t.client.push(encodeEvent("gc_muted", map[string]string{"id": gc.ID}))
+			t.client.Load().push(encodeEvent("gc_muted", map[string]string{"id": gc.ID}))
 		}
 	case "kick":
 		if t != nil && !t.admin {
 			gc.kicked[target] = true
 			gc.mu.Unlock()
-			t.client.push(encodeEvent("gc_ended", map[string]string{"id": gc.ID, "reason": "removed"}))
+			t.client.Load().push(encodeEvent("gc_ended", map[string]string{"id": gc.ID, "reason": "removed"}))
 			g.dropPeer(gc, t, true)
 			g.broadcastState(gc)
 			g.announce(gc)
@@ -955,7 +978,18 @@ func (g *GroupCalls) leave(gc *GroupCall, uid int64, c *Client) {
 	gc.mu.Lock()
 	p := gc.peers[uid]
 	gc.mu.Unlock()
-	if p == nil || (c != nil && p.client != c) {
+	if p == nil || (c != nil && p.client.Load() != c) {
+		return
+	}
+	g.remove(gc, p)
+}
+
+// remove takes out this very connection: a newer one of the same person stays.
+func (g *GroupCalls) remove(gc *GroupCall, p *gcPeer) {
+	gc.mu.Lock()
+	current := gc.peers[p.uid] == p
+	gc.mu.Unlock()
+	if !current {
 		return
 	}
 	g.dropPeer(gc, p, true)
@@ -963,7 +997,8 @@ func (g *GroupCalls) leave(gc *GroupCall, uid int64, c *Client) {
 	g.announce(gc)
 }
 
-func (g *GroupCalls) dropPeer(gc *GroupCall, p *gcPeer, emptyCheck bool) {
+// dropPeer closes a connection. left: the person is gone, not just changing to a new connection.
+func (g *GroupCalls) dropPeer(gc *GroupCall, p *gcPeer, left bool) {
 	gc.mu.Lock()
 	if gc.peers[p.uid] == p {
 		delete(gc.peers, p.uid)
@@ -976,8 +1011,8 @@ func (g *GroupCalls) dropPeer(gc *GroupCall, p *gcPeer, emptyCheck bool) {
 	}
 	empty := len(gc.peers) == 0
 	// A live story ends with its owner.
-	ownerLeft := gc.Owner > 0 && p.uid == gc.Owner
-	if empty && emptyCheck && !ownerLeft && !gc.ended {
+	ownerLeft := left && gc.Owner > 0 && p.uid == gc.Owner
+	if empty && left && !ownerLeft && !gc.ended {
 		gc.emptyT = time.AfterFunc(2*time.Minute, func() {
 			gc.mu.Lock()
 			still := len(gc.peers) == 0
@@ -1025,7 +1060,7 @@ func (g *GroupCalls) end(gc *GroupCall, reason string) {
 	}
 	g.mu.Unlock()
 	for _, p := range peers {
-		p.client.push(encodeEvent("gc_ended", map[string]string{"id": gc.ID, "reason": reason}))
+		p.client.Load().push(encodeEvent("gc_ended", map[string]string{"id": gc.ID, "reason": reason}))
 		p.pc.Close()
 	}
 	secs := (nowMs() - gc.StartedAt) / 1000
@@ -1049,10 +1084,49 @@ func (g *GroupCalls) clientGone(c *Client) {
 	for _, gc := range calls {
 		gc.mu.Lock()
 		p := gc.peers[c.userID]
-		if p != nil && p.client == c {
+		if p != nil && p.client.Load() == c {
+			if p.awayT != nil {
+				p.awayT.Stop()
+			}
 			p.awayT = time.AfterFunc(20*time.Second, func() { g.leave(gc, p.uid, c) })
 		}
 		gc.mu.Unlock()
+	}
+}
+
+// resume: the device's socket came back while it was in the room. Its media usually never stopped,
+// so the connection is kept and only what was said over the socket is repeated.
+func (g *GroupCalls) resume(c *Client, id string) {
+	gc := g.get(id)
+	if gc == nil {
+		c.push(encodeEvent("gc_ended", map[string]string{"id": id, "reason": "ended"}))
+		return
+	}
+	gc.mu.Lock()
+	p := gc.peers[c.userID]
+	if p == nil {
+		gc.mu.Unlock()
+		c.push(encodeEvent("gc_rejoin", map[string]string{"id": id})) // away for too long
+		return
+	}
+	if p.client.Load().session != c.session {
+		gc.mu.Unlock()
+		c.push(encodeEvent("gc_ended", map[string]string{"id": id, "reason": "elsewhere"}))
+		return
+	}
+	p.client.Store(c)
+	if p.awayT != nil {
+		p.awayT.Stop()
+		p.awayT = nil
+	}
+	gc.mu.Unlock()
+	c.push(encodeEvent("gc_update", g.info(gc, p.uid)))
+	// An offer or its answer may have been lost with the old socket.
+	p.nmu.Lock()
+	waiting := p.negotiating
+	p.nmu.Unlock()
+	if offer := p.pc.LocalDescription(); waiting && offer != nil {
+		c.push(encodeEvent("gc_signal", map[string]any{"id": id, "sdp": offer}))
 	}
 }
 
@@ -1321,7 +1395,7 @@ func (g *GroupCalls) setView(c *Client, id string, users []int64) {
 	}
 	gc.mu.Lock()
 	p := gc.peers[c.userID]
-	if p == nil || p.client != c {
+	if p == nil || p.client.Load() != c {
 		gc.mu.Unlock()
 		return
 	}

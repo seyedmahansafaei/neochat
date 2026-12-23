@@ -328,3 +328,78 @@ func TestGroupCallThreeWay(t *testing.T) {
 	b.pc.Close()
 	c.pc.Close()
 }
+
+// A socket that drops for a moment keeps its place: the same device takes it over again, and a new
+// connection of the same person replaces the old one without ending the room or losing their turn.
+func TestGroupCallResume(t *testing.T) {
+	s, gid := newGroupServer(t)
+	s.opts.RelayPorts = "52100-52110"
+	a := newTestPeer(t, s, 1, true)
+	a.send("gc_join", map[string]any{"chatId": gid, "mode": "call"})
+	id := a.waitEvent("gc_joined")["id"].(string)
+	gc := s.gcalls.get(id)
+	peer := func() *gcPeer {
+		gc.mu.Lock()
+		defer gc.mu.Unlock()
+		return gc.peers[1]
+	}
+	old := peer()
+
+	client := func(session int64) (*testPeer, *Client) {
+		c := &Client{hub: s.hub, userID: 1, session: session, send: make(chan []byte, 512)}
+		s.hub.add(c)
+		tp := &testPeer{t: t, s: s, c: c, events: make(chan map[string]any, 64)}
+		go func() {
+			for raw := range c.send {
+				var env struct {
+					T string         `json:"t"`
+					D map[string]any `json:"d"`
+				}
+				json.Unmarshal(raw, &env)
+				if env.D != nil {
+					env.D["_t"] = env.T
+					tp.events <- env.D
+				}
+			}
+		}()
+		return tp, c
+	}
+
+	s.gcalls.clientGone(a.c)
+	back, c2 := client(1)
+	back.send("gc_resume", map[string]any{"id": id})
+	back.waitEvent("gc_update")
+	if p := peer(); p != old || p.client.Load() != c2 || p.awayT != nil {
+		t.Fatal("the device did not get its place back")
+	}
+	back.send("gc_state", map[string]any{"id": id, "muted": false})
+	if back.waitEvent("gc_update"); peer().muted {
+		t.Fatal("state from the new socket was ignored")
+	}
+
+	// Another device of the same person asks to resume: told that the call is elsewhere.
+	other, _ := client(77)
+	other.send("gc_resume", map[string]any{"id": id})
+	if e := other.waitEvent("gc_ended"); e["reason"] != "elsewhere" {
+		t.Fatalf("resume from another device: %v", e)
+	}
+
+	// A new connection after the network changed: same room, same place in line.
+	back.send("gc_join", map[string]any{"id": id})
+	back.waitEvent("gc_joined")
+	if p := peer(); p == old || p.joinedAt != old.joinedAt {
+		t.Fatal("rejoining did not replace the connection")
+	}
+	s.gcalls.remove(gc, old) // the old connection reports its failure late
+	if peer() == nil {
+		t.Fatal("the old connection's end removed the new one")
+	}
+
+	s.gcalls.end(gc, "ended")
+	back.send("gc_resume", map[string]any{"id": id})
+	back.waitEvent("gc_ended")
+	back.send("gc_join", map[string]any{"id": id})
+	if e := back.waitEvent("gc_failed"); e["reason"] != "ended" {
+		t.Fatalf("an ended room was started again: %v", e)
+	}
+}

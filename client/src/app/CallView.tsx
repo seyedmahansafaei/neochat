@@ -196,7 +196,8 @@ export function CallView({ embedded }: { embedded?: boolean }) {
   useEffect(() => {
     const apply = () => {
       const el = remoteAudio.current as
-        (HTMLAudioElement & { setSinkId?(id: string): Promise<void> }) | null;
+        | (HTMLAudioElement & { setSinkId?(id: string): Promise<void> })
+        | null;
       if (!el?.setSinkId || !canPickOutput) return;
       const id = useCall.getState().outputId;
       // Setting the same output again is ignored, so step through the default to re-route.
@@ -239,7 +240,9 @@ export function CallView({ embedded }: { embedded?: boolean }) {
   const localHasVideo = !!st.localStream?.getVideoTracks().length && !st.cameraOff;
   // The other side's camera is off or their app is in the background: show their photo instead
   // of a frozen or black frame.
-  const peerPicture = remoteHasVideo && !st.peerState.cameraOff && !st.peerState.away;
+  // Their shared screen shows whatever their camera and window are doing.
+  const peerPicture =
+    remoteHasVideo && (st.peerSharing || (!st.peerState.cameraOff && !st.peerState.away));
   const showVideo = st.phase === "active" && (st.swapped ? localHasVideo : peerPicture);
   const showSmall = st.phase === "active" && (st.swapped ? remoteHasVideo : localHasVideo);
 
@@ -371,7 +374,12 @@ export function CallView({ embedded }: { embedded?: boolean }) {
           <Icon name="mic-off" size={14} />
         </span>
       )}
-      {(st.peerState.cameraOff || st.peerState.away) && st.video && (
+      {st.peerSharing && (
+        <span title={t("call.peerSharing")}>
+          <Icon name="screen" size={14} />
+        </span>
+      )}
+      {(st.peerState.cameraOff || st.peerState.away) && st.video && !st.peerSharing && (
         <span title={t(st.peerState.away ? "call.peerAway" : "call.peerCameraOff")}>
           <Icon name="video-off" size={14} />
         </span>
